@@ -16,11 +16,9 @@ model User {
   id                 String    @id @default(uuid()) @db.VarChar(50)
   email              String    @unique @db.VarChar(50)
   password           String    @db.VarChar(200)
-  tokenLogin         String?   @map("token_login") @db.VarChar(200)
   tokenResetPassword String?   @map("token_reset_password") @db.VarChar(200)
   tokenFcm           String?   @map("token_fcm") @db.VarChar(200)
   notes              String?   @db.Text
-  createdBy          String    @map("created_by") @db.VarChar(50)
   updatedBy          String?   @map("updated_by") @db.VarChar(50)
   deletedBy          String?   @map("deleted_by") @db.VarChar(50)
   createdAt          DateTime  @default(now()) @map("created_at")
@@ -248,12 +246,15 @@ model Country {
   isDeleted Boolean  @default(false) @map("is_deleted")
 
   articles Article[]
+  cities   City[]
 
   @@map("bp_country")
 }
 
 model City {
   id        String   @id @default(uuid())
+  country   Country  @relation(fields: [countryId], references: [id])
+  countryId String   @map("country_id") @db.VarChar(50)
   name      String   @db.VarChar(200)
   notes     String?  @db.Text
   createdBy String   @map("created_by") @db.VarChar(50)
@@ -264,6 +265,7 @@ model City {
   deletedAt DateTime @map("deleted_at")
   isDeleted Boolean  @default(false) @map("is_deleted")
 
+  areas     Area[]
   travelers Traveler[]
   merchants Merchant[]
 
@@ -272,6 +274,8 @@ model City {
 
 model Area {
   id        String   @id @default(uuid())
+  city      City     @relation(fields: [cityId], references: [id])
+  cityId    String   @map("country_id") @db.VarChar(50)
   name      String   @db.VarChar(200)
   notes     String?  @db.Text
   createdBy String   @map("created_by") @db.VarChar(50)
@@ -283,6 +287,22 @@ model Area {
   isDeleted Boolean  @default(false) @map("is_deleted")
 
   @@map("bp_area")
+}
+
+model BannerPromotion {
+  id          String   @id @default(uuid())
+  image       String   @db.VarChar(255)
+  isPublished Boolean  @default(false) @map("is_published")
+  notes       String?  @db.Text
+  createdBy   String   @map("created_by") @db.VarChar(50)
+  updatedBy   String?  @map("updated_by") @db.VarChar(50)
+  deletedBy   String?  @map("deleted_by") @db.VarChar(50)
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+  deletedAt   DateTime @map("deleted_at")
+  isDeleted   Boolean  @default(false) @map("is_deleted")
+
+  @@map("bp_banner_promotion")
 }
 
 model Activity {
