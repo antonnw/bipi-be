@@ -22,9 +22,7 @@ export class AuthService {
 
     if (!user) throw new ForbiddenException('Credentials incorrect');
 
-    const isPasswordMatched = await argon.verify(user.password, password);
-
-    if (!isPasswordMatched)
+    if (!(await argon.verify(user.password, password)))
       throw new ForbiddenException('Credentials incorrect');
 
     return this.signToken(user.id, user.email);
@@ -57,7 +55,7 @@ export class AuthService {
     email: string,
   ): Promise<{ access_token: string }> {
     const payload = {
-      sub: userId,
+      id: userId,
       email,
     };
     const secret = this.config.get('JWT_SECRET');
