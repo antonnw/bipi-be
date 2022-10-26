@@ -1,8 +1,7 @@
 // This is your Prisma schema file,
 // learn more about it in the docs: https://pris.ly/d/prisma-schema
 
-// ! if you make changes to this file, run `npm run prisma:migrate` to create migration file 
-// ! `npm run prisma:deploy` to apply migration into database
+// ! if you make changes to this file, run `npm run prisma:migrate` to create migration file, apply migration into database and regenerate Prisma client
 generator client {
   provider = "prisma-client-js"
 }
@@ -12,17 +11,23 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+enum ROLE {
+  MEMBER
+  ADMIN
+}
+
 model User {
   id                 String    @id @default(uuid()) @db.VarChar(50)
   email              String    @unique @db.VarChar(50)
   password           String    @db.VarChar(200)
+  role               ROLE      @default(MEMBER)
   tokenResetPassword String?   @map("token_reset_password") @db.VarChar(200)
   tokenFcm           String?   @map("token_fcm") @db.VarChar(200)
   notes              String?   @db.Text
   updatedBy          String?   @map("updated_by") @db.VarChar(50)
   deletedBy          String?   @map("deleted_by") @db.VarChar(50)
   createdAt          DateTime  @default(now()) @map("created_at")
-  updatedAt          DateTime? @updatedAt @map("updated_at")
+  updatedAt          DateTime? @map("updated_at")
   deletedAt          DateTime? @map("deleted_at")
   isDeleted          Boolean   @default(false) @map("is_deleted")
 
@@ -56,7 +61,7 @@ model Traveler {
   updatedBy  String?   @map("updated_by") @db.VarChar(50)
   deletedBy  String?   @map("deleted_by") @db.VarChar(50)
   createdAt  DateTime  @default(now()) @map("created_at")
-  updatedAt  DateTime? @updatedAt @map("updated_at")
+  updatedAt  DateTime? @map("updated_at")
   deletedAt  DateTime? @map("deleted_at")
   isDeleted  Boolean   @default(false) @map("is_deleted")
 
@@ -72,7 +77,7 @@ model MerchantCategory {
   updatedBy String?   @map("updated_by") @db.VarChar(50)
   deletedBy String?   @map("deleted_by") @db.VarChar(50)
   createdAt DateTime  @default(now()) @map("created_at")
-  updatedAt DateTime? @updatedAt @map("updated_at")
+  updatedAt DateTime? @map("updated_at")
   deletedAt DateTime? @map("deleted_at")
   isDeleted Boolean   @default(false) @map("is_deleted")
 
@@ -105,7 +110,7 @@ model Merchant {
   updatedBy          String?          @map("updated_by") @db.VarChar(50)
   deletedBy          String?          @map("deleted_by") @db.VarChar(50)
   createdAt          DateTime         @default(now()) @map("created_at")
-  updatedAt          DateTime?        @updatedAt @map("updated_at")
+  updatedAt          DateTime?        @map("updated_at")
   deletedAt          DateTime?        @map("deleted_at")
   isDeleted          Boolean          @default(false) @map("is_deleted")
 
@@ -128,7 +133,7 @@ model MerchantHotel {
   updatedBy  String?   @map("updated_by") @db.VarChar(50)
   deletedBy  String?   @map("deleted_by") @db.VarChar(50)
   createdAt  DateTime  @default(now()) @map("created_at")
-  updatedAt  DateTime? @updatedAt @map("updated_at")
+  updatedAt  DateTime? @map("updated_at")
   deletedAt  DateTime? @map("deleted_at")
   isDeleted  Boolean   @default(false) @map("is_deleted")
 
@@ -149,7 +154,7 @@ model Review {
   updatedBy  String?   @map("updated_by") @db.VarChar(50)
   deletedBy  String?   @map("deleted_by") @db.VarChar(50)
   createdAt  DateTime  @default(now()) @map("created_at")
-  updatedAt  DateTime? @updatedAt @map("updated_at")
+  updatedAt  DateTime? @map("updated_at")
   deletedAt  DateTime? @map("deleted_at")
   isDeleted  Boolean   @default(false) @map("is_deleted")
 
@@ -167,7 +172,7 @@ model Wishlist {
   updatedBy  String?   @map("updated_by") @db.VarChar(50)
   deletedBy  String?   @map("deleted_by") @db.VarChar(50)
   createdAt  DateTime  @default(now()) @map("created_at")
-  updatedAt  DateTime? @updatedAt @map("updated_at")
+  updatedAt  DateTime? @map("updated_at")
   deletedAt  DateTime? @map("deleted_at")
   isDeleted  Boolean   @default(false) @map("is_deleted")
 
@@ -182,7 +187,7 @@ model Tag {
   updatedBy String?   @map("updated_by") @db.VarChar(50)
   deletedBy String?   @map("deleted_by") @db.VarChar(50)
   createdAt DateTime  @default(now()) @map("created_at")
-  updatedAt DateTime? @updatedAt @map("updated_at")
+  updatedAt DateTime? @map("updated_at")
   deletedAt DateTime? @map("deleted_at")
   isDeleted Boolean   @default(false) @map("is_deleted")
 
@@ -206,7 +211,7 @@ model Article {
   updatedBy   String?   @map("updated_by") @db.VarChar(50)
   deletedBy   String?   @map("deleted_by") @db.VarChar(50)
   createdAt   DateTime  @default(now()) @map("created_at")
-  updatedAt   DateTime? @updatedAt @map("updated_at")
+  updatedAt   DateTime? @map("updated_at")
   deletedAt   DateTime? @map("deleted_at")
   isDeleted   Boolean   @default(false) @map("is_deleted")
 
@@ -216,34 +221,34 @@ model Article {
 }
 
 model ArticleTag {
-  id        String   @id @default(uuid()) @db.VarChar(50)
-  article   Article  @relation(fields: [articleId], references: [id])
-  articleId String   @map("article_id") @db.VarChar(50)
-  tag       Tag      @relation(fields: [tagId], references: [id])
-  tagId     String   @map("tag_id") @db.VarChar(50)
-  notes     String?  @db.Text
-  createdBy String   @map("created_by") @db.VarChar(50)
-  updatedBy String?  @map("updated_by") @db.VarChar(50)
-  deletedBy String?  @map("deleted_by") @db.VarChar(50)
-  createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @updatedAt @map("updated_at")
-  deletedAt DateTime @map("deleted_at")
-  isDeleted Boolean  @default(false) @map("is_deleted")
+  id        String    @id @default(uuid()) @db.VarChar(50)
+  article   Article   @relation(fields: [articleId], references: [id])
+  articleId String    @map("article_id") @db.VarChar(50)
+  tag       Tag       @relation(fields: [tagId], references: [id])
+  tagId     String    @map("tag_id") @db.VarChar(50)
+  notes     String?   @db.Text
+  createdBy String    @map("created_by") @db.VarChar(50)
+  updatedBy String?   @map("updated_by") @db.VarChar(50)
+  deletedBy String?   @map("deleted_by") @db.VarChar(50)
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime? @map("updated_at")
+  deletedAt DateTime? @map("deleted_at")
+  isDeleted Boolean   @default(false) @map("is_deleted")
 
   @@map("bp_article_tag")
 }
 
 model Country {
-  id        String   @id @default(uuid()) @db.VarChar(50)
-  name      String   @db.VarChar(200)
-  notes     String?  @db.Text
-  createdBy String   @map("created_by") @db.VarChar(50)
-  updatedBy String?  @map("updated_by") @db.VarChar(50)
-  deletedBy String?  @map("deleted_by") @db.VarChar(50)
-  createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @updatedAt @map("updated_at")
-  deletedAt DateTime @map("deleted_at")
-  isDeleted Boolean  @default(false) @map("is_deleted")
+  id        String    @id @default(uuid()) @db.VarChar(50)
+  name      String    @db.VarChar(200)
+  notes     String?   @db.Text
+  createdBy String    @map("created_by") @db.VarChar(50)
+  updatedBy String?   @map("updated_by") @db.VarChar(50)
+  deletedBy String?   @map("deleted_by") @db.VarChar(50)
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime? @map("updated_at")
+  deletedAt DateTime? @map("deleted_at")
+  isDeleted Boolean   @default(false) @map("is_deleted")
 
   articles Article[]
   cities   City[]
@@ -252,18 +257,18 @@ model Country {
 }
 
 model City {
-  id        String   @id @default(uuid())
-  country   Country  @relation(fields: [countryId], references: [id])
-  countryId String   @map("country_id") @db.VarChar(50)
-  name      String   @db.VarChar(200)
-  notes     String?  @db.Text
-  createdBy String   @map("created_by") @db.VarChar(50)
-  updatedBy String?  @map("updated_by") @db.VarChar(50)
-  deletedBy String?  @map("deleted_by") @db.VarChar(50)
-  createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @updatedAt @map("updated_at")
-  deletedAt DateTime @map("deleted_at")
-  isDeleted Boolean  @default(false) @map("is_deleted")
+  id        String    @id @default(uuid())
+  country   Country   @relation(fields: [countryId], references: [id])
+  countryId String    @map("country_id") @db.VarChar(50)
+  name      String    @db.VarChar(200)
+  notes     String?   @db.Text
+  createdBy String    @map("created_by") @db.VarChar(50)
+  updatedBy String?   @map("updated_by") @db.VarChar(50)
+  deletedBy String?   @map("deleted_by") @db.VarChar(50)
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime? @map("updated_at")
+  deletedAt DateTime? @map("deleted_at")
+  isDeleted Boolean   @default(false) @map("is_deleted")
 
   areas     Area[]
   travelers Traveler[]
@@ -273,160 +278,159 @@ model City {
 }
 
 model Area {
-  id        String   @id @default(uuid())
-  city      City     @relation(fields: [cityId], references: [id])
-  cityId    String   @map("country_id") @db.VarChar(50)
-  name      String   @db.VarChar(200)
-  notes     String?  @db.Text
-  createdBy String   @map("created_by") @db.VarChar(50)
-  updatedBy String?  @map("updated_by") @db.VarChar(50)
-  deletedBy String?  @map("deleted_by") @db.VarChar(50)
-  createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @updatedAt @map("updated_at")
-  deletedAt DateTime @map("deleted_at")
-  isDeleted Boolean  @default(false) @map("is_deleted")
+  id        String    @id @default(uuid())
+  city      City      @relation(fields: [cityId], references: [id])
+  cityId    String    @map("country_id") @db.VarChar(50)
+  name      String    @db.VarChar(200)
+  notes     String?   @db.Text
+  createdBy String    @map("created_by") @db.VarChar(50)
+  updatedBy String?   @map("updated_by") @db.VarChar(50)
+  deletedBy String?   @map("deleted_by") @db.VarChar(50)
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime? @map("updated_at")
+  deletedAt DateTime? @map("deleted_at")
+  isDeleted Boolean   @default(false) @map("is_deleted")
 
   @@map("bp_area")
 }
 
 model BannerPromotion {
-  id          String   @id @default(uuid())
-  image       String   @db.VarChar(255)
-  isPublished Boolean  @default(false) @map("is_published")
-  notes       String?  @db.Text
-  createdBy   String   @map("created_by") @db.VarChar(50)
-  updatedBy   String?  @map("updated_by") @db.VarChar(50)
-  deletedBy   String?  @map("deleted_by") @db.VarChar(50)
-  createdAt   DateTime @default(now()) @map("created_at")
-  updatedAt   DateTime @updatedAt @map("updated_at")
-  deletedAt   DateTime @map("deleted_at")
-  isDeleted   Boolean  @default(false) @map("is_deleted")
+  id          String    @id @default(uuid())
+  image       String    @db.VarChar(255)
+  isPublished Boolean   @default(false) @map("is_published")
+  notes       String?   @db.Text
+  createdBy   String    @map("created_by") @db.VarChar(50)
+  updatedBy   String?   @map("updated_by") @db.VarChar(50)
+  deletedBy   String?   @map("deleted_by") @db.VarChar(50)
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime? @map("updated_at")
+  deletedAt   DateTime? @map("deleted_at")
+  isDeleted   Boolean   @default(false) @map("is_deleted")
 
   @@map("bp_banner_promotion")
 }
 
 model Activity {
-  id        String   @id @default(uuid()) @db.VarChar(50)
-  user      User     @relation(fields: [userId], references: [id])
-  userId    String   @map("user_id") @db.VarChar(50)
-  subject   String   @db.VarChar(200)
-  activity  String   @db.Text
-  notes     String?  @db.Text
-  createdBy String   @map("created_by") @db.VarChar(50)
-  updatedBy String?  @map("updated_by") @db.VarChar(50)
-  deletedBy String?  @map("deleted_by") @db.VarChar(50)
-  createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @updatedAt @map("updated_at")
-  deletedAt DateTime @map("deleted_at")
-  isDeleted Boolean  @default(false) @map("is_deleted")
+  id        String    @id @default(uuid()) @db.VarChar(50)
+  user      User      @relation(fields: [userId], references: [id])
+  userId    String    @map("user_id") @db.VarChar(50)
+  subject   String    @db.VarChar(200)
+  activity  String    @db.Text
+  notes     String?   @db.Text
+  createdBy String    @map("created_by") @db.VarChar(50)
+  updatedBy String?   @map("updated_by") @db.VarChar(50)
+  deletedBy String?   @map("deleted_by") @db.VarChar(50)
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime? @map("updated_at")
+  deletedAt DateTime? @map("deleted_at")
+  isDeleted Boolean   @default(false) @map("is_deleted")
 
   @@map("bp_activity")
 }
 
 model Notification {
-  id        String   @id @default(uuid()) @db.VarChar(50)
-  user      User     @relation(fields: [userId], references: [id])
-  userId    String   @map("user_id") @db.VarChar(50)
-  message   String   @db.VarChar(200)
-  isRead    Boolean  @default(false) @map("is_read")
-  notes     String?  @db.Text
-  createdBy String   @map("created_by") @db.VarChar(50)
-  updatedBy String?  @map("updated_by") @db.VarChar(50)
-  deletedBy String?  @map("deleted_by") @db.VarChar(50)
-  createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @updatedAt @map("updated_at")
-  deletedAt DateTime @map("deleted_at")
-  isDeleted Boolean  @default(false) @map("is_deleted")
+  id        String    @id @default(uuid()) @db.VarChar(50)
+  user      User      @relation(fields: [userId], references: [id])
+  userId    String    @map("user_id") @db.VarChar(50)
+  message   String    @db.VarChar(200)
+  isRead    Boolean   @default(false) @map("is_read")
+  notes     String?   @db.Text
+  createdBy String    @map("created_by") @db.VarChar(50)
+  updatedBy String?   @map("updated_by") @db.VarChar(50)
+  deletedBy String?   @map("deleted_by") @db.VarChar(50)
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime? @map("updated_at")
+  deletedAt DateTime? @map("deleted_at")
+  isDeleted Boolean   @default(false) @map("is_deleted")
 
   @@map("bp_notification")
 }
 
 model Config {
-  id        String   @id @default(uuid()) @db.VarChar(50)
-  name      String   @db.VarChar(200)
-  value     String   @db.VarChar(200)
-  notes     String?  @db.Text
-  createdBy String   @map("created_by") @db.VarChar(50)
-  updatedBy String?  @map("updated_by") @db.VarChar(50)
-  deletedBy String?  @map("deleted_by") @db.VarChar(50)
-  createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @updatedAt @map("updated_at")
-  deletedAt DateTime @map("deleted_at")
-  isDeleted Boolean  @default(false) @map("is_deleted")
+  id        String    @id @default(uuid()) @db.VarChar(50)
+  name      String    @db.VarChar(200)
+  value     String    @db.VarChar(200)
+  notes     String?   @db.Text
+  createdBy String    @map("created_by") @db.VarChar(50)
+  updatedBy String?   @map("updated_by") @db.VarChar(50)
+  deletedBy String?   @map("deleted_by") @db.VarChar(50)
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime? @map("updated_at")
+  deletedAt DateTime? @map("deleted_at")
+  isDeleted Boolean   @default(false) @map("is_deleted")
 
   @@map("bp_config")
 }
 
 model ApiLog {
-  id              String   @id @default(uuid()) @db.VarChar(50)
-  user            User     @relation(fields: [userId], references: [id])
-  userId          String   @map("user_id") @db.VarChar(50)
-  activity        String   @db.VarChar(200)
-  ip              String   @db.VarChar(200)
-  service         String   @db.VarChar(200)
-  module          String   @db.VarChar(200)
-  endpoint        String   @db.VarChar(200)
-  isSuccess       Boolean  @map("is_success")
-  headerRequest   String   @map("header_request") @db.LongText
-  requestPayload  String   @map("request_payload") @db.LongText
-  responsePayload String   @map("response_payload") @db.LongText
-  notes           String?  @db.Text
-  createdBy       String   @map("created_by") @db.VarChar(50)
-  updatedBy       String?  @map("updated_by") @db.VarChar(50)
-  deletedBy       String?  @map("deleted_by") @db.VarChar(50)
-  createdAt       DateTime @default(now()) @map("created_at")
-  updatedAt       DateTime @updatedAt @map("updated_at")
-  deletedAt       DateTime @map("deleted_at")
-  isDeleted       Boolean  @default(false) @map("is_deleted")
+  id              String    @id @default(uuid()) @db.VarChar(50)
+  user            User      @relation(fields: [userId], references: [id])
+  userId          String    @map("user_id") @db.VarChar(50)
+  activity        String    @db.VarChar(200)
+  ip              String    @db.VarChar(200)
+  service         String    @db.VarChar(200)
+  module          String    @db.VarChar(200)
+  endpoint        String    @db.VarChar(200)
+  headerRequest   String    @map("header_request") @db.LongText
+  requestPayload  String    @map("request_payload") @db.LongText
+  responsePayload String    @map("response_payload") @db.LongText
+  notes           String?   @db.Text
+  createdBy       String    @map("created_by") @db.VarChar(50)
+  updatedBy       String?   @map("updated_by") @db.VarChar(50)
+  deletedBy       String?   @map("deleted_by") @db.VarChar(50)
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime? @map("updated_at")
+  deletedAt       DateTime? @map("deleted_at")
+  isDeleted       Boolean   @default(false) @map("is_deleted")
 
   @@map("bp_api_log")
 }
 
 model AlertMessage {
-  id        String   @id @default(uuid()) @db.VarChar(50)
-  subject   String   @db.VarChar(50)
-  message   String   @db.VarChar(200)
-  status    String   @db.VarChar(50)
-  notes     String?  @db.Text
-  createdBy String   @map("created_by") @db.VarChar(50)
-  updatedBy String?  @map("updated_by") @db.VarChar(50)
-  deletedBy String?  @map("deleted_by") @db.VarChar(50)
-  createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @updatedAt @map("updated_at")
-  deletedAt DateTime @map("deleted_at")
-  isDeleted Boolean  @default(false) @map("is_deleted")
+  id        String    @id @default(uuid()) @db.VarChar(50)
+  subject   String    @db.VarChar(50)
+  message   String    @db.VarChar(200)
+  status    String    @db.VarChar(50)
+  notes     String?   @db.Text
+  createdBy String    @map("created_by") @db.VarChar(50)
+  updatedBy String?   @map("updated_by") @db.VarChar(50)
+  deletedBy String?   @map("deleted_by") @db.VarChar(50)
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime? @map("updated_at")
+  deletedAt DateTime? @map("deleted_at")
+  isDeleted Boolean   @default(false) @map("is_deleted")
 
   @@map("bp_alert_message")
 }
 
 model NotificationMessage {
-  id        String   @id @default(uuid()) @db.VarChar(50)
-  message   String   @db.VarChar(200)
-  notes     String?  @db.Text
-  createdBy String?  @map("created_by") @db.VarChar(50)
-  updatedBy String?  @map("updated_by") @db.VarChar(50)
-  deletedBy String?  @map("deleted_by") @db.VarChar(50)
-  createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @updatedAt @map("updated_at")
-  deletedAt DateTime @map("deleted_at")
-  isDeleted Boolean  @default(false) @map("is_deleted")
+  id        String    @id @default(uuid()) @db.VarChar(50)
+  message   String    @db.VarChar(200)
+  notes     String?   @db.Text
+  createdBy String?   @map("created_by") @db.VarChar(50)
+  updatedBy String?   @map("updated_by") @db.VarChar(50)
+  deletedBy String?   @map("deleted_by") @db.VarChar(50)
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime? @map("updated_at")
+  deletedAt DateTime? @map("deleted_at")
+  isDeleted Boolean   @default(false) @map("is_deleted")
 
   @@map("bp_notification_message")
 }
 
 model ErrorMessage {
-  id        String   @id @default(uuid()) @db.VarChar(50)
-  errorCode String   @db.VarChar(50)
-  event     String   @db.VarChar(200)
-  message   String   @db.LongText
-  notes     String?  @db.Text
-  createdBy String?  @map("created_by") @db.VarChar(50)
-  updatedBy String?  @map("updated_by") @db.VarChar(50)
-  deletedBy String?  @map("deleted_by") @db.VarChar(50)
-  createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @updatedAt @map("updated_at")
-  deletedAt DateTime @map("deleted_at")
-  isDeleted Boolean  @default(false) @map("is_deleted")
+  id        String    @id @default(uuid()) @db.VarChar(50)
+  errorCode String    @db.VarChar(50)
+  event     String    @db.VarChar(200)
+  message   String    @db.LongText
+  notes     String?   @db.Text
+  createdBy String?   @map("created_by") @db.VarChar(50)
+  updatedBy String?   @map("updated_by") @db.VarChar(50)
+  deletedBy String?   @map("deleted_by") @db.VarChar(50)
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime? @map("updated_at")
+  deletedAt DateTime? @map("deleted_at")
+  isDeleted Boolean   @default(false) @map("is_deleted")
 
   @@map("bp_error_message")
 }

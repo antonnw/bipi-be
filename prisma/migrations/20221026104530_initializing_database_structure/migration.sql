@@ -3,11 +3,10 @@ CREATE TABLE `bp_user` (
     `id` VARCHAR(50) NOT NULL,
     `email` VARCHAR(50) NOT NULL,
     `password` VARCHAR(200) NOT NULL,
-    `token_login` VARCHAR(200) NULL,
+    `role` ENUM('MEMBER', 'ADMIN') NOT NULL DEFAULT 'MEMBER',
     `token_reset_password` VARCHAR(200) NULL,
     `token_fcm` VARCHAR(200) NULL,
     `notes` TEXT NULL,
-    `created_by` VARCHAR(50) NOT NULL,
     `updated_by` VARCHAR(50) NULL,
     `deleted_by` VARCHAR(50) NULL,
     `created_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
@@ -195,8 +194,8 @@ CREATE TABLE `bp_article_tag` (
     `updated_by` VARCHAR(50) NULL,
     `deleted_by` VARCHAR(50) NULL,
     `created_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
-    `updated_at` DATETIME(3) NOT NULL,
-    `deleted_at` DATETIME(3) NOT NULL,
+    `updated_at` DATETIME(3) NULL,
+    `deleted_at` DATETIME(3) NULL,
     `is_deleted` BOOLEAN NOT NULL DEFAULT false,
 
     PRIMARY KEY (`id`)
@@ -211,8 +210,8 @@ CREATE TABLE `bp_country` (
     `updated_by` VARCHAR(50) NULL,
     `deleted_by` VARCHAR(50) NULL,
     `created_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
-    `updated_at` DATETIME(3) NOT NULL,
-    `deleted_at` DATETIME(3) NOT NULL,
+    `updated_at` DATETIME(3) NULL,
+    `deleted_at` DATETIME(3) NULL,
     `is_deleted` BOOLEAN NOT NULL DEFAULT false,
 
     PRIMARY KEY (`id`)
@@ -221,14 +220,15 @@ CREATE TABLE `bp_country` (
 -- CreateTable
 CREATE TABLE `bp_city` (
     `id` VARCHAR(191) NOT NULL,
+    `country_id` VARCHAR(50) NOT NULL,
     `name` VARCHAR(200) NOT NULL,
     `notes` TEXT NULL,
     `created_by` VARCHAR(50) NOT NULL,
     `updated_by` VARCHAR(50) NULL,
     `deleted_by` VARCHAR(50) NULL,
     `created_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
-    `updated_at` DATETIME(3) NOT NULL,
-    `deleted_at` DATETIME(3) NOT NULL,
+    `updated_at` DATETIME(3) NULL,
+    `deleted_at` DATETIME(3) NULL,
     `is_deleted` BOOLEAN NOT NULL DEFAULT false,
 
     PRIMARY KEY (`id`)
@@ -237,14 +237,32 @@ CREATE TABLE `bp_city` (
 -- CreateTable
 CREATE TABLE `bp_area` (
     `id` VARCHAR(191) NOT NULL,
+    `country_id` VARCHAR(50) NOT NULL,
     `name` VARCHAR(200) NOT NULL,
     `notes` TEXT NULL,
     `created_by` VARCHAR(50) NOT NULL,
     `updated_by` VARCHAR(50) NULL,
     `deleted_by` VARCHAR(50) NULL,
     `created_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
-    `updated_at` DATETIME(3) NOT NULL,
-    `deleted_at` DATETIME(3) NOT NULL,
+    `updated_at` DATETIME(3) NULL,
+    `deleted_at` DATETIME(3) NULL,
+    `is_deleted` BOOLEAN NOT NULL DEFAULT false,
+
+    PRIMARY KEY (`id`)
+) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+
+-- CreateTable
+CREATE TABLE `bp_banner_promotion` (
+    `id` VARCHAR(191) NOT NULL,
+    `image` VARCHAR(255) NOT NULL,
+    `is_published` BOOLEAN NOT NULL DEFAULT false,
+    `notes` TEXT NULL,
+    `created_by` VARCHAR(50) NOT NULL,
+    `updated_by` VARCHAR(50) NULL,
+    `deleted_by` VARCHAR(50) NULL,
+    `created_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+    `updated_at` DATETIME(3) NULL,
+    `deleted_at` DATETIME(3) NULL,
     `is_deleted` BOOLEAN NOT NULL DEFAULT false,
 
     PRIMARY KEY (`id`)
@@ -261,8 +279,8 @@ CREATE TABLE `bp_activity` (
     `updated_by` VARCHAR(50) NULL,
     `deleted_by` VARCHAR(50) NULL,
     `created_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
-    `updated_at` DATETIME(3) NOT NULL,
-    `deleted_at` DATETIME(3) NOT NULL,
+    `updated_at` DATETIME(3) NULL,
+    `deleted_at` DATETIME(3) NULL,
     `is_deleted` BOOLEAN NOT NULL DEFAULT false,
 
     PRIMARY KEY (`id`)
@@ -279,8 +297,8 @@ CREATE TABLE `bp_notification` (
     `updated_by` VARCHAR(50) NULL,
     `deleted_by` VARCHAR(50) NULL,
     `created_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
-    `updated_at` DATETIME(3) NOT NULL,
-    `deleted_at` DATETIME(3) NOT NULL,
+    `updated_at` DATETIME(3) NULL,
+    `deleted_at` DATETIME(3) NULL,
     `is_deleted` BOOLEAN NOT NULL DEFAULT false,
 
     PRIMARY KEY (`id`)
@@ -296,8 +314,8 @@ CREATE TABLE `bp_config` (
     `updated_by` VARCHAR(50) NULL,
     `deleted_by` VARCHAR(50) NULL,
     `created_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
-    `updated_at` DATETIME(3) NOT NULL,
-    `deleted_at` DATETIME(3) NOT NULL,
+    `updated_at` DATETIME(3) NULL,
+    `deleted_at` DATETIME(3) NULL,
     `is_deleted` BOOLEAN NOT NULL DEFAULT false,
 
     PRIMARY KEY (`id`)
@@ -312,7 +330,6 @@ CREATE TABLE `bp_api_log` (
     `service` VARCHAR(200) NOT NULL,
     `module` VARCHAR(200) NOT NULL,
     `endpoint` VARCHAR(200) NOT NULL,
-    `is_success` BOOLEAN NOT NULL,
     `header_request` LONGTEXT NOT NULL,
     `request_payload` LONGTEXT NOT NULL,
     `response_payload` LONGTEXT NOT NULL,
@@ -321,8 +338,8 @@ CREATE TABLE `bp_api_log` (
     `updated_by` VARCHAR(50) NULL,
     `deleted_by` VARCHAR(50) NULL,
     `created_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
-    `updated_at` DATETIME(3) NOT NULL,
-    `deleted_at` DATETIME(3) NOT NULL,
+    `updated_at` DATETIME(3) NULL,
+    `deleted_at` DATETIME(3) NULL,
     `is_deleted` BOOLEAN NOT NULL DEFAULT false,
 
     PRIMARY KEY (`id`)
@@ -339,8 +356,8 @@ CREATE TABLE `bp_alert_message` (
     `updated_by` VARCHAR(50) NULL,
     `deleted_by` VARCHAR(50) NULL,
     `created_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
-    `updated_at` DATETIME(3) NOT NULL,
-    `deleted_at` DATETIME(3) NOT NULL,
+    `updated_at` DATETIME(3) NULL,
+    `deleted_at` DATETIME(3) NULL,
     `is_deleted` BOOLEAN NOT NULL DEFAULT false,
 
     PRIMARY KEY (`id`)
@@ -355,8 +372,8 @@ CREATE TABLE `bp_notification_message` (
     `updated_by` VARCHAR(50) NULL,
     `deleted_by` VARCHAR(50) NULL,
     `created_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
-    `updated_at` DATETIME(3) NOT NULL,
-    `deleted_at` DATETIME(3) NOT NULL,
+    `updated_at` DATETIME(3) NULL,
+    `deleted_at` DATETIME(3) NULL,
     `is_deleted` BOOLEAN NOT NULL DEFAULT false,
 
     PRIMARY KEY (`id`)
@@ -373,8 +390,8 @@ CREATE TABLE `bp_error_message` (
     `updated_by` VARCHAR(50) NULL,
     `deleted_by` VARCHAR(50) NULL,
     `created_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
-    `updated_at` DATETIME(3) NOT NULL,
-    `deleted_at` DATETIME(3) NOT NULL,
+    `updated_at` DATETIME(3) NULL,
+    `deleted_at` DATETIME(3) NULL,
     `is_deleted` BOOLEAN NOT NULL DEFAULT false,
 
     PRIMARY KEY (`id`)
@@ -421,6 +438,12 @@ ALTER TABLE `bp_article_tag` ADD CONSTRAINT `bp_article_tag_article_id_fkey` FOR
 
 -- AddForeignKey
 ALTER TABLE `bp_article_tag` ADD CONSTRAINT `bp_article_tag_tag_id_fkey` FOREIGN KEY (`tag_id`) REFERENCES `bp_tag`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE `bp_city` ADD CONSTRAINT `bp_city_country_id_fkey` FOREIGN KEY (`country_id`) REFERENCES `bp_country`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE `bp_area` ADD CONSTRAINT `bp_area_country_id_fkey` FOREIGN KEY (`country_id`) REFERENCES `bp_city`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE `bp_activity` ADD CONSTRAINT `bp_activity_user_id_fkey` FOREIGN KEY (`user_id`) REFERENCES `bp_user`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;

@@ -1,4 +1,4 @@
-import { ForbiddenException, Injectable } from '@nestjs/common';
+import { Injectable, HttpStatus } from '@nestjs/common';
 import { PrismaClientKnownRequestError } from '@prisma/client/runtime';
 import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
@@ -6,6 +6,8 @@ import * as argon from 'argon2';
 
 import { PrismaService } from '../prisma/prisma.service';
 import { LoginDto } from './dto';
+import { serviceData, getUtcDateTime } from 'src/common/utils';
+import { Role } from 'src/common/enum';
 
 @Injectable()
 export class AuthService {
@@ -16,44 +18,63 @@ export class AuthService {
   ) {}
 
   async login({ email, password }: LoginDto) {
-    const user = await this.prisma.user.findUnique({
-      where: { email },
-    });
-
-    if (!user) throw new ForbiddenException('Credentials incorrect');
-
-    if (!(await argon.verify(user.password, password)))
-      throw new ForbiddenException('Credentials incorrect');
-
-    return this.signToken(user.id, user.email);
-  }
-
-  async register(authDto: LoginDto) {
-    const password = await argon.hash(authDto.password);
-
     try {
-      const user = await this.prisma.user.create({
-        data: {
-          email: authDto.email,
-          password,
-        },
+      const user = await this.prisma.user.findUnique({
+        where: { email },
       });
 
-      return this.signToken(user.id, user.email);
+      if (!user) throw 'Credentials incorrect';
+      if (!(await argon.verify(user.password, password)))
+        throw 'Credentials incorrect';
+
+      delete user.password;
+      return serviceData('Login Success', HttpStatus.OK, {
+        access_token: await this.signToken(user.id, user.email),
+      });
     } catch (error) {
-      if (error instanceof PrismaClientKnownRequestError) {
-        if (error.code === 'P2002') {
-          throw new ForbiddenException('Credentials taken');
-        }
-      }
-      throw error;
+      return serviceData('Login Failed', HttpStatus.FORBIDDEN, null, error);
     }
   }
 
-  async signToken(
-    userId: string,
-    email: string,
-  ): Promise<{ access_token: string }> {
+  async register(authDto: LoginDto) {
+    try {
+      const password = await argon.hash(authDto.password);
+
+      const user = await this.prisma.user.create({
+        data: {
+          email: authDto.email,
+          // role: Role.MEMBER,
+          password,
+          createdAt: getUtcDateTime(),
+        },
+      });
+
+      delete user.password;
+      return serviceData('Register Success', HttpStatus.CREATED, {
+        access_token: await this.signToken(user.id, user.email),
+      });
+    } catch (error) {
+      if (error instanceof PrismaClientKnownRequestError) {
+        if (error.code === 'P2002') {
+          return serviceData(
+            'Register Failed',
+            HttpStatus.FORBIDDEN,
+            null,
+            'Credentials taken',
+          );
+        }
+      }
+
+      return serviceData(
+        'Register Failed',
+        HttpStatus.INTERNAL_SERVER_ERROR,
+        null,
+        error,
+      );
+    }
+  }
+
+  async signToken(userId: string, email: string): Promise<string> {
     const payload = {
       id: userId,
       email,
@@ -65,8 +86,6 @@ export class AuthService {
       secret: secret,
     });
 
-    return {
-      access_token: token,
-    };
+    return token;
   }
 }

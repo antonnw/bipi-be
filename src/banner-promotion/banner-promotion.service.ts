@@ -1,0 +1,130 @@
+import { Injectable, HttpStatus } from '@nestjs/common';
+import { BannerPromotion, User } from '@prisma/client';
+
+import { PrismaService } from '../prisma/prisma.service';
+import { CreateBannerDto } from './dto';
+import { serviceData } from 'src/common/utils';
+import { FileHandlerService } from 'src/file-hander/file-handler.service';
+import { getUtcDateTime } from 'src/common/utils/get-utc-datetime';
+
+@Injectable()
+export class BannerPromotionService {
+  constructor(
+    private prisma: PrismaService,
+    private fileHandler: FileHandlerService,
+  ) {}
+
+  async index() {
+    try {
+      const banners = await this.prisma.bannerPromotion.findMany({
+        where: { isDeleted: false },
+      });
+
+      return serviceData('Get Banners Success', HttpStatus.OK, banners);
+    } catch (error) {
+      return serviceData(
+        'Get Banners Failed',
+        HttpStatus.INTERNAL_SERVER_ERROR,
+        null,
+        error,
+      );
+    }
+  }
+
+  async create(dto: CreateBannerDto, user: User) {
+    try {
+      const bannersCount: number = await this.prisma.bannerPromotion.count({
+        where: { isDeleted: false },
+      });
+
+      if (bannersCount >= 4) {
+        return serviceData('Banner Limit Reached', HttpStatus.BAD_REQUEST);
+      }
+
+      const imageName: string = this.fileHandler.handleFileUpload(
+        dto.image,
+        'images/banners/',
+        dto.fileName,
+      );
+
+      const banner: BannerPromotion = await this.prisma.bannerPromotion.create({
+        data: {
+          image: imageName,
+          isPublished: dto.isPublished,
+          createdBy: user.id,
+          createdAt: getUtcDateTime(),
+        },
+      });
+
+      return serviceData('Create Banner Success', HttpStatus.CREATED, banner);
+    } catch (error) {
+      return serviceData(
+        'Create Banner Failed',
+        HttpStatus.INTERNAL_SERVER_ERROR,
+        null,
+        error.response ? error.response.message : error,
+      );
+    }
+  }
+
+  async update(id: string, dto: CreateBannerDto, user: User) {
+    try {
+      const banner = await this.prisma.bannerPromotion.findUniqueOrThrow({
+        where: { id },
+      });
+
+      this.fileHandler.deleteFile(banner.image);
+
+      const image = this.fileHandler.handleFileUpload(
+        dto.image,
+        'images/banners/',
+        dto.fileName,
+      );
+
+      const updatedBanner = await this.prisma.bannerPromotion.update({
+        where: { id },
+        data: {
+          image,
+          isPublished: dto.isPublished,
+          updatedBy: user.id,
+          updatedAt: getUtcDateTime(),
+        },
+      });
+
+      return serviceData('Update Banner Success', HttpStatus.OK, updatedBanner);
+    } catch (error) {
+      return serviceData(
+        'Update Banner Failed',
+        HttpStatus.INTERNAL_SERVER_ERROR,
+        null,
+        error.response ? error.response.message : error,
+      );
+    }
+  }
+
+  async delete(id: string, user: User) {
+    try {
+      await this.prisma.bannerPromotion.findUniqueOrThrow({
+        where: { id },
+      });
+
+      const deletedBanner = await this.prisma.bannerPromotion.update({
+        where: { id },
+        data: {
+          isDeleted: true,
+          deletedAt: getUtcDateTime(),
+          deletedBy: user.id,
+        },
+      });
+
+      return serviceData('Delete Banner Success', HttpStatus.OK, deletedBanner);
+    } catch (error) {
+      return serviceData(
+        'Delete Banner Failed',
+        HttpStatus.INTERNAL_SERVER_ERROR,
+        null,
+        error,
+      );
+    }
+  }
+}
