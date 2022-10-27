@@ -7,6 +7,7 @@ import { PrismaModule } from './prisma/prisma.module';
 import { BannerPromotionsModule } from './banner-promotions/banner-promotions.module';
 import { LoggerModule } from './logger/logger.module';
 import { FileHandlerModule } from './file-hander/file-handler.module';
+import { ArticlesModule } from './articles/articles.module';
 @Module({
   imports: [
     ConfigModule.forRoot({
@@ -17,6 +18,7 @@ import { FileHandlerModule } from './file-hander/file-handler.module';
     FileHandlerModule,
     AuthModule,
     BannerPromotionsModule,
+    ArticlesModule,
   ],
 })
 export class AppModule {}

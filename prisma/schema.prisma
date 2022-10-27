@@ -191,7 +191,7 @@ model Tag {
   deletedAt DateTime? @map("deleted_at")
   isDeleted Boolean   @default(false) @map("is_deleted")
 
-  articleTags ArticleTag[]
+  articles Article[]
 
   @@map("bp_tag")
 }
@@ -204,6 +204,7 @@ model Article {
   countryId   String    @map("country_id") @db.VarChar(50)
   title       String    @db.VarChar(200)
   description String    @db.LongText
+  descPreview String    @db.VarChar(255)
   image       String    @db.VarChar(50)
   isPublished Boolean   @default(false) @map("is_published")
   notes       String?   @db.Text
@@ -215,27 +216,9 @@ model Article {
   deletedAt   DateTime? @map("deleted_at")
   isDeleted   Boolean   @default(false) @map("is_deleted")
 
-  articleTags ArticleTag[]
+  tags Tag[]
 
   @@map("bp_article")
-}
-
-model ArticleTag {
-  id        String    @id @default(uuid()) @db.VarChar(50)
-  article   Article   @relation(fields: [articleId], references: [id])
-  articleId String    @map("article_id") @db.VarChar(50)
-  tag       Tag       @relation(fields: [tagId], references: [id])
-  tagId     String    @map("tag_id") @db.VarChar(50)
-  notes     String?   @db.Text
-  createdBy String    @map("created_by") @db.VarChar(50)
-  updatedBy String?   @map("updated_by") @db.VarChar(50)
-  deletedBy String?   @map("deleted_by") @db.VarChar(50)
-  createdAt DateTime  @default(now()) @map("created_at")
-  updatedAt DateTime? @map("updated_at")
-  deletedAt DateTime? @map("deleted_at")
-  isDeleted Boolean   @default(false) @map("is_deleted")
-
-  @@map("bp_article_tag")
 }
 
 model Country {

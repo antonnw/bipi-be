@@ -1,0 +1,253 @@
+import { Injectable, HttpStatus } from '@nestjs/common';
+import { Article, User } from '@prisma/client';
+import { PrismaClientKnownRequestError } from '@prisma/client/runtime';
+
+import { PrismaService } from '../prisma/prisma.service';
+import { CreateArticleDto, UpdateArticleDto } from './dto';
+import { serviceData } from 'src/common/utils';
+import { FileHandlerService } from 'src/file-hander/file-handler.service';
+import { getUtcDateTime } from 'src/common/utils/get-utc-datetime';
+
+@Injectable()
+export class ArticlesService {
+  constructor(
+    private prisma: PrismaService,
+    private fileHandler: FileHandlerService,
+  ) {}
+
+  async create(dto: CreateArticleDto, user: User) {
+    let uploadedFileName: string;
+    try {
+      uploadedFileName = this.fileHandler.handleFileUpload(
+        dto.image,
+        'images/articles/',
+        dto.imageFileName,
+      );
+
+      const article: Article = await this.prisma.article.create({
+        data: {
+          title: dto.title,
+          description: dto.description,
+          descPreview: dto.descPreview,
+          image: uploadedFileName,
+          isPublished: dto.isPublished,
+          createdBy: user.id,
+          createdAt: getUtcDateTime(),
+          tags: {
+            connectOrCreate: dto.tags.map((tag) => ({
+              where: { id: tag.id },
+              create: {
+                name: tag.name,
+                createdBy: user.id,
+                createdAt: getUtcDateTime(),
+              },
+            })),
+          },
+          user: {
+            connect: { id: user.id },
+          },
+          country: {
+            connect: { id: dto.countryId },
+          },
+        },
+        include: {
+          country: {
+            select: { id: true, name: true },
+          },
+          tags: {
+            select: { id: true, name: true },
+          },
+        },
+      });
+
+      return serviceData('Create Article Success', HttpStatus.CREATED, article);
+    } catch (error) {
+      this.fileHandler.deleteFile(uploadedFileName);
+      if (error instanceof PrismaClientKnownRequestError) {
+        // error record not found
+        if (error.code === 'P2025') {
+          return serviceData(
+            'Create Article Failed',
+            HttpStatus.NOT_FOUND,
+            null,
+            error.meta.cause,
+          );
+        }
+      }
+
+      return serviceData(
+        'Create Article Failed',
+        HttpStatus.INTERNAL_SERVER_ERROR,
+        null,
+        error.response ? error.response.message : error,
+      );
+    }
+  }
+
+  async findAll() {
+    try {
+      const articles = await this.prisma.article.findMany({
+        where: { isDeleted: false },
+        include: {
+          country: {
+            select: { id: true, name: true },
+          },
+          tags: {
+            select: { id: true, name: true },
+          },
+        },
+      });
+
+      return serviceData('Get Articles Success', HttpStatus.OK, articles);
+    } catch (error) {
+      return serviceData(
+        'Get Articles Failed',
+        HttpStatus.INTERNAL_SERVER_ERROR,
+        null,
+        error,
+      );
+    }
+  }
+
+  async findOne(id: string) {
+    try {
+      const articles = await this.prisma.article.findUniqueOrThrow({
+        where: { id },
+        include: {
+          country: {
+            select: { id: true, name: true },
+          },
+          tags: {
+            select: { id: true, name: true },
+          },
+        },
+      });
+
+      return serviceData('Get Article Success', HttpStatus.OK, articles);
+    } catch (error) {
+      return serviceData(
+        'Get Article Failed',
+        HttpStatus.INTERNAL_SERVER_ERROR,
+        null,
+        error,
+      );
+    }
+  }
+
+  async update(id: string, dto: UpdateArticleDto, user: User) {
+    let uploadedFileName: string;
+    try {
+      const article = await this.prisma.article.update({
+        where: { id },
+        data: { tags: { set: [] } },
+      });
+
+      if (dto.imageFileName) {
+        this.fileHandler.deleteFile(article.image);
+
+        uploadedFileName = this.fileHandler.handleFileUpload(
+          dto.image,
+          'images/articles/',
+          dto.imageFileName,
+        );
+      }
+
+      const updatedArticle: Article = await this.prisma.article.update({
+        where: { id },
+        data: {
+          title: dto.title,
+          description: dto.description,
+          descPreview: dto.descPreview,
+          image: dto.imageFileName ? uploadedFileName : article.image,
+          isPublished: dto.isPublished,
+          updatedBy: user.id,
+          updatedAt: getUtcDateTime(),
+          tags: {
+            connectOrCreate: dto.tags.map((tag) => ({
+              where: { id: tag.id },
+              create: {
+                name: tag.name,
+                createdBy: user.id,
+                createdAt: getUtcDateTime(),
+              },
+            })),
+          },
+          user: {
+            connect: { id: user.id },
+          },
+          country: {
+            connect: { id: dto.countryId },
+          },
+        },
+        include: {
+          country: {
+            select: { id: true, name: true },
+          },
+          tags: {
+            select: { id: true, name: true },
+          },
+        },
+      });
+
+      return serviceData(
+        'Update Article Success',
+        HttpStatus.OK,
+        updatedArticle,
+      );
+    } catch (error) {
+      if (error instanceof PrismaClientKnownRequestError) {
+        // error record  not found
+        uploadedFileName && this.fileHandler.deleteFile(uploadedFileName);
+        if (error.code === 'P2025') {
+          return serviceData(
+            'Update Article Failed',
+            HttpStatus.NOT_FOUND,
+            null,
+            error.meta.cause,
+          );
+        }
+      }
+
+      return serviceData(
+        'Update Article Failed',
+        HttpStatus.INTERNAL_SERVER_ERROR,
+        null,
+        error.response ? error.response.message : error,
+      );
+    }
+  }
+
+  async remove(id: string, user: User) {
+    try {
+      await this.prisma.article.update({
+        where: { id },
+        data: {
+          isDeleted: true,
+          deletedAt: getUtcDateTime(),
+          deletedBy: user.id,
+        },
+      });
+
+      return serviceData('Delete Article Success', HttpStatus.OK);
+    } catch (error) {
+      if (error instanceof PrismaClientKnownRequestError) {
+        // error record not found
+        if (error.code === 'P2025') {
+          return serviceData(
+            'Delete Article Failed',
+            HttpStatus.NOT_FOUND,
+            null,
+            error.meta.cause,
+          );
+        }
+      }
+
+      return serviceData(
+        'Delete Article Failed',
+        HttpStatus.INTERNAL_SERVER_ERROR,
+        null,
+        error,
+      );
+    }
+  }
+}

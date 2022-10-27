@@ -57,7 +57,7 @@ export class BannerPromotionsController {
       serviceData.res,
       serviceData.activity,
       'BannerPromotion',
-      'create',
+      'findAll',
     );
 
     return response.status(serviceData.res.code).json(serviceData.res);

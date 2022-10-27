@@ -1,5 +1,6 @@
 import { Injectable, HttpStatus } from '@nestjs/common';
 import { BannerPromotion, User } from '@prisma/client';
+import { PrismaClientKnownRequestError } from '@prisma/client/runtime';
 
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateBannerDto } from './dto';
@@ -26,7 +27,7 @@ export class BannerPromotionsService {
 
       const imageName: string = this.fileHandler.handleFileUpload(
         dto.image,
-        'images/bannersa',
+        'images/banners/',
         dto.fileName,
       );
 
@@ -104,11 +105,7 @@ export class BannerPromotionsService {
 
   async remove(id: string, user: User) {
     try {
-      await this.prisma.bannerPromotion.findUniqueOrThrow({
-        where: { id },
-      });
-
-      const deletedBanner = await this.prisma.bannerPromotion.update({
+      await this.prisma.bannerPromotion.update({
         where: { id },
         data: {
           isDeleted: true,
@@ -117,8 +114,20 @@ export class BannerPromotionsService {
         },
       });
 
-      return serviceData('Delete Banner Success', HttpStatus.OK, deletedBanner);
+      return serviceData('Delete Banner Success', HttpStatus.OK);
     } catch (error) {
+      if (error instanceof PrismaClientKnownRequestError) {
+        // error record not found
+        if (error.code === 'P2025') {
+          return serviceData(
+            'Delete Banner Failed',
+            HttpStatus.NOT_FOUND,
+            null,
+            error.meta.cause,
+          );
+        }
+      }
+
       return serviceData(
         'Delete Banner Failed',
         HttpStatus.INTERNAL_SERVER_ERROR,
