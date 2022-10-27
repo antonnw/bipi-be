@@ -8,28 +8,11 @@ import { FileHandlerService } from 'src/file-hander/file-handler.service';
 import { getUtcDateTime } from 'src/common/utils/get-utc-datetime';
 
 @Injectable()
-export class BannerPromotionService {
+export class BannerPromotionsService {
   constructor(
     private prisma: PrismaService,
     private fileHandler: FileHandlerService,
   ) {}
-
-  async index() {
-    try {
-      const banners = await this.prisma.bannerPromotion.findMany({
-        where: { isDeleted: false },
-      });
-
-      return serviceData('Get Banners Success', HttpStatus.OK, banners);
-    } catch (error) {
-      return serviceData(
-        'Get Banners Failed',
-        HttpStatus.INTERNAL_SERVER_ERROR,
-        null,
-        error,
-      );
-    }
-  }
 
   async create(dto: CreateBannerDto, user: User) {
     try {
@@ -43,7 +26,7 @@ export class BannerPromotionService {
 
       const imageName: string = this.fileHandler.handleFileUpload(
         dto.image,
-        'images/banners/',
+        'images/bannersa',
         dto.fileName,
       );
 
@@ -63,6 +46,23 @@ export class BannerPromotionService {
         HttpStatus.INTERNAL_SERVER_ERROR,
         null,
         error.response ? error.response.message : error,
+      );
+    }
+  }
+
+  async findAll() {
+    try {
+      const banners = await this.prisma.bannerPromotion.findMany({
+        where: { isDeleted: false },
+      });
+
+      return serviceData('Get Banners Success', HttpStatus.OK, banners);
+    } catch (error) {
+      return serviceData(
+        'Get Banners Failed',
+        HttpStatus.INTERNAL_SERVER_ERROR,
+        null,
+        error,
       );
     }
   }
@@ -102,7 +102,7 @@ export class BannerPromotionService {
     }
   }
 
-  async delete(id: string, user: User) {
+  async remove(id: string, user: User) {
     try {
       await this.prisma.bannerPromotion.findUniqueOrThrow({
         where: { id },

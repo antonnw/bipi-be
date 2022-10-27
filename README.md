@@ -5,15 +5,11 @@ Bipi Backend using
 
 ## Installation
 
-modify .env file
-
-- set database url
-- set public user uuid (by create new user that represent public user (non login user))
-- set jwt env
-
-```bash
-npm install
-```
+- clone project
+- run `npm install`
+- set database url in `.env` file
+- run `npm run prisma:migrate` then `npx prisma generate`
+- insert user in database use uuid stored in `.env` file with PUBLIC_USER_UUID key
 
 ## Running the app
 
@@ -36,7 +32,7 @@ npm run build
 modify schema.prisma
 
 ```bash
-# generate migration file &  apply migration file to database
+# generate migration file & apply migration file to database
 npm run prisma:migrate
-
+npx prisma generate
 ```

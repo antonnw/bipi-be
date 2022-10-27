@@ -3,7 +3,7 @@ import {
   Controller,
   Get,
   Post,
-  Put,
+  Patch,
   Delete,
   UseGuards,
   Req,
@@ -15,31 +15,16 @@ import { User } from '@prisma/client';
 
 import { GetUser } from 'src/common/decorators';
 import { JwtGuard } from 'src/common/guards';
-import { BannerPromotionService } from './banner-promotion.service';
+import { BannerPromotionsService } from './banner-promotions.service';
 import { CreateBannerDto } from './dto';
 import { LoggerService } from 'src/logger/logger.service';
 
-@Controller('banner-promotion')
-export class BannerPromotionController {
+@Controller('banner-promotions')
+export class BannerPromotionsController {
   constructor(
-    private bannerPromotionService: BannerPromotionService,
+    private bannerPromotionsService: BannerPromotionsService,
     private loggerService: LoggerService,
   ) {}
-
-  @Get()
-  async index(@Req() request: Request, @Res() response: Response) {
-    const serviceData = await this.bannerPromotionService.index();
-
-    await this.loggerService.logToDatabase(
-      request,
-      serviceData.res,
-      serviceData.activity,
-      'BannerPromotion',
-      'create',
-    );
-
-    return response.status(serviceData.res.code).json(serviceData.res);
-  }
 
   @UseGuards(JwtGuard)
   @Post()
@@ -49,7 +34,7 @@ export class BannerPromotionController {
     @Req() request: Request,
     @Res() response: Response,
   ) {
-    const serviceData = await this.bannerPromotionService.create(dto, user);
+    const serviceData = await this.bannerPromotionsService.create(dto, user);
 
     await this.loggerService.logToDatabase(
       request,
@@ -63,8 +48,23 @@ export class BannerPromotionController {
     return response.status(serviceData.res.code).json(serviceData.res);
   }
 
+  @Get()
+  async findAll(@Req() request: Request, @Res() response: Response) {
+    const serviceData = await this.bannerPromotionsService.findAll();
+
+    await this.loggerService.logToDatabase(
+      request,
+      serviceData.res,
+      serviceData.activity,
+      'BannerPromotion',
+      'create',
+    );
+
+    return response.status(serviceData.res.code).json(serviceData.res);
+  }
+
   @UseGuards(JwtGuard)
-  @Put('/:id')
+  @Patch('/:id')
   async update(
     @GetUser() user: User,
     @Body() dto: CreateBannerDto,
@@ -72,7 +72,7 @@ export class BannerPromotionController {
     @Res() response: Response,
     @Param() params: { id: string },
   ) {
-    const serviceData = await this.bannerPromotionService.update(
+    const serviceData = await this.bannerPromotionsService.update(
       params.id,
       dto,
       user,
@@ -92,13 +92,13 @@ export class BannerPromotionController {
 
   @UseGuards(JwtGuard)
   @Delete('/:id')
-  async delete(
+  async remove(
     @GetUser() user: User,
     @Req() request: Request,
     @Res() response: Response,
     @Param() params: { id: string },
   ) {
-    const serviceData = await this.bannerPromotionService.delete(
+    const serviceData = await this.bannerPromotionsService.remove(
       params.id,
       user,
     );
