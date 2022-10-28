@@ -120,7 +120,7 @@ export class ArticlesService {
 
   async findOne(id: string) {
     try {
-      const articles = await this.prisma.article.findUniqueOrThrow({
+      const article = await this.prisma.article.findUniqueOrThrow({
         where: { id },
         include: {
           country: {
@@ -132,7 +132,7 @@ export class ArticlesService {
         },
       });
 
-      return serviceData('Get Article Success', HttpStatus.OK, articles);
+      return serviceData('Get Article Success', HttpStatus.OK, article);
     } catch (error) {
       console.log({ error });
       return serviceData(

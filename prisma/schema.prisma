@@ -3,7 +3,8 @@
 
 // ! if you make changes to this file, run `npm run prisma:migrate` to create migration file, apply migration into database and regenerate Prisma client
 generator client {
-  provider = "prisma-client-js"
+  provider        = "prisma-client-js"
+  previewFeatures = ["interactiveTransactions"]
 }
 
 datasource db {
@@ -12,15 +13,15 @@ datasource db {
 }
 
 enum ROLE {
-  MEMBER
-  ADMIN
+  Member
+  Admin
 }
 
 model User {
   id                 String    @id @default(uuid()) @db.VarChar(50)
   email              String    @unique @db.VarChar(50)
   password           String    @db.VarChar(200)
-  role               ROLE      @default(MEMBER)
+  role               ROLE      @default(Member)
   tokenResetPassword String?   @map("token_reset_password") @db.VarChar(200)
   tokenFcm           String?   @map("token_fcm") @db.VarChar(200)
   notes              String?   @db.Text

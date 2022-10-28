@@ -26,12 +26,8 @@ export class FileHandlerService {
 
   deleteFile(path: string) {
     const dir = `assets/${path}`;
-    if (!fs.existsSync(dir)) {
-      throw new NotFoundException(
-        `Can't delete file, the file in '${dir}' does not exist`,
-      );
-    } else {
-      fs.unlinkSync(dir);
-    }
+    if (!fs.existsSync(dir)) return;
+
+    fs.unlinkSync(dir);
   }
 }
