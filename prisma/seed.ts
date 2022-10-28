@@ -33,6 +33,16 @@ async function main() {
       createdBy: 'fbf65e57-1089-4cc1-a1ef-8f0c33494124',
     },
   });
+
+  await prisma.merchantCategory.upsert({
+    where: { name: MerchantCategory.TOURISM },
+    update: {},
+    create: {
+      name: MerchantCategory.TOURISM,
+      image: 'image.jpg',
+      createdBy: 'fbf65e57-1089-4cc1-a1ef-8f0c33494124',
+    },
+  });
 }
 main()
   .then(async () => {

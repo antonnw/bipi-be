@@ -115,9 +115,10 @@ model Merchant {
   deletedAt          DateTime?        @map("deleted_at")
   isDeleted          Boolean          @default(false) @map("is_deleted")
 
-  merchantHotel MerchantHotel?
-  reviews       Review[]
-  wishlist      Wishlist[]
+  merchantHotel   MerchantHotel?
+  merchantTourism MerchantTourism?
+  reviews         Review[]
+  wishlist        Wishlist[]
 
   @@map("bp_merchant")
 }
@@ -139,6 +140,23 @@ model MerchantHotel {
   isDeleted  Boolean   @default(false) @map("is_deleted")
 
   @@map("bp_merchant_hotel")
+}
+
+model MerchantTourism {
+  id         String    @id @default(uuid()) @db.VarChar(50)
+  merchant   Merchant  @relation(fields: [merchantId], references: [id])
+  merchantId String    @unique @map("merchant_id") @db.VarChar(50)
+  avgRating  Float     @map("avg_rating")
+  notes      String?   @db.Text
+  createdBy  String    @map("created_by") @db.VarChar(50)
+  updatedBy  String?   @map("updated_by") @db.VarChar(50)
+  deletedBy  String?   @map("deleted_by") @db.VarChar(50)
+  createdAt  DateTime  @default(now()) @map("created_at")
+  updatedAt  DateTime? @map("updated_at")
+  deletedAt  DateTime? @map("deleted_at")
+  isDeleted  Boolean   @default(false) @map("is_deleted")
+
+  @@map("bp_merchant_tourism")
 }
 
 model Review {

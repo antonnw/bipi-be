@@ -9,6 +9,8 @@ import { LoggerModule } from './logger/logger.module';
 import { FileHandlerModule } from './file-hander/file-handler.module';
 import { ArticlesModule } from './articles/articles.module';
 import { HotelsModule } from './hotels/hotels.module';
+import { TourismModule } from './tourism/tourism.module';
+
 @Module({
   imports: [
     ConfigModule.forRoot({
@@ -21,6 +23,7 @@ import { HotelsModule } from './hotels/hotels.module';
     BannerPromotionsModule,
     ArticlesModule,
     HotelsModule,
+    TourismModule,
   ],
 })
 export class AppModule {}

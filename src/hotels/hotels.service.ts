@@ -184,7 +184,7 @@ export class HotelsService {
 
         uploadedFileName = this.fileHandler.handleFileUpload(
           dto.image.base64,
-          'images/articles/',
+          'images/hotels/',
           dto.image.filename,
         );
       }
@@ -234,9 +234,6 @@ export class HotelsService {
               updatedBy: user.id,
               updatedAt: getUtcDateTime(),
             },
-          },
-          merchantCategory: {
-            connect: { name: MerchantCategory.HOTEL },
           },
           city: {
             connectOrCreate: {
