@@ -8,13 +8,12 @@ import {
 } from 'class-validator';
 
 export class CreateArticleDto {
-  @IsObject()
-  @IsNotEmptyObject()
+  @IsString()
   @IsNotEmpty()
-  country: { id: string; name: string };
+  country: string;
 
   @IsArray()
-  tags: [{ id: string; name: string }];
+  tags: [string];
 
   @IsString()
   @IsNotEmpty()

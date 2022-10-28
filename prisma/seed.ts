@@ -13,6 +13,23 @@ async function main() {
       password: 'super-secret',
     },
   });
+
+  await prisma.user.upsert({
+    where: { email: 'admin@gmail.com' },
+    update: {},
+    create: {
+      email: 'admin@gmail.com',
+      password: await argon.hash('12345678'),
+    },
+  });
+
+  await prisma.merchantCategory.create({
+    data: {
+      name: 'Hotel',
+      image: 'image.jpg',
+      createdBy: 'fbf65e57-1089-4cc1-a1ef-8f0c33494124',
+    },
+  });
 }
 main()
   .then(async () => {

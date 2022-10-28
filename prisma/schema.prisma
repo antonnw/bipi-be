@@ -49,7 +49,7 @@ model Traveler {
   userId     String    @unique @map("user_id") @db.VarChar(50)
   city       City      @relation(fields: [cityId], references: [id])
   cityId     String    @map("city_id") @db.VarChar(50)
-  name       String    @db.VarChar(200)
+  name       String    @unique @db.VarChar(200)
   phone      String    @db.VarChar(50)
   address    String?   @db.Text
   zip_code   String?   @db.VarChar(50)
@@ -70,7 +70,7 @@ model Traveler {
 
 model MerchantCategory {
   id        String    @id @default(uuid()) @db.VarChar(50)
-  name      String    @db.VarChar(200)
+  name      String    @unique @db.VarChar(200)
   image     String    @db.VarChar(50)
   notes     String?   @db.Text
   createdBy String    @map("created_by") @db.VarChar(50)
@@ -94,7 +94,7 @@ model Merchant {
   merchantCategoryId String           @map("merchant_category_id") @db.VarChar(50)
   city               City             @relation(fields: [cityId], references: [id])
   cityId             String           @map("city_id") @db.VarChar(50)
-  name               String           @db.VarChar(200)
+  name               String           @unique @db.VarChar(200)
   phone1             String           @map("phone_1") @db.VarChar(50)
   phone2             String?          @map("phone_2") @db.VarChar(50)
   phone3             String?          @map("phone_3") @db.VarChar(50)
@@ -181,7 +181,7 @@ model Wishlist {
 
 model Tag {
   id        String    @id @default(uuid()) @db.VarChar(50)
-  name      String    @db.VarChar(200)
+  name      String    @unique @db.VarChar(200)
   notes     String?   @db.Text
   createdBy String    @map("created_by") @db.VarChar(50)
   updatedBy String?   @map("updated_by") @db.VarChar(50)
@@ -223,7 +223,7 @@ model Article {
 
 model Country {
   id        String    @id @default(uuid()) @db.VarChar(50)
-  name      String    @db.VarChar(200)
+  name      String    @unique @db.VarChar(200)
   notes     String?   @db.Text
   createdBy String    @map("created_by") @db.VarChar(50)
   updatedBy String?   @map("updated_by") @db.VarChar(50)
@@ -243,7 +243,7 @@ model City {
   id        String    @id @default(uuid())
   country   Country   @relation(fields: [countryId], references: [id])
   countryId String    @map("country_id") @db.VarChar(50)
-  name      String    @db.VarChar(200)
+  name      String    @unique @db.VarChar(200)
   notes     String?   @db.Text
   createdBy String    @map("created_by") @db.VarChar(50)
   updatedBy String?   @map("updated_by") @db.VarChar(50)
@@ -264,7 +264,7 @@ model Area {
   id        String    @id @default(uuid())
   city      City      @relation(fields: [cityId], references: [id])
   cityId    String    @map("country_id") @db.VarChar(50)
-  name      String    @db.VarChar(200)
+  name      String    @unique @db.VarChar(200)
   notes     String?   @db.Text
   createdBy String    @map("created_by") @db.VarChar(50)
   updatedBy String?   @map("updated_by") @db.VarChar(50)
@@ -331,7 +331,7 @@ model Notification {
 
 model Config {
   id        String    @id @default(uuid()) @db.VarChar(50)
-  name      String    @db.VarChar(200)
+  name      String    @unique @db.VarChar(200)
   value     String    @db.VarChar(200)
   notes     String?   @db.Text
   createdBy String    @map("created_by") @db.VarChar(50)

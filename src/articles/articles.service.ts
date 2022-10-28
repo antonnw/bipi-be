@@ -35,9 +35,9 @@ export class ArticlesService {
           createdAt: getUtcDateTime(),
           tags: {
             connectOrCreate: dto.tags.map((tag) => ({
-              where: { id: tag.id },
+              where: { name: tag },
               create: {
-                name: tag.name,
+                name: tag,
                 createdBy: user.id,
                 createdAt: getUtcDateTime(),
               },
@@ -48,9 +48,9 @@ export class ArticlesService {
           },
           country: {
             connectOrCreate: {
-              where: { id: dto.country.id },
+              where: { name: dto.country },
               create: {
-                name: dto.country.name,
+                name: dto.country,
                 createdBy: user.id,
                 createdAt: getUtcDateTime(),
               },
@@ -59,10 +59,10 @@ export class ArticlesService {
         },
         include: {
           country: {
-            select: { id: true, name: true },
+            select: { name: true },
           },
           tags: {
-            select: { id: true, name: true },
+            select: { name: true },
           },
         },
       });
@@ -98,10 +98,10 @@ export class ArticlesService {
         where: { isDeleted: false },
         include: {
           country: {
-            select: { id: true, name: true },
+            select: { name: true },
           },
           tags: {
-            select: { id: true, name: true },
+            select: { name: true },
           },
         },
       });
@@ -124,10 +124,10 @@ export class ArticlesService {
         where: { id },
         include: {
           country: {
-            select: { id: true, name: true },
+            select: { name: true },
           },
           tags: {
-            select: { id: true, name: true },
+            select: { name: true },
           },
         },
       });
@@ -147,9 +147,24 @@ export class ArticlesService {
   async update(id: string, dto: UpdateArticleDto, user: User) {
     let uploadedFileName: string;
     try {
-      const article = await this.prisma.article.update({
+      const article = await this.prisma.article.findUniqueOrThrow({
         where: { id },
-        data: { tags: { deleteMany: {} } },
+        include: {
+          tags: {
+            select: {
+              id: true,
+            },
+          },
+        },
+      });
+
+      await this.prisma.article.update({
+        where: { id },
+        data: {
+          tags: {
+            disconnect: article.tags.map((tag) => ({ id: tag.id })),
+          },
+        },
       });
 
       if (dto.image) {
@@ -174,9 +189,9 @@ export class ArticlesService {
           updatedAt: getUtcDateTime(),
           tags: {
             connectOrCreate: dto.tags.map((tag) => ({
-              where: { id: tag.id },
+              where: { name: tag },
               create: {
-                name: tag.name,
+                name: tag,
                 createdBy: user.id,
                 createdAt: getUtcDateTime(),
               },
@@ -187,9 +202,9 @@ export class ArticlesService {
           },
           country: {
             connectOrCreate: {
-              where: { id: dto.country.id },
+              where: { name: dto.country },
               create: {
-                name: dto.country.name,
+                name: dto.country,
                 createdBy: user.id,
                 createdAt: getUtcDateTime(),
               },
@@ -198,10 +213,10 @@ export class ArticlesService {
         },
         include: {
           country: {
-            select: { id: true, name: true },
+            select: { name: true },
           },
           tags: {
-            select: { id: true, name: true },
+            select: { name: true },
           },
         },
       });
