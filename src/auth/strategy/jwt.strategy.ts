@@ -21,8 +21,7 @@ export class JwtStrategy extends PassportStrategy(Strategy, 'jwt') {
       },
     });
 
-    delete user.password;
-
+    user && delete user.password;
     return user;
   }
 }

@@ -1,9 +1,17 @@
-import { IsBoolean, IsNotEmpty, IsString, IsArray } from 'class-validator';
+import {
+  IsBoolean,
+  IsNotEmpty,
+  IsString,
+  IsArray,
+  IsObject,
+  IsNotEmptyObject,
+} from 'class-validator';
 
 export class CreateArticleDto {
-  @IsString()
+  @IsObject()
+  @IsNotEmptyObject()
   @IsNotEmpty()
-  countryId: string;
+  country: { id: string; name: string };
 
   @IsArray()
   tags: [{ id: string; name: string }];
@@ -20,12 +28,10 @@ export class CreateArticleDto {
   @IsNotEmpty()
   descPreview: string;
 
-  @IsString()
+  @IsObject()
+  @IsNotEmptyObject()
   @IsNotEmpty()
-  imageFileName: string;
-
-  @IsNotEmpty()
-  image: any;
+  image: { filename: string; base64: string };
 
   @IsBoolean()
   @IsNotEmpty()

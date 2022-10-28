@@ -3,6 +3,7 @@ import { ValidationPipe } from '@nestjs/common';
 import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
 
 import { AppModule } from './app.module';
+import { convertTimeZone, getUtcDateTime } from './common/utils';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
@@ -22,5 +23,13 @@ async function bootstrap() {
   SwaggerModule.setup('docs', app, swaggerDocument);
 
   await app.listen(3000);
+
+  const currentUtcDateTime = getUtcDateTime();
+  const currentJakartaDateTime = convertTimeZone(
+    currentUtcDateTime,
+    'Asia/Jakarta',
+  );
+
+  console.log({ currentUtcDateTime, currentJakartaDateTime });
 }
 bootstrap();

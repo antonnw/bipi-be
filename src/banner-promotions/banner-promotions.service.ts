@@ -26,9 +26,9 @@ export class BannerPromotionsService {
       }
 
       const imageName: string = this.fileHandler.handleFileUpload(
-        dto.image,
+        dto.image.base64,
         'images/banners/',
-        dto.fileName,
+        dto.image.filename,
       );
 
       const banner: BannerPromotion = await this.prisma.bannerPromotion.create({
@@ -77,9 +77,9 @@ export class BannerPromotionsService {
       this.fileHandler.deleteFile(banner.image);
 
       const image = this.fileHandler.handleFileUpload(
-        dto.image,
+        dto.image.base64,
         'images/banners/',
-        dto.fileName,
+        dto.image.filename,
       );
 
       const updatedBanner = await this.prisma.bannerPromotion.update({

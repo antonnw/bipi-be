@@ -19,9 +19,9 @@ export class ArticlesService {
     let uploadedFileName: string;
     try {
       uploadedFileName = this.fileHandler.handleFileUpload(
-        dto.image,
+        dto.image.base64,
         'images/articles/',
-        dto.imageFileName,
+        dto.image.filename,
       );
 
       const article: Article = await this.prisma.article.create({
@@ -47,7 +47,14 @@ export class ArticlesService {
             connect: { id: user.id },
           },
           country: {
-            connect: { id: dto.countryId },
+            connectOrCreate: {
+              where: { id: dto.country.id },
+              create: {
+                name: dto.country.name,
+                createdBy: user.id,
+                createdAt: getUtcDateTime(),
+              },
+            },
           },
         },
         include: {
@@ -62,6 +69,7 @@ export class ArticlesService {
 
       return serviceData('Create Article Success', HttpStatus.CREATED, article);
     } catch (error) {
+      console.log({ error });
       this.fileHandler.deleteFile(uploadedFileName);
       if (error instanceof PrismaClientKnownRequestError) {
         // error record not found
@@ -100,6 +108,7 @@ export class ArticlesService {
 
       return serviceData('Get Articles Success', HttpStatus.OK, articles);
     } catch (error) {
+      console.log({ error });
       return serviceData(
         'Get Articles Failed',
         HttpStatus.INTERNAL_SERVER_ERROR,
@@ -125,6 +134,7 @@ export class ArticlesService {
 
       return serviceData('Get Article Success', HttpStatus.OK, articles);
     } catch (error) {
+      console.log({ error });
       return serviceData(
         'Get Article Failed',
         HttpStatus.INTERNAL_SERVER_ERROR,
@@ -139,16 +149,16 @@ export class ArticlesService {
     try {
       const article = await this.prisma.article.update({
         where: { id },
-        data: { tags: { set: [] } },
+        data: { tags: { deleteMany: {} } },
       });
 
-      if (dto.imageFileName) {
+      if (dto.image) {
         this.fileHandler.deleteFile(article.image);
 
         uploadedFileName = this.fileHandler.handleFileUpload(
-          dto.image,
+          dto.image.base64,
           'images/articles/',
-          dto.imageFileName,
+          dto.image.filename,
         );
       }
 
@@ -158,7 +168,7 @@ export class ArticlesService {
           title: dto.title,
           description: dto.description,
           descPreview: dto.descPreview,
-          image: dto.imageFileName ? uploadedFileName : article.image,
+          image: dto.image ? uploadedFileName : article.image,
           isPublished: dto.isPublished,
           updatedBy: user.id,
           updatedAt: getUtcDateTime(),
@@ -176,7 +186,14 @@ export class ArticlesService {
             connect: { id: user.id },
           },
           country: {
-            connect: { id: dto.countryId },
+            connectOrCreate: {
+              where: { id: dto.country.id },
+              create: {
+                name: dto.country.name,
+                createdBy: user.id,
+                createdAt: getUtcDateTime(),
+              },
+            },
           },
         },
         include: {
@@ -195,6 +212,7 @@ export class ArticlesService {
         updatedArticle,
       );
     } catch (error) {
+      console.log({ error });
       if (error instanceof PrismaClientKnownRequestError) {
         // error record  not found
         uploadedFileName && this.fileHandler.deleteFile(uploadedFileName);
@@ -230,6 +248,7 @@ export class ArticlesService {
 
       return serviceData('Delete Article Success', HttpStatus.OK);
     } catch (error) {
+      console.log({ error });
       if (error instanceof PrismaClientKnownRequestError) {
         // error record not found
         if (error.code === 'P2025') {

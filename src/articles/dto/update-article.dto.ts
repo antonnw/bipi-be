@@ -1,40 +1,12 @@
-import {
-  IsBoolean,
-  IsNotEmpty,
-  IsString,
-  IsArray,
-  IsOptional,
-} from 'class-validator';
+import { OmitType } from '@nestjs/swagger';
+import { IsObject, IsOptional } from 'class-validator';
 
-export class UpdateArticleDto {
-  @IsString()
-  @IsNotEmpty()
-  countryId: string;
+import { CreateArticleDto } from './create-article.dto';
 
-  @IsArray()
-  tags: [{ id: string; name: string }];
-
-  @IsString()
-  @IsNotEmpty()
-  title: string;
-
-  @IsString()
-  @IsNotEmpty()
-  description: string;
-
-  @IsString()
-  @IsNotEmpty()
-  descPreview: string;
-
+export class UpdateArticleDto extends OmitType(CreateArticleDto, [
+  'image',
+] as const) {
+  @IsObject()
   @IsOptional()
-  @IsString()
-  imageFileName: string;
-
-  @IsOptional()
-  @IsString()
-  image: any;
-
-  @IsBoolean()
-  @IsNotEmpty()
-  isPublished: boolean;
+  image: { filename: string; base64: string };
 }

@@ -1,12 +1,15 @@
-import { IsBoolean, IsNotEmpty, IsString } from 'class-validator';
+import {
+  IsBoolean,
+  IsNotEmpty,
+  IsObject,
+  IsNotEmptyObject,
+} from 'class-validator';
 
 export class CreateBannerDto {
+  @IsObject()
   @IsNotEmpty()
-  image: any;
-
-  @IsNotEmpty()
-  @IsString()
-  fileName: string;
+  @IsNotEmptyObject()
+  image: { filename: string; base64: string };
 
   @IsBoolean()
   @IsNotEmpty()
