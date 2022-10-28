@@ -8,8 +8,8 @@ Bipi Backend using
 - clone project
 - run `npm install`
 - set database url in `.env` file
-- run `npm run prisma:migrate` then `npx prisma generate`
-- insert user in database use uuid stored in `.env` file with PUBLIC_USER_UUID key
+- run `npm run prisma:migrate`
+- run `npm run prisma:seed` to create public user (for non login logger)
 
 ## Running the app
 
@@ -34,5 +34,6 @@ modify schema.prisma
 ```bash
 # generate migration file & apply migration file to database
 npm run prisma:migrate
-npx prisma generate
+# generate @prisma/client sync to schema
+npm run prisma:generate
 ```
