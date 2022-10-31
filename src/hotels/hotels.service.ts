@@ -7,21 +7,25 @@ import { CreateHotelDto, UpdateHotelDto } from './dto';
 import { serviceData } from 'src/common/utils';
 import { FileHandlerService } from 'src/file-hander/file-handler.service';
 import { getUtcDateTime } from 'src/common/utils/get-utc-datetime';
-import { MerchantCategory } from 'src/common/enum';
+import { MerchantCategoryEnum } from 'src/common/enum';
+import { ConfigService } from '@nestjs/config';
 
 @Injectable()
 export class HotelsService {
   constructor(
     private prisma: PrismaService,
     private fileHandler: FileHandlerService,
+    private config: ConfigService,
   ) {}
 
   async create(dto: CreateHotelDto, user: User) {
+    const imagePath = this.config.getOrThrow('PATH_HOTEL_IMAGE');
     let uploadedFileName: string;
+
     try {
-      uploadedFileName = this.fileHandler.handleFileUpload(
+      uploadedFileName = this.fileHandler.handleAssetUpload(
         dto.image.base64,
-        'images/hotels/',
+        imagePath,
         dto.image.filename,
       );
 
@@ -60,7 +64,7 @@ export class HotelsService {
             },
           },
           merchantCategory: {
-            connect: { name: MerchantCategory.HOTEL },
+            connect: { name: MerchantCategoryEnum.HOTEL },
           },
           user: {
             // TODO: M ASK THIS
@@ -93,7 +97,8 @@ export class HotelsService {
       return serviceData('Create Hotel Success', HttpStatus.CREATED, hotel);
     } catch (error) {
       console.log({ error });
-      this.fileHandler.deleteFile(uploadedFileName);
+      uploadedFileName &&
+        this.fileHandler.deleteAssetFile(imagePath + uploadedFileName);
       if (error instanceof PrismaClientKnownRequestError) {
         // error record not found
         if (error.code === 'P2025') {
@@ -122,7 +127,7 @@ export class HotelsService {
       const hotels = await this.prisma.merchant.findMany({
         where: {
           isDeleted: false,
-          merchantCategory: { name: MerchantCategory.HOTEL },
+          merchantCategory: { name: MerchantCategoryEnum.HOTEL },
         },
         include: {
           merchantHotel: {
@@ -148,8 +153,8 @@ export class HotelsService {
 
   async findOne(id: string) {
     try {
-      const merchant = await this.prisma.merchant.findUniqueOrThrow({
-        where: { id },
+      const hotel: Merchant = await this.prisma.merchant.findFirstOrThrow({
+        where: { id, isDeleted: false },
         include: {
           merchantHotel: {
             select: { star: true, avgRating: true, basePrice: true },
@@ -160,7 +165,7 @@ export class HotelsService {
         },
       });
 
-      return serviceData('Get Hotel Success', HttpStatus.OK, merchant);
+      return serviceData('Get Hotel Success', HttpStatus.OK, hotel);
     } catch (error) {
       console.log({ error });
       return serviceData(
@@ -173,18 +178,20 @@ export class HotelsService {
   }
 
   async update(id: string, dto: UpdateHotelDto, user: User) {
+    const imagePath = this.config.getOrThrow('PATH_HOTEL_IMAGE');
     let uploadedFileName: string;
+
     try {
-      const merchant = await this.prisma.merchant.findUniqueOrThrow({
-        where: { id },
+      const hotel: Merchant = await this.prisma.merchant.findFirstOrThrow({
+        where: { id, isDeleted: false },
       });
 
       if (dto.image) {
-        this.fileHandler.deleteFile(merchant.image);
+        this.fileHandler.deleteAssetFile(imagePath + hotel.image);
 
-        uploadedFileName = this.fileHandler.handleFileUpload(
+        uploadedFileName = this.fileHandler.handleAssetUpload(
           dto.image.base64,
-          'images/hotels/',
+          imagePath,
           dto.image.filename,
         );
       }
@@ -262,9 +269,10 @@ export class HotelsService {
       return serviceData('Update Hotel Success', HttpStatus.OK, updatedHotel);
     } catch (error) {
       console.log({ error });
+      uploadedFileName &&
+        this.fileHandler.deleteAssetFile(imagePath + uploadedFileName);
       if (error instanceof PrismaClientKnownRequestError) {
         // error record  not found
-        uploadedFileName && this.fileHandler.deleteFile(uploadedFileName);
         if (error.code === 'P2025') {
           return serviceData(
             'Update Hotel Failed',
@@ -286,7 +294,7 @@ export class HotelsService {
 
   async remove(id: string, user: User) {
     try {
-      await this.prisma.merchant.update({
+      const hotel: Merchant = await this.prisma.merchant.update({
         where: { id },
         data: {
           isDeleted: true,
@@ -301,6 +309,12 @@ export class HotelsService {
           },
         },
       });
+
+      this.fileHandler.moveAssetFile(
+        this.config.getOrThrow('PATH_HOTEL_IMAGE'),
+        hotel.image,
+        true,
+      );
 
       return serviceData('Delete Hotel Success', HttpStatus.OK);
     } catch (error) {

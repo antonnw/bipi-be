@@ -50,7 +50,7 @@ model Traveler {
   userId     String    @unique @map("user_id") @db.VarChar(50)
   city       City      @relation(fields: [cityId], references: [id])
   cityId     String    @map("city_id") @db.VarChar(50)
-  name       String    @unique @db.VarChar(200)
+  name       String    @db.VarChar(200)
   phone      String    @db.VarChar(50)
   address    String?   @db.Text
   zip_code   String?   @db.VarChar(50)
@@ -95,7 +95,7 @@ model Merchant {
   merchantCategoryId String           @map("merchant_category_id") @db.VarChar(50)
   city               City             @relation(fields: [cityId], references: [id])
   cityId             String           @map("city_id") @db.VarChar(50)
-  name               String           @unique @db.VarChar(200)
+  name               String           @db.VarChar(200)
   phone1             String           @map("phone_1") @db.VarChar(50)
   phone2             String?          @map("phone_2") @db.VarChar(50)
   phone3             String?          @map("phone_3") @db.VarChar(50)

@@ -7,21 +7,25 @@ import { CreateTourismDto, UpdateTourismDto } from './dto';
 import { serviceData } from 'src/common/utils';
 import { FileHandlerService } from 'src/file-hander/file-handler.service';
 import { getUtcDateTime } from 'src/common/utils/get-utc-datetime';
-import { MerchantCategory } from 'src/common/enum';
+import { MerchantCategoryEnum } from 'src/common/enum';
+import { ConfigService } from '@nestjs/config';
 
 @Injectable()
 export class TourismService {
   constructor(
     private prisma: PrismaService,
     private fileHandler: FileHandlerService,
+    private config: ConfigService,
   ) {}
 
   async create(dto: CreateTourismDto, user: User) {
+    const imagePath: string = this.config.getOrThrow('PATH_TOURISM_IMAGE');
     let uploadedFileName: string;
+
     try {
-      uploadedFileName = this.fileHandler.handleFileUpload(
+      uploadedFileName = this.fileHandler.handleAssetUpload(
         dto.image.base64,
-        'images/tourism/',
+        imagePath,
         dto.image.filename,
       );
 
@@ -34,9 +38,8 @@ export class TourismService {
           createdAt: getUtcDateTime(),
         },
       });
-      console.log('contri');
 
-      const hotel: Merchant = await this.prisma.merchant.create({
+      const tourism: Merchant = await this.prisma.merchant.create({
         data: {
           name: dto.name,
           phone1: dto.phone1,
@@ -59,7 +62,7 @@ export class TourismService {
             },
           },
           merchantCategory: {
-            connect: { name: MerchantCategory.TOURISM },
+            connect: { name: MerchantCategoryEnum.TOURISM },
           },
           user: {
             // TODO: M ASK THIS
@@ -89,10 +92,11 @@ export class TourismService {
         },
       });
 
-      return serviceData('Create Tourism Success', HttpStatus.CREATED, hotel);
+      return serviceData('Create Tourism Success', HttpStatus.CREATED, tourism);
     } catch (error) {
       console.log({ error });
-      this.fileHandler.deleteFile(uploadedFileName);
+      uploadedFileName &&
+        this.fileHandler.deleteAssetFile(imagePath + uploadedFileName);
       if (error instanceof PrismaClientKnownRequestError) {
         // error record not found
         if (error.code === 'P2025') {
@@ -121,7 +125,7 @@ export class TourismService {
       const hotels = await this.prisma.merchant.findMany({
         where: {
           isDeleted: false,
-          merchantCategory: { name: MerchantCategory.TOURISM },
+          merchantCategory: { name: MerchantCategoryEnum.TOURISM },
         },
         include: {
           merchantTourism: {
@@ -162,6 +166,18 @@ export class TourismService {
       return serviceData('Get Tourism Success', HttpStatus.OK, merchant);
     } catch (error) {
       console.log({ error });
+      if (error instanceof PrismaClientKnownRequestError) {
+        // error record not found
+        if (error.code === 'P2025') {
+          return serviceData(
+            'Delete Banner Failed',
+            HttpStatus.NOT_FOUND,
+            null,
+            error.meta.cause,
+          );
+        }
+      }
+
       return serviceData(
         'Get Tourism Failed',
         HttpStatus.INTERNAL_SERVER_ERROR,
@@ -172,18 +188,20 @@ export class TourismService {
   }
 
   async update(id: string, dto: UpdateTourismDto, user: User) {
+    const imagePath: string = this.config.getOrThrow('PATH_TOURISM_IMAGE');
     let uploadedFileName: string;
+
     try {
-      const merchant = await this.prisma.merchant.findUniqueOrThrow({
+      const tourism: Merchant = await this.prisma.merchant.findUniqueOrThrow({
         where: { id },
       });
 
       if (dto.image) {
-        this.fileHandler.deleteFile(merchant.image);
+        this.fileHandler.deleteAssetFile(imagePath + tourism.image);
 
-        uploadedFileName = this.fileHandler.handleFileUpload(
+        uploadedFileName = this.fileHandler.handleAssetUpload(
           dto.image.base64,
-          'images/tourism/',
+          imagePath,
           dto.image.filename,
         );
       }
@@ -263,9 +281,10 @@ export class TourismService {
       );
     } catch (error) {
       console.log({ error });
+      uploadedFileName &&
+        this.fileHandler.deleteAssetFile(imagePath + uploadedFileName);
       if (error instanceof PrismaClientKnownRequestError) {
         // error record  not found
-        uploadedFileName && this.fileHandler.deleteFile(uploadedFileName);
         if (error.code === 'P2025') {
           return serviceData(
             'Update Tourism Failed',
@@ -286,8 +305,9 @@ export class TourismService {
   }
 
   async remove(id: string, user: User) {
+    const imagePath: string = this.config.getOrThrow('PATH_TOURISM_IMAGE');
     try {
-      await this.prisma.merchant.update({
+      const tourism: Merchant = await this.prisma.merchant.update({
         where: { id },
         data: {
           isDeleted: true,
@@ -302,6 +322,8 @@ export class TourismService {
           },
         },
       });
+
+      this.fileHandler.moveAssetFile(imagePath, tourism.image, true);
 
       return serviceData('Delete Tourism Success', HttpStatus.OK);
     } catch (error) {

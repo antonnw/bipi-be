@@ -7,20 +7,24 @@ import { CreateArticleDto, UpdateArticleDto } from './dto';
 import { serviceData } from 'src/common/utils';
 import { FileHandlerService } from 'src/file-hander/file-handler.service';
 import { getUtcDateTime } from 'src/common/utils/get-utc-datetime';
+import { ConfigService } from '@nestjs/config';
 
 @Injectable()
 export class ArticlesService {
   constructor(
     private prisma: PrismaService,
     private fileHandler: FileHandlerService,
+    private config: ConfigService,
   ) {}
 
   async create(dto: CreateArticleDto, user: User) {
+    const imagePath: string = this.config.getOrThrow('PATH_ARTICLE_IMAGE');
     let uploadedFileName: string;
+
     try {
-      uploadedFileName = this.fileHandler.handleFileUpload(
+      uploadedFileName = this.fileHandler.handleAssetUpload(
         dto.image.base64,
-        'images/articles/',
+        imagePath,
         dto.image.filename,
       );
 
@@ -70,7 +74,8 @@ export class ArticlesService {
       return serviceData('Create Article Success', HttpStatus.CREATED, article);
     } catch (error) {
       console.log({ error });
-      this.fileHandler.deleteFile(uploadedFileName);
+      uploadedFileName &&
+        this.fileHandler.deleteAssetFile(imagePath + uploadedFileName);
       if (error instanceof PrismaClientKnownRequestError) {
         // error record not found
         if (error.code === 'P2025') {
@@ -120,8 +125,8 @@ export class ArticlesService {
 
   async findOne(id: string) {
     try {
-      const article = await this.prisma.article.findUniqueOrThrow({
-        where: { id },
+      const article = await this.prisma.article.findFirstOrThrow({
+        where: { id, isDeleted: false },
         include: {
           country: {
             select: { name: true },
@@ -145,15 +150,15 @@ export class ArticlesService {
   }
 
   async update(id: string, dto: UpdateArticleDto, user: User) {
+    const imagePath: string = this.config.getOrThrow('PATH_ARTICLE_IMAGE');
     let uploadedFileName: string;
+
     try {
-      const article = await this.prisma.article.findUniqueOrThrow({
-        where: { id },
+      const article = await this.prisma.article.findFirstOrThrow({
+        where: { id, isDeleted: false },
         include: {
           tags: {
-            select: {
-              id: true,
-            },
+            select: { id: true },
           },
         },
       });
@@ -168,11 +173,11 @@ export class ArticlesService {
       });
 
       if (dto.image) {
-        this.fileHandler.deleteFile(article.image);
+        this.fileHandler.deleteAssetFile(imagePath + article.image);
 
-        uploadedFileName = this.fileHandler.handleFileUpload(
+        uploadedFileName = this.fileHandler.handleAssetUpload(
           dto.image.base64,
-          'images/articles/',
+          imagePath,
           dto.image.filename,
         );
       }
@@ -228,9 +233,10 @@ export class ArticlesService {
       );
     } catch (error) {
       console.log({ error });
+      uploadedFileName &&
+        this.fileHandler.deleteAssetFile(imagePath + uploadedFileName);
       if (error instanceof PrismaClientKnownRequestError) {
         // error record  not found
-        uploadedFileName && this.fileHandler.deleteFile(uploadedFileName);
         if (error.code === 'P2025') {
           return serviceData(
             'Update Article Failed',
@@ -251,8 +257,10 @@ export class ArticlesService {
   }
 
   async remove(id: string, user: User) {
+    const imagePath: string = this.config.getOrThrow('PATH_ARTICLE_IMAGE');
+
     try {
-      await this.prisma.article.update({
+      const article: Article = await this.prisma.article.update({
         where: { id },
         data: {
           isDeleted: true,
@@ -260,6 +268,8 @@ export class ArticlesService {
           deletedBy: user.id,
         },
       });
+
+      this.fileHandler.moveAssetFile(imagePath, article.image, true);
 
       return serviceData('Delete Article Success', HttpStatus.OK);
     } catch (error) {
@@ -280,7 +290,7 @@ export class ArticlesService {
         'Delete Article Failed',
         HttpStatus.INTERNAL_SERVER_ERROR,
         null,
-        error,
+        error.response ? error.response.message : error,
       );
     }
   }

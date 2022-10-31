@@ -1,6 +1,6 @@
 import { PrismaClient } from '@prisma/client';
 import * as argon from 'argon2';
-import { MerchantCategory } from 'src/common/enum';
+import { MerchantCategoryEnum } from 'src/common/enum';
 
 const prisma = new PrismaClient();
 
@@ -25,20 +25,20 @@ async function main() {
   });
 
   await prisma.merchantCategory.upsert({
-    where: { name: MerchantCategory.HOTEL },
+    where: { name: MerchantCategoryEnum.HOTEL },
     update: {},
     create: {
-      name: MerchantCategory.HOTEL,
+      name: MerchantCategoryEnum.HOTEL,
       image: 'image.jpg',
       createdBy: 'fbf65e57-1089-4cc1-a1ef-8f0c33494124',
     },
   });
 
   await prisma.merchantCategory.upsert({
-    where: { name: MerchantCategory.TOURISM },
+    where: { name: MerchantCategoryEnum.TOURISM },
     update: {},
     create: {
-      name: MerchantCategory.TOURISM,
+      name: MerchantCategoryEnum.TOURISM,
       image: 'image.jpg',
       createdBy: 'fbf65e57-1089-4cc1-a1ef-8f0c33494124',
     },

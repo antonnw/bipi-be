@@ -79,6 +79,7 @@ export class AuthService {
       id: userId,
       email,
     };
+
     const secret = this.config.get('JWT_SECRET');
 
     const token = await this.jwt.signAsync(payload, {
