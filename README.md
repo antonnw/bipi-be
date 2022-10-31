@@ -9,7 +9,7 @@ Bipi Backend using
 - run `npm install`
 - set database url in `.env` file
 - run `npm run prisma:migrate`
-- run `npm run prisma:seed` to create public user (for non login logger)
+- run `npm run prisma:seed`
 
 ## Running the app
 
