@@ -166,16 +166,13 @@ export class TourismService {
       return serviceData('Get Tourism Success', HttpStatus.OK, merchant);
     } catch (error) {
       console.log({ error });
-      if (error instanceof PrismaClientKnownRequestError) {
-        // error record not found
-        if (error.code === 'P2025') {
-          return serviceData(
-            'Delete Banner Failed',
-            HttpStatus.NOT_FOUND,
-            null,
-            error.meta.cause,
-          );
-        }
+      if (error.name == 'NotFoundError') {
+        return serviceData(
+          'Get Article Failed',
+          HttpStatus.NOT_FOUND,
+          null,
+          error.message,
+        );
       }
 
       return serviceData(
@@ -293,6 +290,15 @@ export class TourismService {
             error.meta.cause,
           );
         }
+      }
+
+      if (error.name == 'NotFoundError') {
+        return serviceData(
+          'Get Article Failed',
+          HttpStatus.NOT_FOUND,
+          null,
+          error.message,
+        );
       }
 
       return serviceData(

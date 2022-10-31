@@ -139,7 +139,15 @@ export class ArticlesService {
 
       return serviceData('Get Article Success', HttpStatus.OK, article);
     } catch (error) {
-      console.log({ error });
+      if (error.name == 'NotFoundError') {
+        return serviceData(
+          'Get Article Failed',
+          HttpStatus.NOT_FOUND,
+          null,
+          error.message,
+        );
+      }
+
       return serviceData(
         'Get Article Failed',
         HttpStatus.INTERNAL_SERVER_ERROR,
@@ -245,6 +253,15 @@ export class ArticlesService {
             error.meta.cause,
           );
         }
+      }
+
+      if (error.name == 'NotFoundError') {
+        return serviceData(
+          'Get Article Failed',
+          HttpStatus.NOT_FOUND,
+          null,
+          error.message,
+        );
       }
 
       return serviceData(
