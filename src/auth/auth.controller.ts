@@ -6,10 +6,13 @@ import {
   Req,
   Res,
   Post,
+  Get,
+  UseGuards,
 } from '@nestjs/common';
 import { Request, Response } from 'express';
-import { LoggerService } from 'src/logger/logger.service';
 
+import { LoggerService } from 'src/logger/logger.service';
+import { GoogleOauthGuard } from 'src/common/guards';
 import { AuthService } from './auth.service';
 import { LoginDto } from './dto';
 
@@ -54,6 +57,33 @@ export class AuthController {
       serviceData.activity,
       'Auth',
       'register',
+    );
+
+    return response.status(serviceData.res.code).json(serviceData.res);
+  }
+
+  @Get('google')
+  @UseGuards(GoogleOauthGuard)
+  // eslint-disable-next-line @typescript-eslint/no-empty-function
+  async auth() {}
+
+  @Get('google/callback')
+  @UseGuards(GoogleOauthGuard)
+  async googleAuthCallback(@Req() request, @Res() response: Response) {
+    const { email, provider, providerId } = request.user;
+    const serviceData = await this.authService.loginWithProvider({
+      email,
+      provider,
+      providerId,
+    });
+
+    // ! Disabled because endpoint is too long
+    await this.loggerService.logToDatabase(
+      request,
+      serviceData.res,
+      serviceData.activity,
+      'Auth',
+      'login google',
     );
 
     return response.status(serviceData.res.code).json(serviceData.res);

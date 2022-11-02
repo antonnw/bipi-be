@@ -3,6 +3,7 @@ import { PrismaClientKnownRequestError } from '@prisma/client/runtime';
 import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
 import * as argon from 'argon2';
+import * as passwordGenerator from 'generate-password';
 
 import { PrismaService } from '../prisma/prisma.service';
 import { LoginDto } from './dto';
@@ -27,7 +28,6 @@ export class AuthService {
       if (!(await argon.verify(user.password, password)))
         throw 'Credentials incorrect';
 
-      delete user.password;
       return serviceData('Login Success', HttpStatus.OK, {
         access_token: await this.signToken(user.id, user.email),
       });
@@ -43,13 +43,12 @@ export class AuthService {
       const user = await this.prisma.user.create({
         data: {
           email: authDto.email,
-          // role: Role.MEMBER,
+          role: Role.MEMBER,
           password,
           createdAt: getUtcDateTime(),
         },
       });
 
-      delete user.password;
       return serviceData('Register Success', HttpStatus.CREATED, {
         access_token: await this.signToken(user.id, user.email),
       });
@@ -71,6 +70,49 @@ export class AuthService {
         null,
         error,
       );
+    }
+  }
+
+  async loginWithProvider({ email, provider, providerId }) {
+    try {
+      let user = await this.prisma.user.findUnique({
+        where: { email },
+      });
+
+      if (!user) {
+        const randomPassword = passwordGenerator.generate({
+            length: 16,
+            numbers: true,
+            uppercase: true,
+            symbols: true,
+          }),
+          encryptedPassword = await argon.hash(randomPassword);
+
+        user = await this.prisma.user.create({
+          data: {
+            email,
+            role: Role.MEMBER,
+            password: encryptedPassword,
+            createdAt: getUtcDateTime(),
+          },
+        });
+
+        // TODO: send email to user the password
+      }
+
+      await this.prisma.user.update({
+        where: { email },
+        data: {
+          provider,
+          providerId,
+        },
+      });
+
+      return serviceData('Login Success', HttpStatus.OK, {
+        access_token: await this.signToken(user.id, user.email),
+      });
+    } catch (error) {
+      return serviceData('Login Failed', HttpStatus.FORBIDDEN, null, error);
     }
   }
 

@@ -22,6 +22,8 @@ model User {
   email              String    @unique @db.VarChar(50)
   password           String    @db.VarChar(200)
   role               ROLE      @default(Member)
+  provider           String?   @db.VarChar(100)
+  providerId         String?   @db.VarChar(200)
   tokenResetPassword String?   @map("token_reset_password") @db.VarChar(200)
   tokenFcm           String?   @map("token_fcm") @db.VarChar(200)
   notes              String?   @db.Text
@@ -372,7 +374,7 @@ model ApiLog {
   ip              String    @db.VarChar(200)
   service         String    @db.VarChar(200)
   module          String    @db.VarChar(200)
-  endpoint        String    @db.VarChar(200)
+  endpoint        String    @db.Text
   headerRequest   String    @map("header_request") @db.LongText
   requestPayload  String    @map("request_payload") @db.LongText
   responsePayload String    @map("response_payload") @db.LongText

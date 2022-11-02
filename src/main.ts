@@ -32,4 +32,5 @@ async function bootstrap() {
 
   console.log({ currentUtcDateTime, currentJakartaDateTime });
 }
+
 bootstrap();
