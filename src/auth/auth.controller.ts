@@ -12,7 +12,7 @@ import {
 import { Request, Response } from 'express';
 
 import { LoggerService } from 'src/logger/logger.service';
-import { GoogleOauthGuard } from 'src/common/guards';
+import { FacebookGuard, GoogleOauthGuard } from 'src/common/guards';
 import { AuthService } from './auth.service';
 import { LoginDto } from './dto';
 
@@ -65,7 +65,12 @@ export class AuthController {
   @Get('google')
   @UseGuards(GoogleOauthGuard)
   // eslint-disable-next-line @typescript-eslint/no-empty-function
-  async auth() {}
+  async loginWithGoogle() {}
+
+  @Get('facebook')
+  @UseGuards(FacebookGuard)
+  // eslint-disable-next-line @typescript-eslint/no-empty-function
+  async loginWithFacebook() {}
 
   @Get('google/callback')
   @UseGuards(GoogleOauthGuard)
@@ -77,7 +82,6 @@ export class AuthController {
       providerId,
     });
 
-    // ! Disabled because endpoint is too long
     await this.loggerService.logToDatabase(
       request,
       serviceData.res,
