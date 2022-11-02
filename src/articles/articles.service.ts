@@ -8,6 +8,7 @@ import { serviceData } from 'src/common/utils';
 import { FileHandlerService } from 'src/file-hander/file-handler.service';
 import { getUtcDateTime } from 'src/common/utils/get-utc-datetime';
 import { ConfigService } from '@nestjs/config';
+import { LoggerService } from 'src/logger/logger.service';
 
 @Injectable()
 export class ArticlesService {
@@ -15,6 +16,7 @@ export class ArticlesService {
     private prisma: PrismaService,
     private fileHandler: FileHandlerService,
     private config: ConfigService,
+    private logger: LoggerService,
   ) {}
 
   async create(dto: CreateArticleDto, user: User) {
@@ -73,7 +75,7 @@ export class ArticlesService {
 
       return serviceData('Create Article Success', HttpStatus.CREATED, article);
     } catch (error) {
-      console.log({ error });
+      this.logger.logToTextFile(error);
       uploadedFileName &&
         this.fileHandler.deleteAssetFile(imagePath + uploadedFileName);
       if (error instanceof PrismaClientKnownRequestError) {
@@ -113,7 +115,7 @@ export class ArticlesService {
 
       return serviceData('Get Articles Success', HttpStatus.OK, articles);
     } catch (error) {
-      console.log({ error });
+      this.logger.logToTextFile(error);
       return serviceData(
         'Get Articles Failed',
         HttpStatus.INTERNAL_SERVER_ERROR,
@@ -139,6 +141,7 @@ export class ArticlesService {
 
       return serviceData('Get Article Success', HttpStatus.OK, article);
     } catch (error) {
+      this.logger.logToTextFile(error);
       if (error.name == 'NotFoundError') {
         return serviceData(
           'Get Article Failed',
@@ -240,7 +243,7 @@ export class ArticlesService {
         updatedArticle,
       );
     } catch (error) {
-      console.log({ error });
+      this.logger.logToTextFile(error);
       uploadedFileName &&
         this.fileHandler.deleteAssetFile(imagePath + uploadedFileName);
       if (error instanceof PrismaClientKnownRequestError) {
@@ -290,7 +293,7 @@ export class ArticlesService {
 
       return serviceData('Delete Article Success', HttpStatus.OK);
     } catch (error) {
-      console.log({ error });
+      this.logger.logToTextFile(error);
       if (error instanceof PrismaClientKnownRequestError) {
         // error record not found
         if (error.code === 'P2025') {

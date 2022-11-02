@@ -1,13 +1,14 @@
 import { Injectable, HttpStatus } from '@nestjs/common';
 import { BannerPromotion, User } from '@prisma/client';
 import { PrismaClientKnownRequestError } from '@prisma/client/runtime';
+import { ConfigService } from '@nestjs/config';
 
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateBannerDto } from './dto';
 import { serviceData } from 'src/common/utils';
 import { FileHandlerService } from 'src/file-hander/file-handler.service';
 import { getUtcDateTime } from 'src/common/utils/get-utc-datetime';
-import { ConfigService } from '@nestjs/config';
+import { LoggerService } from 'src/logger/logger.service';
 
 @Injectable()
 export class BannerPromotionsService {
@@ -15,6 +16,7 @@ export class BannerPromotionsService {
     private prisma: PrismaService,
     private fileHandler: FileHandlerService,
     private config: ConfigService,
+    private logger: LoggerService,
   ) {}
 
   async create(dto: CreateBannerDto, user: User) {
@@ -47,7 +49,7 @@ export class BannerPromotionsService {
 
       return serviceData('Create Banner Success', HttpStatus.CREATED, banner);
     } catch (error) {
-      console.log({ error });
+      this.logger.logToTextFile(error);
       uploadedFileName &&
         this.fileHandler.deleteAssetFile(imagePath + uploadedFileName);
       return serviceData(
@@ -67,6 +69,7 @@ export class BannerPromotionsService {
 
       return serviceData('Get Banners Success', HttpStatus.OK, banners);
     } catch (error) {
+      this.logger.logToTextFile(error);
       return serviceData(
         'Get Banners Failed',
         HttpStatus.INTERNAL_SERVER_ERROR,
@@ -107,7 +110,7 @@ export class BannerPromotionsService {
 
       return serviceData('Update Banner Success', HttpStatus.OK, updatedBanner);
     } catch (error) {
-      console.log({ error });
+      this.logger.logToTextFile(error);
       if (error instanceof PrismaClientKnownRequestError) {
         // error record not found
         if (error.code === 'P2025') {
@@ -146,6 +149,7 @@ export class BannerPromotionsService {
 
       return serviceData('Delete Banner Success', HttpStatus.OK);
     } catch (error) {
+      this.logger.logToTextFile(error);
       if (error instanceof PrismaClientKnownRequestError) {
         // error record not found
         if (error.code === 'P2025') {

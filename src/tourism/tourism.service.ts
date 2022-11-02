@@ -1,6 +1,7 @@
 import { Injectable, HttpStatus } from '@nestjs/common';
 import { Merchant, User, Country } from '@prisma/client';
 import { PrismaClientKnownRequestError } from '@prisma/client/runtime';
+import { ConfigService } from '@nestjs/config';
 
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateTourismDto, UpdateTourismDto } from './dto';
@@ -8,7 +9,7 @@ import { serviceData } from 'src/common/utils';
 import { FileHandlerService } from 'src/file-hander/file-handler.service';
 import { getUtcDateTime } from 'src/common/utils/get-utc-datetime';
 import { MerchantCategoryEnum } from 'src/common/enum';
-import { ConfigService } from '@nestjs/config';
+import { LoggerService } from 'src/logger/logger.service';
 
 @Injectable()
 export class TourismService {
@@ -16,6 +17,7 @@ export class TourismService {
     private prisma: PrismaService,
     private fileHandler: FileHandlerService,
     private config: ConfigService,
+    private logger: LoggerService,
   ) {}
 
   async create(dto: CreateTourismDto, user: User) {
@@ -94,7 +96,7 @@ export class TourismService {
 
       return serviceData('Create Tourism Success', HttpStatus.CREATED, tourism);
     } catch (error) {
-      console.log({ error });
+      this.logger.logToTextFile(error);
       uploadedFileName &&
         this.fileHandler.deleteAssetFile(imagePath + uploadedFileName);
       if (error instanceof PrismaClientKnownRequestError) {
@@ -139,7 +141,7 @@ export class TourismService {
 
       return serviceData('Get Tourisms Success', HttpStatus.OK, hotels);
     } catch (error) {
-      console.log({ error });
+      this.logger.logToTextFile(error);
       return serviceData(
         'Get Tourisms Failed',
         HttpStatus.INTERNAL_SERVER_ERROR,
@@ -165,7 +167,7 @@ export class TourismService {
 
       return serviceData('Get Tourism Success', HttpStatus.OK, merchant);
     } catch (error) {
-      console.log({ error });
+      this.logger.logToTextFile(error);
       if (error.name == 'NotFoundError') {
         return serviceData(
           'Get Article Failed',
@@ -277,7 +279,7 @@ export class TourismService {
         updatedTourism,
       );
     } catch (error) {
-      console.log({ error });
+      this.logger.logToTextFile(error);
       uploadedFileName &&
         this.fileHandler.deleteAssetFile(imagePath + uploadedFileName);
       if (error instanceof PrismaClientKnownRequestError) {
@@ -333,7 +335,7 @@ export class TourismService {
 
       return serviceData('Delete Tourism Success', HttpStatus.OK);
     } catch (error) {
-      console.log({ error });
+      this.logger.logToTextFile(error);
       if (error instanceof PrismaClientKnownRequestError) {
         // error record not found
         if (error.code === 'P2025') {

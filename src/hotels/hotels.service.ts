@@ -9,6 +9,7 @@ import { FileHandlerService } from 'src/file-hander/file-handler.service';
 import { getUtcDateTime } from 'src/common/utils/get-utc-datetime';
 import { MerchantCategoryEnum } from 'src/common/enum';
 import { ConfigService } from '@nestjs/config';
+import { LoggerService } from 'src/logger/logger.service';
 
 @Injectable()
 export class HotelsService {
@@ -16,6 +17,7 @@ export class HotelsService {
     private prisma: PrismaService,
     private fileHandler: FileHandlerService,
     private config: ConfigService,
+    private logger: LoggerService,
   ) {}
 
   async create(dto: CreateHotelDto, user: User) {
@@ -96,7 +98,7 @@ export class HotelsService {
 
       return serviceData('Create Hotel Success', HttpStatus.CREATED, hotel);
     } catch (error) {
-      console.log({ error });
+      this.logger.logToTextFile(error);
       uploadedFileName &&
         this.fileHandler.deleteAssetFile(imagePath + uploadedFileName);
       if (error instanceof PrismaClientKnownRequestError) {
@@ -141,7 +143,7 @@ export class HotelsService {
 
       return serviceData('Get Hotels Success', HttpStatus.OK, hotels);
     } catch (error) {
-      console.log({ error });
+      this.logger.logToTextFile(error);
       return serviceData(
         'Get Hotels Failed',
         HttpStatus.INTERNAL_SERVER_ERROR,
@@ -167,7 +169,7 @@ export class HotelsService {
 
       return serviceData('Get Hotel Success', HttpStatus.OK, hotel);
     } catch (error) {
-      console.log({ error });
+      this.logger.logToTextFile(error);
       if (error.name == 'NotFoundError') {
         return serviceData(
           'Get Article Failed',
@@ -277,7 +279,7 @@ export class HotelsService {
 
       return serviceData('Update Hotel Success', HttpStatus.OK, updatedHotel);
     } catch (error) {
-      console.log({ error });
+      this.logger.logToTextFile(error);
       uploadedFileName &&
         this.fileHandler.deleteAssetFile(imagePath + uploadedFileName);
       if (error instanceof PrismaClientKnownRequestError) {
@@ -336,7 +338,7 @@ export class HotelsService {
 
       return serviceData('Delete Hotel Success', HttpStatus.OK);
     } catch (error) {
-      console.log({ error });
+      this.logger.logToTextFile(error);
       if (error instanceof PrismaClientKnownRequestError) {
         // error record not found
         if (error.code === 'P2025') {
