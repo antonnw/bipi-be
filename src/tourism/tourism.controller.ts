@@ -42,7 +42,7 @@ export class TourismController {
       serviceData.activity,
       'Tourism',
       'create',
-      serviceData.res['error'] ?? null,
+      serviceData.errorNotes,
       user,
     );
 
@@ -59,7 +59,7 @@ export class TourismController {
       serviceData.activity,
       'Tourism',
       'findAll',
-      serviceData.res['error'] ?? null,
+      serviceData.errorNotes,
     );
 
     return response.status(serviceData.res.code).json(serviceData.res);
@@ -79,7 +79,7 @@ export class TourismController {
       serviceData.activity,
       'Tourism',
       'findOne',
-      serviceData.res['error'] ?? null,
+      serviceData.errorNotes,
     );
 
     return response.status(serviceData.res.code).json(serviceData.res);
@@ -102,7 +102,7 @@ export class TourismController {
       serviceData.activity,
       'Tourism',
       'update',
-      serviceData.res['error'] ?? null,
+      serviceData.errorNotes,
       user,
     );
 
@@ -125,7 +125,7 @@ export class TourismController {
       serviceData.activity,
       'Tourism',
       'delete',
-      serviceData.res['error'] ?? null,
+      serviceData.errorNotes,
       user,
     );
 

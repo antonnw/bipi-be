@@ -66,8 +66,7 @@ export class TourismService {
             connect: { name: MerchantCategoryEnum.TOURISM },
           },
           user: {
-            // TODO: M ASK THIS
-            connect: { email: dto.userEmail },
+            connect: { email: user.email },
           },
           city: {
             connectOrCreate: {

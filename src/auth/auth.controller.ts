@@ -38,7 +38,7 @@ export class AuthController {
       serviceData.activity,
       'Auth',
       'login',
-      serviceData.res['error'] ?? null,
+      serviceData.errorNotes,
     );
 
     return response.status(serviceData.res.code).json(serviceData.res);
@@ -58,7 +58,7 @@ export class AuthController {
       serviceData.activity,
       'Auth',
       'register',
-      serviceData.res['error'] ?? null,
+      serviceData.errorNotes ?? null,
     );
 
     return response.status(serviceData.res.code).json(serviceData.res);
@@ -90,7 +90,7 @@ export class AuthController {
       serviceData.activity,
       'Auth',
       'login google',
-      serviceData.res['error'] ?? null,
+      serviceData.errorNotes,
     );
 
     return response.status(serviceData.res.code).json(serviceData.res);

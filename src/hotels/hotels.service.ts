@@ -67,8 +67,7 @@ export class HotelsService {
             connect: { name: MerchantCategoryEnum.HOTEL },
           },
           user: {
-            // TODO: M ASK THIS
-            connect: { email: dto.userEmail },
+            connect: { email: user.email },
           },
           city: {
             connectOrCreate: {

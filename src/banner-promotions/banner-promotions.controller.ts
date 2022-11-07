@@ -42,7 +42,7 @@ export class BannerPromotionsController {
       serviceData.activity,
       'BannerPromotion',
       'create',
-      serviceData.res['error'] ?? null,
+      serviceData.errorNotes,
       user,
     );
 
@@ -59,7 +59,7 @@ export class BannerPromotionsController {
       serviceData.activity,
       'BannerPromotion',
       'findAll',
-      serviceData.res['error'] ?? null,
+      serviceData.errorNotes,
     );
 
     return response.status(serviceData.res.code).json(serviceData.res);
@@ -86,7 +86,7 @@ export class BannerPromotionsController {
       serviceData.activity,
       'BannerPromotion',
       'update',
-      serviceData.res['error'] ?? null,
+      serviceData.errorNotes,
       user,
     );
 
@@ -112,7 +112,7 @@ export class BannerPromotionsController {
       serviceData.activity,
       'BannerPromotion',
       'delete',
-      serviceData.res['error'] ?? null,
+      serviceData.errorNotes,
       user,
     );
 

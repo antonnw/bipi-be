@@ -42,7 +42,7 @@ export class ArticlesController {
       serviceData.activity,
       'Article',
       'create',
-      serviceData.res['error'] ?? null,
+      serviceData.errorNotes,
       user,
     );
 
@@ -59,7 +59,7 @@ export class ArticlesController {
       serviceData.activity,
       'Article',
       'findAll',
-      serviceData.res['error'] ?? null,
+      serviceData.errorNotes,
     );
 
     return response.status(serviceData.res.code).json(serviceData.res);
@@ -101,7 +101,7 @@ export class ArticlesController {
       serviceData.activity,
       'Article',
       'update',
-      serviceData.res['error'] ?? null,
+      serviceData.errorNotes,
       user,
     );
 
@@ -124,7 +124,7 @@ export class ArticlesController {
       serviceData.activity,
       'Article',
       'delete',
-      serviceData.res['error'] ?? null,
+      serviceData.errorNotes,
       user,
     );
 
