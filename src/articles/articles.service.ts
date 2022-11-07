@@ -1,14 +1,12 @@
 import { Injectable, HttpStatus } from '@nestjs/common';
 import { Article, User } from '@prisma/client';
-import { PrismaClientKnownRequestError } from '@prisma/client/runtime';
+import { ConfigService } from '@nestjs/config';
 
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateArticleDto, UpdateArticleDto } from './dto';
-import { serviceData } from 'src/common/utils';
 import { FileHandlerService } from 'src/file-hander/file-handler.service';
-import { getUtcDateTime } from 'src/common/utils/get-utc-datetime';
-import { ConfigService } from '@nestjs/config';
 import { LoggerService } from 'src/logger/logger.service';
+import { getUtcDateTime, errorHandler, serviceData } from 'src/common/utils';
 
 @Injectable()
 export class ArticlesService {
@@ -78,24 +76,7 @@ export class ArticlesService {
       this.logger.logToTextFile(error);
       uploadedFileName &&
         this.fileHandler.deleteAssetFile(imagePath + uploadedFileName);
-      if (error instanceof PrismaClientKnownRequestError) {
-        // error record not found
-        if (error.code === 'P2025') {
-          return serviceData(
-            'Create Article Failed',
-            HttpStatus.NOT_FOUND,
-            null,
-            error.meta.cause,
-          );
-        }
-      }
-
-      return serviceData(
-        'Create Article Failed',
-        HttpStatus.INTERNAL_SERVER_ERROR,
-        null,
-        error.response ? error.response.message : error,
-      );
+      return errorHandler('Create Article Failed', error);
     }
   }
 
@@ -116,12 +97,7 @@ export class ArticlesService {
       return serviceData('Get Articles Success', HttpStatus.OK, articles);
     } catch (error) {
       this.logger.logToTextFile(error);
-      return serviceData(
-        'Get Articles Failed',
-        HttpStatus.INTERNAL_SERVER_ERROR,
-        null,
-        error,
-      );
+      return errorHandler('Get Articles Failed', error);
     }
   }
 
@@ -142,21 +118,7 @@ export class ArticlesService {
       return serviceData('Get Article Success', HttpStatus.OK, article);
     } catch (error) {
       this.logger.logToTextFile(error);
-      if (error.name == 'NotFoundError') {
-        return serviceData(
-          'Get Article Failed',
-          HttpStatus.NOT_FOUND,
-          null,
-          error.message,
-        );
-      }
-
-      return serviceData(
-        'Get Article Failed',
-        HttpStatus.INTERNAL_SERVER_ERROR,
-        null,
-        error,
-      );
+      return errorHandler('Get Article Failed', error);
     }
   }
 
@@ -246,33 +208,7 @@ export class ArticlesService {
       this.logger.logToTextFile(error);
       uploadedFileName &&
         this.fileHandler.deleteAssetFile(imagePath + uploadedFileName);
-      if (error instanceof PrismaClientKnownRequestError) {
-        // error record  not found
-        if (error.code === 'P2025') {
-          return serviceData(
-            'Update Article Failed',
-            HttpStatus.NOT_FOUND,
-            null,
-            error.meta.cause,
-          );
-        }
-      }
-
-      if (error.name == 'NotFoundError') {
-        return serviceData(
-          'Get Article Failed',
-          HttpStatus.NOT_FOUND,
-          null,
-          error.message,
-        );
-      }
-
-      return serviceData(
-        'Update Article Failed',
-        HttpStatus.INTERNAL_SERVER_ERROR,
-        null,
-        error.response ? error.response.message : error,
-      );
+      return errorHandler('Update Article Failed', error);
     }
   }
 
@@ -294,24 +230,7 @@ export class ArticlesService {
       return serviceData('Delete Article Success', HttpStatus.OK);
     } catch (error) {
       this.logger.logToTextFile(error);
-      if (error instanceof PrismaClientKnownRequestError) {
-        // error record not found
-        if (error.code === 'P2025') {
-          return serviceData(
-            'Delete Article Failed',
-            HttpStatus.NOT_FOUND,
-            null,
-            error.meta.cause,
-          );
-        }
-      }
-
-      return serviceData(
-        'Delete Article Failed',
-        HttpStatus.INTERNAL_SERVER_ERROR,
-        null,
-        error.response ? error.response.message : error,
-      );
+      return errorHandler('Delete Article Failed', error);
     }
   }
 }

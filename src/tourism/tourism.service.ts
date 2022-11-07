@@ -5,9 +5,8 @@ import { ConfigService } from '@nestjs/config';
 
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateTourismDto, UpdateTourismDto } from './dto';
-import { serviceData } from 'src/common/utils';
+import { serviceData, errorHandler, getUtcDateTime } from 'src/common/utils';
 import { FileHandlerService } from 'src/file-hander/file-handler.service';
-import { getUtcDateTime } from 'src/common/utils/get-utc-datetime';
 import { MerchantCategoryEnum } from 'src/common/enum';
 import { LoggerService } from 'src/logger/logger.service';
 
@@ -99,26 +98,7 @@ export class TourismService {
       this.logger.logToTextFile(error);
       uploadedFileName &&
         this.fileHandler.deleteAssetFile(imagePath + uploadedFileName);
-      if (error instanceof PrismaClientKnownRequestError) {
-        // error record not found
-        if (error.code === 'P2025') {
-          return serviceData(
-            'Create Tourism Failed',
-            HttpStatus.NOT_FOUND,
-            null,
-            error.meta.cause,
-          );
-        }
-        // TODO: M ASK THIS
-        // P2014 user sudah dibuat
-      }
-
-      return serviceData(
-        'Create Tourism Failed',
-        HttpStatus.INTERNAL_SERVER_ERROR,
-        null,
-        error.response ? error.response.message : error,
-      );
+      return errorHandler('Create Tourism Failed', error);
     }
   }
 
@@ -142,12 +122,7 @@ export class TourismService {
       return serviceData('Get Tourisms Success', HttpStatus.OK, hotels);
     } catch (error) {
       this.logger.logToTextFile(error);
-      return serviceData(
-        'Get Tourisms Failed',
-        HttpStatus.INTERNAL_SERVER_ERROR,
-        null,
-        error,
-      );
+      return errorHandler('Get Tourisms Failed', error);
     }
   }
 
@@ -168,21 +143,7 @@ export class TourismService {
       return serviceData('Get Tourism Success', HttpStatus.OK, merchant);
     } catch (error) {
       this.logger.logToTextFile(error);
-      if (error.name == 'NotFoundError') {
-        return serviceData(
-          'Get Article Failed',
-          HttpStatus.NOT_FOUND,
-          null,
-          error.message,
-        );
-      }
-
-      return serviceData(
-        'Get Tourism Failed',
-        HttpStatus.INTERNAL_SERVER_ERROR,
-        null,
-        error,
-      );
+      return errorHandler('Get Tourism Failed', error);
     }
   }
 
@@ -282,33 +243,7 @@ export class TourismService {
       this.logger.logToTextFile(error);
       uploadedFileName &&
         this.fileHandler.deleteAssetFile(imagePath + uploadedFileName);
-      if (error instanceof PrismaClientKnownRequestError) {
-        // error record  not found
-        if (error.code === 'P2025') {
-          return serviceData(
-            'Update Tourism Failed',
-            HttpStatus.NOT_FOUND,
-            null,
-            error.meta.cause,
-          );
-        }
-      }
-
-      if (error.name == 'NotFoundError') {
-        return serviceData(
-          'Get Article Failed',
-          HttpStatus.NOT_FOUND,
-          null,
-          error.message,
-        );
-      }
-
-      return serviceData(
-        'Update Tourism Failed',
-        HttpStatus.INTERNAL_SERVER_ERROR,
-        null,
-        error.response ? error.response.message : error,
-      );
+      return errorHandler('Update Tourism Failed', error);
     }
   }
 
@@ -336,24 +271,7 @@ export class TourismService {
       return serviceData('Delete Tourism Success', HttpStatus.OK);
     } catch (error) {
       this.logger.logToTextFile(error);
-      if (error instanceof PrismaClientKnownRequestError) {
-        // error record not found
-        if (error.code === 'P2025') {
-          return serviceData(
-            'Delete Tourism Failed',
-            HttpStatus.NOT_FOUND,
-            null,
-            error.meta.cause,
-          );
-        }
-      }
-
-      return serviceData(
-        'Delete Tourism Failed',
-        HttpStatus.INTERNAL_SERVER_ERROR,
-        null,
-        error,
-      );
+      return errorHandler('Delete Tourism Failed', error);
     }
   }
 }

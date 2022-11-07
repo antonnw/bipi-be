@@ -1,12 +1,10 @@
 import { Injectable, HttpStatus } from '@nestjs/common';
 import { Merchant, User, Country } from '@prisma/client';
-import { PrismaClientKnownRequestError } from '@prisma/client/runtime';
 
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateHotelDto, UpdateHotelDto } from './dto';
-import { serviceData } from 'src/common/utils';
+import { serviceData, getUtcDateTime, errorHandler } from 'src/common/utils';
 import { FileHandlerService } from 'src/file-hander/file-handler.service';
-import { getUtcDateTime } from 'src/common/utils/get-utc-datetime';
 import { MerchantCategoryEnum } from 'src/common/enum';
 import { ConfigService } from '@nestjs/config';
 import { LoggerService } from 'src/logger/logger.service';
@@ -101,26 +99,7 @@ export class HotelsService {
       this.logger.logToTextFile(error);
       uploadedFileName &&
         this.fileHandler.deleteAssetFile(imagePath + uploadedFileName);
-      if (error instanceof PrismaClientKnownRequestError) {
-        // error record not found
-        if (error.code === 'P2025') {
-          return serviceData(
-            'Create Hotel Failed',
-            HttpStatus.NOT_FOUND,
-            null,
-            error.meta.cause,
-          );
-        }
-        // TODO: M ASK THIS
-        // P2014 user sudah dibuat
-      }
-
-      return serviceData(
-        'Create Hotel Failed',
-        HttpStatus.INTERNAL_SERVER_ERROR,
-        null,
-        error.response ? error.response.message : error,
-      );
+      return errorHandler('Create Hotel Failed', error);
     }
   }
 
@@ -170,21 +149,7 @@ export class HotelsService {
       return serviceData('Get Hotel Success', HttpStatus.OK, hotel);
     } catch (error) {
       this.logger.logToTextFile(error);
-      if (error.name == 'NotFoundError') {
-        return serviceData(
-          'Get Article Failed',
-          HttpStatus.NOT_FOUND,
-          null,
-          error.message,
-        );
-      }
-
-      return serviceData(
-        'Get Hotel Failed',
-        HttpStatus.INTERNAL_SERVER_ERROR,
-        null,
-        error,
-      );
+      return errorHandler('Get Hotel Failed', error);
     }
   }
 
@@ -282,33 +247,7 @@ export class HotelsService {
       this.logger.logToTextFile(error);
       uploadedFileName &&
         this.fileHandler.deleteAssetFile(imagePath + uploadedFileName);
-      if (error instanceof PrismaClientKnownRequestError) {
-        // error record  not found
-        if (error.code === 'P2025') {
-          return serviceData(
-            'Update Hotel Failed',
-            HttpStatus.NOT_FOUND,
-            null,
-            error.meta.cause,
-          );
-        }
-      }
-
-      if (error.name == 'NotFoundError') {
-        return serviceData(
-          'Get Article Failed',
-          HttpStatus.NOT_FOUND,
-          null,
-          error.message,
-        );
-      }
-
-      return serviceData(
-        'Update Hotel Failed',
-        HttpStatus.INTERNAL_SERVER_ERROR,
-        null,
-        error.response ? error.response.message : error,
-      );
+      return errorHandler('Update Hotel Failed', error);
     }
   }
 
@@ -339,24 +278,7 @@ export class HotelsService {
       return serviceData('Delete Hotel Success', HttpStatus.OK);
     } catch (error) {
       this.logger.logToTextFile(error);
-      if (error instanceof PrismaClientKnownRequestError) {
-        // error record not found
-        if (error.code === 'P2025') {
-          return serviceData(
-            'Delete Hotel Failed',
-            HttpStatus.NOT_FOUND,
-            null,
-            error.meta.cause,
-          );
-        }
-      }
-
-      return serviceData(
-        'Delete Hotel Failed',
-        HttpStatus.INTERNAL_SERVER_ERROR,
-        null,
-        error,
-      );
+      return errorHandler('Delete Hotel Failed', error);
     }
   }
 }

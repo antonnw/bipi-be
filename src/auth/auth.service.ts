@@ -7,7 +7,7 @@ import * as passwordGenerator from 'generate-password';
 
 import { PrismaService } from '../prisma/prisma.service';
 import { LoginDto } from './dto';
-import { serviceData, getUtcDateTime } from 'src/common/utils';
+import { serviceData, getUtcDateTime, errorHandler } from 'src/common/utils';
 import { Role } from 'src/common/enum';
 
 @Injectable()
@@ -64,12 +64,7 @@ export class AuthService {
         }
       }
 
-      return serviceData(
-        'Register Failed',
-        HttpStatus.INTERNAL_SERVER_ERROR,
-        null,
-        error,
-      );
+      return errorHandler('Register Failed', error);
     }
   }
 

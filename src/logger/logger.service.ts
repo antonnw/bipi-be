@@ -16,6 +16,7 @@ export class LoggerService {
     activity: string,
     module: string,
     service: string,
+    error?: string,
     user?: User,
   ) {
     const publicUserUuid: string = this.config.get('PUBLIC_USER_UUID') || '0';
@@ -30,6 +31,7 @@ export class LoggerService {
         headerRequest: JSON.stringify(request.headers),
         requestPayload: JSON.stringify(request.body),
         responsePayload: JSON.stringify(response),
+        notes: JSON.stringify(error),
         createdAt: getUtcDateTime(),
         createdBy: user ? user.id : publicUserUuid,
         user: {
