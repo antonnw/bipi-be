@@ -1,6 +1,6 @@
 import { PrismaClient } from '@prisma/client';
 import * as argon from 'argon2';
-import { MerchantCategoryEnum } from 'src/common/enum';
+import { MerchantCategoryEnum } from '../src/common/enum';
 
 const prisma = new PrismaClient();
 

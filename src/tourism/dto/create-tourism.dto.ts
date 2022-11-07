@@ -10,7 +10,7 @@ import {
 export class CreateTourismDto {
   // Create Merchant
   @IsString()
-  @IsNotEmpty()
+  @IsOptional()
   userEmail: string;
 
   @IsString()
