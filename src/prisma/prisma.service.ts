@@ -11,7 +11,26 @@ export class PrismaService extends PrismaClient {
           url: config.get('DATABASE_URL'),
         },
       },
-      errorFormat: 'pretty',
     });
+  }
+
+  cleanDatabase() {
+    return this.$transaction([
+      this.notification.deleteMany(),
+      this.review.deleteMany(),
+      this.wishlist.deleteMany(),
+      this.traveler.deleteMany(),
+      this.bannerPromotion.deleteMany(),
+      this.apiLog.deleteMany(),
+      this.activity.deleteMany(),
+      this.article.deleteMany(),
+      this.merchantHotel.deleteMany(),
+      this.merchantTourism.deleteMany(),
+      this.merchant.deleteMany(),
+      this.user.deleteMany(),
+      // this.area.deleteMany(),
+      // this.city.deleteMany(),
+      // this.country.deleteMany(),
+    ]);
   }
 }

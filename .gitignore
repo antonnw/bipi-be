@@ -33,5 +33,10 @@ lerna-debug.log*
 !.vscode/tasks.json
 !.vscode/launch.json
 !.vscode/extensions.json
+.env
+private
+assets/images/**/*.img
+assets/images/**/*.jpg
+assets/images/**/*.jpeg
+assets/images/**/*.png
 
-ERD BIPI.jpg

@@ -1,12 +1,16 @@
-import { Injectable, HttpStatus } from '@nestjs/common';
+import { Injectable, HttpStatus, InternalServerErrorException } from '@nestjs/common';
 import { Article, User } from '@prisma/client';
 import { ConfigService } from '@nestjs/config';
+import readingTime from 'reading-time';
 
 import { PrismaService } from '../prisma/prisma.service';
-import { CreateArticleDto, UpdateArticleDto } from './dto';
+import { CommentArticleDto, CreateArticleDto, UpdateArticleDto } from './dto';
+import { NotificationType, ConfigEnum } from 'src/common/enum';
 import { FileHandlerService } from 'src/file-hander/file-handler.service';
 import { LoggerService } from 'src/logger/logger.service';
 import { getUtcDateTime, errorHandler, serviceData } from 'src/common/utils';
+
+import * as messages from 'src/common/messages.json';
 
 @Injectable()
 export class ArticlesService {
@@ -16,179 +20,202 @@ export class ArticlesService {
     private config: ConfigService,
     private logger: LoggerService,
   ) {}
-
   async create(dto: CreateArticleDto, user: User) {
     const imagePath: string = this.config.getOrThrow('PATH_ARTICLE_IMAGE');
     let uploadedFileName: string;
 
+    // TODO: create article
     try {
-      uploadedFileName = this.fileHandler.handleAssetUpload(
-        dto.image.base64,
-        imagePath,
-        dto.image.filename,
-      );
-
-      const article: Article = await this.prisma.article.create({
-        data: {
-          title: dto.title,
-          description: dto.description,
-          descPreview: dto.descPreview,
-          image: uploadedFileName,
-          isPublished: dto.isPublished,
-          createdBy: user.id,
-          createdAt: getUtcDateTime(),
-          tags: {
-            connectOrCreate: dto.tags.map((tag) => ({
-              where: { name: tag },
-              create: {
-                name: tag,
-                createdBy: user.id,
-                createdAt: getUtcDateTime(),
-              },
-            })),
-          },
-          user: {
-            connect: { id: user.id },
-          },
-          country: {
-            connectOrCreate: {
-              where: { name: dto.country },
-              create: {
-                name: dto.country,
-                createdBy: user.id,
-                createdAt: getUtcDateTime(),
-              },
-            },
-          },
-        },
-        include: {
-          country: {
-            select: { name: true },
-          },
-          tags: {
-            select: { name: true },
-          },
-        },
-      });
-
-      return serviceData('Create Article Success', HttpStatus.CREATED, article);
-    } catch (error) {
-      this.logger.logToTextFile(error);
-      uploadedFileName &&
-        this.fileHandler.deleteAssetFile(imagePath + uploadedFileName);
-      return errorHandler('Create Article Failed', error);
-    }
-  }
-
-  async findAll() {
-    try {
-      const articles = await this.prisma.article.findMany({
-        where: { isDeleted: false },
-        include: {
-          country: {
-            select: { name: true },
-          },
-          tags: {
-            select: { name: true },
-          },
-        },
-      });
-
-      return serviceData('Get Articles Success', HttpStatus.OK, articles);
-    } catch (error) {
-      this.logger.logToTextFile(error);
-      return errorHandler('Get Articles Failed', error);
-    }
-  }
-
-  async findOne(id: string) {
-    try {
-      const article = await this.prisma.article.findFirstOrThrow({
-        where: { id, isDeleted: false },
-        include: {
-          country: {
-            select: { name: true },
-          },
-          tags: {
-            select: { name: true },
-          },
-        },
-      });
-
-      return serviceData('Get Article Success', HttpStatus.OK, article);
-    } catch (error) {
-      this.logger.logToTextFile(error);
-      return errorHandler('Get Article Failed', error);
-    }
-  }
-
-  async update(id: string, dto: UpdateArticleDto, user: User) {
-    const imagePath: string = this.config.getOrThrow('PATH_ARTICLE_IMAGE');
-    let uploadedFileName: string;
-
-    try {
-      const article = await this.prisma.article.findFirstOrThrow({
-        where: { id, isDeleted: false },
-        include: {
-          tags: {
-            select: { id: true },
-          },
-        },
-      });
-
-      await this.prisma.article.update({
-        where: { id },
-        data: {
-          tags: {
-            disconnect: article.tags.map((tag) => ({ id: tag.id })),
-          },
-        },
-      });
-
-      if (dto.image) {
-        this.fileHandler.deleteAssetFile(imagePath + article.image);
-
+      return await this.prisma.$transaction(async (tx) => {
         uploadedFileName = this.fileHandler.handleAssetUpload(
           dto.image.base64,
           imagePath,
           dto.image.filename,
         );
-      }
 
-      const updatedArticle: Article = await this.prisma.article.update({
-        where: { id },
-        data: {
-          title: dto.title,
-          description: dto.description,
-          descPreview: dto.descPreview,
-          image: dto.image ? uploadedFileName : article.image,
-          isPublished: dto.isPublished,
-          updatedBy: user.id,
-          updatedAt: getUtcDateTime(),
-          tags: {
-            connectOrCreate: dto.tags.map((tag) => ({
-              where: { name: tag },
-              create: {
-                name: tag,
-                createdBy: user.id,
-                createdAt: getUtcDateTime(),
+        const country = await tx.country.upsert({
+          where: {
+            name: dto.country,
+          },
+          update: {},
+          create: {
+            name: dto.country,
+            createdBy: user.id,
+            createdAt: getUtcDateTime()
+          },
+        });
+
+        const mainArticle: Article = await tx.article.create({
+          data: {
+            title: dto.title,
+            content: dto.content,
+            slug: dto.slug,
+            image: uploadedFileName,
+            imageCaption: dto.image.imageCaption,
+            isUnderReview: dto.isUnderReview,
+            createdBy: user.id,
+            createdAt: getUtcDateTime(),
+            tags: {
+              connectOrCreate: dto.tags.map((tag) => ({
+                where: { name: tag },
+                create: {
+                  name: tag,
+                  createdBy: user.id,
+                  createdAt: getUtcDateTime(),
+                },
+              })),
+            },
+            user: {
+              connect: { id: user.id },
+            },
+            country: {
+              connect: { id: country.id },
+            },
+            city: {
+              connectOrCreate: {
+                where: { name: dto.city },
+                create: {
+                  name: dto.city,
+                  country: {
+                    connect: { id: country.id },
+                  },
+                  createdBy: user.id,
+                  createdAt: getUtcDateTime(),
+                },
               },
-            })),
-          },
-          user: {
-            connect: { id: user.id },
-          },
-          country: {
-            connectOrCreate: {
-              where: { name: dto.country },
-              create: {
-                name: dto.country,
-                createdBy: user.id,
-                createdAt: getUtcDateTime(),
+            },
+            category: {
+              connectOrCreate: {
+                where: { name: dto.category },
+                create: {
+                  name: dto.category,
+                  createdBy: user.id,
+                  createdAt: getUtcDateTime(),
+                },
               },
             },
           },
+          include: {
+            country: {
+              select: { name: true },
+            },
+            tags: {
+              select: { name: true },
+            },
+          },
+        });
+
+        return serviceData(messages.eng.article['create-article-success'], HttpStatus.CREATED, mainArticle);
+      });
+    } catch (error) {
+      this.logger.logToTextFile(error);
+      uploadedFileName &&
+        this.fileHandler.deleteAssetFile(imagePath + uploadedFileName);
+      return errorHandler(messages.eng.article['create-article-fail'], error);
+    }
+  }
+
+  async findAll(query) {
+    try {
+      /*
+        queries
+        - mandatory
+          - limit = number
+        - optional
+          - createdByUser = username
+          - createdByGroup = [admin, traveler]
+          - status = [published, draft, under_review]
+          - category = name
+          - country = name
+          - city = name
+          - tag = name
+          - search = title
+          - orderBy = fieldName
+          - order = [asc, desc]
+          - page = number
+
+          articles?limit=10&page=1&createdByUser=1&createdByGroup=admin&status=published&category=food&country=indonesia&city=jakarta&tag=travel&orderBy=createdAt&order=desc
+      */
+      if (query.createdByUser && query.createdByGroup) {
+        return serviceData(
+          'Bad request',
+          HttpStatus.BAD_REQUEST,
+          null,
+          {
+            message: 'query createdByUser and createdByGroup cannot be filled at the same time',
+          }
+        );
+      }
+
+      if (!query.limit) {
+        return serviceData(
+          'Bad request',
+          HttpStatus.BAD_REQUEST,
+          null,
+          {
+            message: 'query limit cannot be empty',
+          }
+        );
+      }
+     
+      const articles = await this.prisma.article.findMany({
+        where: {
+          isDeleted: false,
+          ...(query.search && { title: {contains: query.search } }),
+          ...(query.createdByUser && { user: { username: query.createdByUser } }),
+          ...(query.createdByGroup == 'admin'
+            ? { user: { isAdmin: true } }
+            : { user: { isTraveler: true } }),
+
+          ...(query.status == 'published' && { isPublished: true }),
+          ...(query.status == 'under_review' && { isUnderReview: true }),
+
+          ...(query.tag && { tag: { name: query.tag } }),
+          ...(query.country && { country: { name: query.country } }),
+          ...(query.city && { city: { name: query.city } }),
         },
+        include: {
+          country: {
+            select: { name: true },
+          },
+          city: {
+            select: { name: true },
+          },
+          tags: {
+            select: { name: true },
+          },
+          category: {
+            select: { name: true },
+          },
+        },
+        orderBy: {
+          ...(query.orderBy && { [query.orderBy]: query.order }),
+          ...(!query.orderBy && { createdAt: 'desc' }),
+        },
+        skip: query.page ? ((query.page - 1) * query.limit) : 0,
+        take: query.limit,
+      });
+
+      const transformedArticles = articles.map((article) => ({
+        ...article,
+        readingTime: readingTime(article.content, { wordsPerMinute: ConfigEnum.WPM_READING_TIME }),
+      }));
+
+      return serviceData(
+        messages.eng.article['get-articles-success'],
+        HttpStatus.OK,
+        transformedArticles,
+      );
+    } catch (error) {
+      this.logger.logToTextFile(error);
+      return errorHandler(messages.eng.article['get-articles-fail'], error);
+    }
+  }
+
+  async findOne(id: string) {
+    try {
+      const article: Article = await this.prisma.article.findFirstOrThrow({
+        where: { id, isDeleted: false },
         include: {
           country: {
             select: { name: true },
@@ -196,21 +223,182 @@ export class ArticlesService {
           tags: {
             select: { name: true },
           },
+          articleBookmarks: {
+            select: { id: true },
+          },
+          articleFavorites: {
+            select: { id: true },
+          },
+          articleGallery: {
+            where: { isDeleted: false },
+          },
+          articleComments: {
+            where: { isDeleted: false },
+          },
         },
       });
 
+      const subArticles = this.prisma.article.findMany({
+        where: {
+          isDeleted: false,
+          mainArticleId: article.id,
+        },
+      });
+
+      const articleComments = await this.getCommentsArticle(article.id);
+
+      await this.prisma.article.update({
+        where: {
+          id,
+        },
+        data: {
+          views: {
+            increment: 1,
+          },
+        },
+      });
+
+      const transformedArticle = {
+        ...article,
+        readingTime: readingTime(article.content, {
+          wordsPerMinute: ConfigEnum.WPM_READING_TIME,
+        }),
+        subArticles,
+        articleComments,
+      };
+
       return serviceData(
-        'Update Article Success',
+        messages.eng.article['get-article-success'],
         HttpStatus.OK,
-        updatedArticle,
+        transformedArticle,
       );
     } catch (error) {
       this.logger.logToTextFile(error);
-      uploadedFileName &&
-        this.fileHandler.deleteAssetFile(imagePath + uploadedFileName);
-      return errorHandler('Update Article Failed', error);
+      return errorHandler(messages.eng.article['get-article-fail'], error);
     }
   }
+
+  async getCommentsArticle(articleId: string) {
+    try {
+      const comments = await this.prisma.articleComment.findMany({
+        where: {
+          isDeleted: false,
+          articleId,
+        },
+      });
+
+      const parentComments = comments.filter(
+        (comment) => !comment.isSubComment,
+      );
+      const subComments = comments.filter((comment) => comment.isSubComment);
+
+      const transformedComments = parentComments.map((parentComment) => {
+        const subCommentsOfParent = subComments.filter(
+          (subComment) => subComment.mainCommentId == parentComment.id,
+        );
+
+        return {
+          ...parentComment,
+          subComments: subCommentsOfParent,
+        };
+      });
+
+      return comments
+    } catch (error) {
+      this.logger.logToTextFile(error);
+      throw new InternalServerErrorException(error);
+    }
+  }
+
+  // async update(id: string, dto: UpdateArticleDto, user: User) {
+  //   const imagePath: string = this.config.getOrThrow('PATH_ARTICLE_IMAGE');
+  //   let uploadedFileName: string;
+
+  //   try {
+  //     const article = await this.prisma.article.findFirstOrThrow({
+  //       where: { id, isDeleted: false },
+  //       include: {
+  //         tags: {
+  //           select: { id: true },
+  //         },
+  //       },
+  //     });
+
+  //     await this.prisma.article.update({
+  //       where: { id },
+  //       data: {
+  //         tags: {
+  //           disconnect: article.tags.map((tag) => ({ id: tag.id })),
+  //         },
+  //       },
+  //     });
+
+  //     if (dto.image) {
+  //       this.fileHandler.deleteAssetFile(imagePath + article.image);
+
+  //       uploadedFileName = this.fileHandler.handleAssetUpload(
+  //         dto.image.base64,
+  //         imagePath,
+  //         dto.image.filename,
+  //       );
+  //     }
+
+  //     const updatedArticle: Article = await this.prisma.article.update({
+  //       where: { id },
+  //       data: {
+  //         title: dto.title,
+  //         // description: dto.description,
+  //         // descPreview: dto.descPreview,
+  //         image: dto.image ? uploadedFileName : article.image,
+  //         isPublished: dto.isPublished,
+  //         updatedBy: user.id,
+  //         updatedAt: getUtcDateTime(),
+  //         tags: {
+  //           connectOrCreate: dto.tags.map((tag) => ({
+  //             where: { name: tag },
+  //             create: {
+  //               name: tag,
+  //               createdBy: user.id,
+  //               createdAt: getUtcDateTime(),
+  //             },
+  //           })),
+  //         },
+  //         user: {
+  //           connect: { id: user.id },
+  //         },
+  //         country: {
+  //           connectOrCreate: {
+  //             where: { name: dto.country },
+  //             create: {
+  //               name: dto.country,
+  //               createdBy: user.id,
+  //               createdAt: getUtcDateTime(),
+  //             },
+  //           },
+  //         },
+  //       },
+  //       include: {
+  //         country: {
+  //           select: { name: true },
+  //         },
+  //         tags: {
+  //           select: { name: true },
+  //         },
+  //       },
+  //     });
+
+  //     return serviceData(
+  //       'Update Article Success',
+  //       HttpStatus.OK,
+  //       updatedArticle,
+  //     );
+  //   } catch (error) {
+  //     this.logger.logToTextFile(error);
+  //     uploadedFileName &&
+  //       this.fileHandler.deleteAssetFile(imagePath + uploadedFileName);
+  //     return errorHandler('Update Article Failed', error);
+  //   }
+  // }
 
   async remove(id: string, user: User) {
     const imagePath: string = this.config.getOrThrow('PATH_ARTICLE_IMAGE');
@@ -227,10 +415,369 @@ export class ArticlesService {
 
       this.fileHandler.moveAssetFile(imagePath, article.image, true);
 
-      return serviceData('Delete Article Success', HttpStatus.OK);
+      return serviceData(messages.eng.article['delete-article-success'], HttpStatus.OK);
     } catch (error) {
       this.logger.logToTextFile(error);
-      return errorHandler('Delete Article Failed', error);
+      return errorHandler(messages.eng.article['delete-article-fail'], error);
+    }
+  }
+
+  async getCategories() {
+    try {
+      const categories = await this.prisma.category.findMany({
+        where: {
+          isDeleted: false,
+          NOT: {
+            name: 'news',
+          },
+        },
+      });
+
+      return serviceData(messages.eng.article['get-categories-success'], HttpStatus.OK, categories);
+    } catch (error) {
+      this.logger.logToTextFile(error);
+      return errorHandler(messages.eng.article['get-categories-success'], error);
+    }
+  }
+
+  async getTags(query) {
+    try {
+      const tags = await this.prisma.tag.findMany({
+        where: {
+          isDeleted: false,
+          ...(query.search && { name: { contains: query.search } }) },
+      });
+
+      return serviceData(messages.eng.article['get-tags-success'], HttpStatus.OK, tags);
+    } catch (error) {
+      this.logger.logToTextFile(error);
+      return errorHandler(messages.eng.article['get-tags-success'], error);
+    }
+  }
+
+  async getCountries() {
+    try {
+      const countries = await this.prisma.country.findMany({
+        where: { isDeleted: false },
+      });
+
+      return serviceData(messages.eng.article['get-countries-success'], HttpStatus.OK, countries);
+    } catch (error) {
+      this.logger.logToTextFile(error);
+      return errorHandler(messages.eng.article['get-countries-success'], error);
+    }
+  }
+
+  async getCities(query: { countryId: string }) {
+    try {
+      const countryId = query.countryId;
+      const cities = await this.prisma.city.findMany({
+        where: {
+          isDeleted: false,
+          ...(countryId ? { countryId } : {}),
+        },
+      });
+
+      return serviceData(messages.eng.article['get-cities-success'], HttpStatus.OK, cities);
+    } catch (error) {
+      this.logger.logToTextFile(error);
+      return errorHandler(messages.eng.article['get-cities-fail'], error);
+    }
+  }
+
+  async likeArticle(id: string, user: User) {
+    try {
+      return await this.prisma.$transaction(async (tx) => {
+        const article = await tx.article.findFirstOrThrow({
+          where: { id, isDeleted: false },
+          include: {
+            user: {
+              select: { id: true },
+            },
+          },
+        });
+
+        const isLiked = await tx.articleFavorite.findFirst({
+          where: { articleId: id, userId: user.id },
+        });
+
+        if (isLiked) {
+          await tx.articleFavorite.delete({
+            where: { id: isLiked.id },
+          });
+
+          await tx.article.update({
+            where: { id: article.id },
+            data: {
+              likes: {
+                decrement: 1,
+              },
+            },
+          });
+
+          return serviceData(
+            messages.eng.article['article-already-liked'],
+            HttpStatus.OK,
+          );
+        }
+
+        await tx.articleFavorite.create({
+          data: {
+            article: {
+              connect: { id },
+            },
+            user: {
+              connect: { id: user.id },
+            },
+            createdAt: getUtcDateTime(),
+            createdBy: user.id,
+          },
+        });
+
+        await tx.article.update({
+          where: { id: article.id },
+          data: {
+            likes: {
+              increment: 1,
+            },
+          },
+        });
+
+        await tx.notification.create({
+          data: {
+            subject: `${user.username} liked your post`,
+            description: `"${article.title}"`,
+            type: NotificationType.LIKE,
+            userTo: {
+              connect: { id: article.user.id },
+            },
+            userFrom: {
+              connect: { id: user.id },
+            },
+            createdAt: getUtcDateTime(),
+            createdBy: user.id,
+          },
+        });
+
+        return serviceData(
+          messages.eng.article['like-article-success'],
+          HttpStatus.OK,
+        );
+      });
+    } catch (error) {
+      this.logger.logToTextFile(error);
+      return errorHandler(messages.eng.article['like-article-fail'], error);
+    }
+  }
+
+  async bookmarkArticle(id: string, user: User) {
+    try {
+      return await this.prisma.$transaction(async (tx) => {
+        const article = await tx.article.findFirstOrThrow({
+          where: { id, isDeleted: false },
+          include: {
+            user: {
+              select: { id: true },
+            },
+          },
+        });
+
+        const isBookmarked = await tx.articleBookmark.findFirst({
+          where: { articleId: id, userId: user.id },
+        });
+
+        if (isBookmarked) {
+          await tx.articleBookmark.delete({
+            where: { id: isBookmarked.id },
+          });
+
+          return serviceData(
+            messages.eng.article['article-already-bookmarked'],
+            HttpStatus.OK,
+          );
+        }
+
+        await tx.articleBookmark.create({
+          data: {
+            article: {
+              connect: { id },
+            },
+            user: {
+              connect: { id: user.id },
+            },
+            createdAt: getUtcDateTime(),
+            createdBy: user.id,
+          },
+        });
+
+        return serviceData(
+          messages.eng.article['bookmark-article-success'],
+          HttpStatus.OK,
+        );
+      });
+    } catch (error) {
+      this.logger.logToTextFile(error);
+      return errorHandler(messages.eng.article['bookmark-article-fail'], error);
+    }
+  }
+
+  async commentArticle(id: string, user: User, dto: CommentArticleDto) {
+    try {
+      return await this.prisma.$transaction(async (tx) => {
+        const article = await tx.article.findFirstOrThrow({
+          where: { id, isDeleted: false },
+          include: {
+            user: {
+              select: { id: true },
+            },
+          },
+        });
+
+        const comment = await tx.articleComment.create({
+          data: {
+            article: {
+              connect: { id },
+            },
+            user: {
+              connect: { id: user.id },
+            },
+            comment: dto.comment,
+            isSubComment: dto.isSubComment,
+            ...(dto.mainCommentId ? { mainCommentId: dto.mainCommentId } : {}),
+            createdAt: getUtcDateTime(),
+            createdBy: user.id,
+          },
+        });
+
+        if (dto.isSubComment) {
+          const mainComment = await tx.articleComment.findFirstOrThrow({
+            where: { id: dto.mainCommentId },
+            include: {
+              user: {
+                select: { id: true },
+              },
+            },
+          });
+
+          await tx.notification.create({
+            data: {
+              subject: `${user.username} replied to your comment on ${article.title}`,
+              description: dto.comment,
+              type: NotificationType.COMMENT,
+              userTo: {
+                connect: { id: mainComment.user.id },
+              },
+              userFrom: {
+                connect: { id: user.id },
+              },
+              createdAt: getUtcDateTime(),
+              createdBy: user.id,
+            },
+          });
+        }
+
+        await tx.notification.create({
+          data: {
+            subject: `${user.username} Commented on your post`,
+            description: dto.comment,
+            type: NotificationType.COMMENT,
+            userTo: {
+              connect: { id: article.user.id },
+            },
+            userFrom: {
+              connect: { id: user.id },
+            },
+            createdAt: getUtcDateTime(),
+            createdBy: user.id,
+          },
+        });
+
+        return serviceData(
+          messages.eng.comment['create-comment-success'],
+          HttpStatus.OK,
+          comment,
+        );
+      });
+    } catch (error) {
+      this.logger.logToTextFile(error);
+      return errorHandler(messages.eng.comment['create-comment-fail'], error);
+    }
+  }
+
+  async updateComment(commentId: string, dto: CommentArticleDto, user: User)  {
+    try {
+        await this.prisma.articleComment.findFirstOrThrow({
+          where: { id: commentId },
+        });
+
+        const comment = await this.prisma.articleComment.update({
+          where: { id: commentId },
+          data: {
+            comment: dto.comment,
+            updatedAt: getUtcDateTime(),
+            updatedBy: user.id
+          },
+        });
+
+        return serviceData(
+          messages.eng.comment['update-comment-success'],
+          HttpStatus.OK,
+          comment
+        );
+    } catch (error) {
+      this.logger.logToTextFile(error);
+      return errorHandler(messages.eng.comment['update-comment-fail'], error);
+    }
+  }
+
+  async likeComment(id: string, user: User) {
+    try {
+      return await this.prisma.$transaction(async (tx) => {
+        const comment = await tx.articleComment.findFirstOrThrow({
+          where: { id, isDeleted: false },
+          include: {
+            user: {
+              select: { id: true },
+            },
+          },
+        });
+
+        const isLiked = await tx.commentLike.findFirst({
+          where: { commentId: id, userId: user.id },
+        });
+
+        if (isLiked) {
+          await tx.commentLike.delete({
+            where: { id: isLiked.id },
+          });
+
+          return serviceData(
+            messages.eng.article['comment-already-liked'],
+            HttpStatus.OK,
+          );
+        }
+
+        await tx.commentLike.create({
+          data: {
+            comment: {
+              connect: { id },
+            },
+            user: {
+              connect: { id: user.id },
+            },
+            createdAt: getUtcDateTime(),
+            createdBy: user.id,
+          },
+        });
+
+        return serviceData(
+          messages.eng.article['like-article-success'],
+          HttpStatus.OK,
+        );
+      });
+    } catch (error) {
+      this.logger.logToTextFile(error);
+      return errorHandler(messages.eng.article['like-article-fail'], error);
     }
   }
 }

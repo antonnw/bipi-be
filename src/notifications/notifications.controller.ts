@@ -1,8 +1,6 @@
 import {
-  Body,
   Controller,
   Get,
-  Post,
   Patch,
   Delete,
   UseGuards,
@@ -15,51 +13,29 @@ import { User } from '@prisma/client';
 
 import { GetUser } from 'src/common/decorators';
 import { JwtGuard } from 'src/common/guards';
-import { BannerPromotionsService } from './banner-promotions.service';
-import { CreateBannerDto } from './dto';
+import { NotificationsService } from './notifications.service';
 import { LoggerService } from 'src/logger/logger.service';
 
-@Controller('banner-promotions')
-export class BannerPromotionsController {
+@Controller('notifications')
+export class NotificationsController {
   constructor(
-    private bannerPromotionsService: BannerPromotionsService,
+    private NotificationsService: NotificationsService,
     private loggerService: LoggerService,
   ) {}
 
   @UseGuards(JwtGuard)
-  @Post()
-  async create(
-    @GetUser() user: User,
-    @Body() dto: CreateBannerDto,
-    @Req() request: Request,
-    @Res() response: Response,
-  ) {
-    const serviceData = await this.bannerPromotionsService.create(dto, user);
-
-    await this.loggerService.logToDatabase(
-      request,
-      serviceData.res,
-      serviceData.activity,
-      'BannerPromotion',
-      'create',
-      serviceData.errorNotes,
-      user,
-    );
-
-    return response.status(serviceData.res.code).json(serviceData.res);
-  }
-
   @Get()
-  async findAll(@Req() request: Request, @Res() response: Response) {
-    const serviceData = await this.bannerPromotionsService.findAll();
+  async findAll(@GetUser() user: User, @Req() request: Request, @Res() response: Response) {
+    const serviceData = await this.NotificationsService.findAll(user);
 
     await this.loggerService.logToDatabase(
       request,
       serviceData.res,
       serviceData.activity,
-      'BannerPromotion',
+      'Notification',
       'findAll',
-      serviceData.errorNotes,
+      serviceData['errorNotes'],
+      user,
     );
 
     return response.status(serviceData.res.code).json(serviceData.res);
@@ -67,16 +43,14 @@ export class BannerPromotionsController {
 
   @UseGuards(JwtGuard)
   @Patch('/:id')
-  async update(
+  async readNotification(
     @GetUser() user: User,
-    @Body() dto: CreateBannerDto,
     @Req() request: Request,
     @Res() response: Response,
     @Param() params: { id: string },
   ) {
-    const serviceData = await this.bannerPromotionsService.update(
+    const serviceData = await this.NotificationsService.readNotification(
       params.id,
-      dto,
       user,
     );
 
@@ -84,9 +58,9 @@ export class BannerPromotionsController {
       request,
       serviceData.res,
       serviceData.activity,
-      'BannerPromotion',
-      'update',
-      serviceData.errorNotes,
+      'Notification',
+      'readNotification',
+      serviceData['errorNotes'],
       user,
     );
 
@@ -101,7 +75,7 @@ export class BannerPromotionsController {
     @Res() response: Response,
     @Param() params: { id: string },
   ) {
-    const serviceData = await this.bannerPromotionsService.remove(
+    const serviceData = await this.NotificationsService.remove(
       params.id,
       user,
     );
@@ -110,9 +84,9 @@ export class BannerPromotionsController {
       request,
       serviceData.res,
       serviceData.activity,
-      'BannerPromotion',
+      'Notification',
       'delete',
-      serviceData.errorNotes,
+      serviceData['errorNotes'],
       user,
     );
 

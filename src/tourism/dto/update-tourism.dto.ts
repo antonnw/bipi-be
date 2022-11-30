@@ -9,9 +9,9 @@ export class UpdateTourismDto extends OmitType(CreateTourismDto, [
 ] as const) {
   @IsObject()
   @IsOptional()
-  image: { filename: string; base64: string };
+  image?: { filename: string; base64: string };
 
   @IsString()
   @IsOptional()
-  userEmail: string;
+  userEmail?: string;
 }

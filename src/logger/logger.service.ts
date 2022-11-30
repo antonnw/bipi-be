@@ -19,14 +19,25 @@ export class LoggerService {
     error?: string,
     user?: User,
   ) {
-    const publicUserUuid: string = this.config.get('PUBLIC_USER_UUID') || '0';
+    const publicUserUuid: string =
+      this.config.getOrThrow('PUBLIC_USER_UUID') || '0';
+
+    await this.prisma.user.upsert({
+      where: { id: publicUserUuid },
+      update: {},
+      create: {
+        id: publicUserUuid,
+        email: 'default_public@mail.com',
+        password: 'super-secret',
+      },
+    });
 
     await this.prisma.apiLog.create({
       data: {
         activity,
         service,
         module,
-        ip: request.ip,
+        ip: request?.ip ?? '',
         endpoint: request.headers.host + request.url,
         headerRequest: JSON.stringify(request.headers),
         requestPayload: JSON.stringify(request.body),

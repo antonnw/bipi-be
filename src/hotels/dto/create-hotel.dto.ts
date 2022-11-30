@@ -5,12 +5,14 @@ import {
   IsNotEmptyObject,
   IsOptional,
   IsNumber,
+  IsEmail,
 } from 'class-validator';
 
 export class CreateHotelDto {
   // Create Merchant
   @IsString()
-  @IsOptional()
+  @IsNotEmpty()
+  @IsEmail()
   userEmail: string;
 
   @IsString()
@@ -31,11 +33,11 @@ export class CreateHotelDto {
 
   @IsString()
   @IsOptional()
-  phone2: string;
+  phone2?: string;
 
   @IsString()
   @IsOptional()
-  phone3: string;
+  phone3?: string;
 
   @IsString()
   @IsNotEmpty()
@@ -43,11 +45,11 @@ export class CreateHotelDto {
 
   @IsString()
   @IsOptional()
-  address: string;
+  address?: string;
 
   @IsString()
   @IsOptional()
-  zipCode: string;
+  zipCode?: string;
 
   @IsObject()
   @IsNotEmptyObject()
@@ -64,17 +66,18 @@ export class CreateHotelDto {
 
   @IsString()
   @IsNotEmpty()
+  @IsEmail()
   picEmail: string;
 
   // Create Hotel Merchant
 
   @IsNumber()
-  @IsOptional()
+  @IsNotEmpty()
   star: number;
 
-  @IsOptional()
+  @IsNotEmpty()
   avgRating: number;
 
-  @IsOptional()
+  @IsNotEmpty()
   basePrice: number;
 }

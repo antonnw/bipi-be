@@ -1,5 +1,8 @@
 import { HttpStatus } from '@nestjs/common';
-import { PrismaClientKnownRequestError } from '@prisma/client/runtime';
+import {
+  PrismaClientKnownRequestError,
+  PrismaClientValidationError,
+} from '@prisma/client/runtime';
 
 import { serviceData } from './service-data';
 
@@ -14,6 +17,10 @@ export function errorHandler(activity: string, error: any) {
         error.meta.cause,
       );
     }
+  }
+
+  if (error instanceof PrismaClientValidationError) {
+    return serviceData(activity, HttpStatus.BAD_REQUEST, null, error.message);
   }
 
   if (error.name == 'NotFoundError') {

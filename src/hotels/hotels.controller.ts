@@ -42,7 +42,7 @@ export class HotelsController {
       serviceData.activity,
       'Hotel',
       'create',
-      serviceData.errorNotes,
+      serviceData['errorNotes'],
       user,
     );
 
@@ -59,7 +59,7 @@ export class HotelsController {
       serviceData.activity,
       'Hotel',
       'findAll',
-      serviceData.errorNotes,
+      serviceData['errorNotes'],
     );
 
     return response.status(serviceData.res.code).json(serviceData.res);
@@ -79,7 +79,7 @@ export class HotelsController {
       serviceData.activity,
       'Hotel',
       'findOne',
-      serviceData.errorNotes,
+      serviceData['errorNotes'],
     );
 
     return response.status(serviceData.res.code).json(serviceData.res);
@@ -102,7 +102,7 @@ export class HotelsController {
       serviceData.activity,
       'Hotel',
       'update',
-      serviceData.errorNotes,
+      serviceData['errorNotes'],
       user,
     );
 
@@ -125,7 +125,7 @@ export class HotelsController {
       serviceData.activity,
       'Hotel',
       'delete',
-      serviceData.errorNotes,
+      serviceData['errorNotes'],
       user,
     );
 

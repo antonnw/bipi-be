@@ -8,5 +8,5 @@ export class UpdateArticleDto extends OmitType(CreateArticleDto, [
 ] as const) {
   @IsObject()
   @IsOptional()
-  image: { filename: string; base64: string };
+  image?: { filename: string; base64: string };
 }

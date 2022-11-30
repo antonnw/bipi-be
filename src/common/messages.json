@@ -1,0 +1,69 @@
+{
+  "eng": {
+    "article": {
+      "get-articles-success": "Get articles success",
+      "get-articles-fail": "Get articles failed",
+      "get-article-success": "Get article success",
+      "get-article-fail": "Get article failed",
+
+      "get-countries-success": "Get countries success",
+      "get-countries-fail": "Get countries failed",
+
+      "get-cities-success": "Get cities success",
+      "get-cities-fail": "Get cities failed",
+
+      "get-categories-success": "Get categories success",
+      "get-categories-fail": "Get categories failed",
+
+      "get-tags-success": "Get tags success",
+      "get-tags-fail": "Get tags failed",
+
+      "create-article-success": "Article created successfully",
+      "create-article-fail": "Article creation failed",
+
+      "update-article-success": "Article updated successfully",
+      "update-article-fail": "Article update failed",
+
+      "delete-article-success": "Article deleted successfully",
+      "delete-article-fail": "Article deletion failed",
+
+      "get-comments-success": "Get comments success",
+      "get-comments-fail": "Get comments failed",
+      
+      "like-article-success": "Article liked successfully",
+      "like-article-fail": "Article liked failed",
+      "article-already-liked": "Article already liked, unlike article success",
+      "bookmark-article-success": "Article bookmarked successfully",
+      "bookmark-article-fail": "Article bookmarked failed",
+      "article-already-bookmarked": "Article already bookmarked, unbookmark article success"
+    },
+    "comment": {
+      
+      "create-comment-success": "Comment created successfully",
+      "create-comment-fail": "Comment creation failed",
+      "update-comment-success": "Comment updated successfully",
+      "update-comment-fail": "Comment update failed",
+      "like-comment-success": "Comment liked successfully",
+      "like-comment-fail": "Comment liked failed",
+      "comment-already-liked": "Comment already liked, unlike Comment success",
+      "delete-comment-success": "Comment deleted successfully",
+      "delete-comment-fail": "Comment deletion failed"
+    },
+    "notification": {
+      "get-notifications-success": "Get notifications success",
+      "get-notifications-fail": "Get notifications failed",
+      "read-notification-success": "Read notification success",
+      "read-notification-fail": "Read notification failed",
+      "delete-notification-success": "Notification deleted successfully",
+      "delete-notification-fail": "Notification deletion failed"
+    },
+    "user": {
+      "get-users-success": "Get users success",
+      "get-users-fail": "Get users failed",
+      "get-profile-success": "Get profile success",
+      "get-profile-fail": "Get profile failed",
+      "update-profile-success": "Update profile success",
+      "update-profile-fail": "Update profile failed"
+    }
+  }
+}

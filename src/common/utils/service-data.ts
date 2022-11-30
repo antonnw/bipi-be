@@ -10,14 +10,13 @@ export function serviceData(
       code: code,
       message: activity,
     },
-    errorNotes: null,
   };
 
   data && (serviceData.res['data'] = data);
   if (error) {
     serviceData.res['error'] = error;
 
-    serviceData.errorNotes = {
+    serviceData['errorNotes'] = {
       ExceptionType: error.name,
       ErrorMesage: error.message,
       StackTrace: JSON.stringify(error.stack),

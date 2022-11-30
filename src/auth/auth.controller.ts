@@ -12,7 +12,7 @@ import {
 import { Request, Response } from 'express';
 
 import { LoggerService } from 'src/logger/logger.service';
-import { FacebookGuard, GoogleOauthGuard } from 'src/common/guards';
+import { FacebookGuard, GoogleOauthGuard, TwitterGuard } from './guards';
 import { AuthService } from './auth.service';
 import { LoginDto } from './dto';
 
@@ -38,7 +38,7 @@ export class AuthController {
       serviceData.activity,
       'Auth',
       'login',
-      serviceData.errorNotes,
+      serviceData['errorNotes'],
     );
 
     return response.status(serviceData.res.code).json(serviceData.res);
@@ -58,7 +58,7 @@ export class AuthController {
       serviceData.activity,
       'Auth',
       'register',
-      serviceData.errorNotes ?? null,
+      serviceData['errorNotes'],
     );
 
     return response.status(serviceData.res.code).json(serviceData.res);
@@ -68,11 +68,6 @@ export class AuthController {
   @UseGuards(GoogleOauthGuard)
   // eslint-disable-next-line @typescript-eslint/no-empty-function
   async loginWithGoogle() {}
-
-  @Get('facebook')
-  @UseGuards(FacebookGuard)
-  // eslint-disable-next-line @typescript-eslint/no-empty-function
-  async loginWithFacebook() {}
 
   @Get('google/callback')
   @UseGuards(GoogleOauthGuard)
@@ -90,7 +85,39 @@ export class AuthController {
       serviceData.activity,
       'Auth',
       'login google',
-      serviceData.errorNotes,
+      serviceData['errorNotes'],
+    );
+
+    return response.status(serviceData.res.code).json(serviceData.res);
+  }
+
+  @Get('facebook')
+  @UseGuards(FacebookGuard)
+  // eslint-disable-next-line @typescript-eslint/no-empty-function
+  async loginWithFacebook() {}
+
+  @Get('twitter')
+  @UseGuards(TwitterGuard)
+  // eslint-disable-next-line @typescript-eslint/no-empty-function
+  async loginWithTwitter() {}
+
+  @Get('twitter/callback')
+  @UseGuards(TwitterGuard)
+  async twitterAuthCallback(@Req() request, @Res() response: Response) {
+    const { email, provider, providerId } = request.user;
+    const serviceData = await this.authService.loginWithProvider({
+      email,
+      provider,
+      providerId,
+    });
+
+    await this.loggerService.logToDatabase(
+      request,
+      serviceData.res,
+      serviceData.activity,
+      'Auth',
+      'login google',
+      serviceData['errorNotes'],
     );
 
     return response.status(serviceData.res.code).json(serviceData.res);

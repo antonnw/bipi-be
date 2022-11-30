@@ -2,13 +2,18 @@
 CREATE TABLE `bp_user` (
     `id` VARCHAR(50) NOT NULL,
     `email` VARCHAR(50) NOT NULL,
+    `username` VARCHAR(50) NOT NULL,
     `password` VARCHAR(200) NOT NULL,
-    `role` ENUM('Member', 'Admin') NOT NULL DEFAULT 'Member',
-    `provider` VARCHAR(100) NULL,
-    `providerId` VARCHAR(200) NULL,
+    `is_email_verified` BOOLEAN NOT NULL DEFAULT false,
+    `is_traveler` BOOLEAN NOT NULL DEFAULT false,
+    `is_merchant` BOOLEAN NOT NULL DEFAULT false,
+    `is_admin` BOOLEAN NOT NULL DEFAULT false,
+    `provider` VARCHAR(50) NULL,
+    `provider_id` VARCHAR(200) NULL,
     `token_reset_password` VARCHAR(200) NULL,
     `token_fcm` VARCHAR(200) NULL,
-    `notes` TEXT NULL,
+    `is_blocked` BOOLEAN NOT NULL DEFAULT false,
+    `created_by` VARCHAR(50) NULL,
     `updated_by` VARCHAR(50) NULL,
     `deleted_by` VARCHAR(50) NULL,
     `created_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
@@ -17,6 +22,7 @@ CREATE TABLE `bp_user` (
     `is_deleted` BOOLEAN NOT NULL DEFAULT false,
 
     UNIQUE INDEX `bp_user_email_key`(`email`),
+    UNIQUE INDEX `bp_user_username_key`(`username`),
     PRIMARY KEY (`id`)
 ) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
@@ -27,12 +33,12 @@ CREATE TABLE `bp_traveler` (
     `city_id` VARCHAR(50) NOT NULL,
     `name` VARCHAR(200) NOT NULL,
     `phone` VARCHAR(50) NOT NULL,
+    `bio` VARCHAR(255) NULL,
     `address` TEXT NULL,
     `zip_code` VARCHAR(50) NULL,
     `birth_date` DATE NOT NULL,
     `gender` VARCHAR(50) NOT NULL,
     `image` VARCHAR(50) NOT NULL,
-    `notes` TEXT NULL,
     `created_by` VARCHAR(50) NOT NULL,
     `updated_by` VARCHAR(50) NULL,
     `deleted_by` VARCHAR(50) NULL,
@@ -42,6 +48,195 @@ CREATE TABLE `bp_traveler` (
     `is_deleted` BOOLEAN NOT NULL DEFAULT false,
 
     UNIQUE INDEX `bp_traveler_user_id_key`(`user_id`),
+    PRIMARY KEY (`id`)
+) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+
+-- CreateTable
+CREATE TABLE `bp_country` (
+    `id` VARCHAR(50) NOT NULL,
+    `name` VARCHAR(200) NOT NULL,
+    `created_by` VARCHAR(50) NOT NULL,
+    `updated_by` VARCHAR(50) NULL,
+    `deleted_by` VARCHAR(50) NULL,
+    `created_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+    `updated_at` DATETIME(3) NULL,
+    `deleted_at` DATETIME(3) NULL,
+    `is_deleted` BOOLEAN NOT NULL DEFAULT false,
+
+    UNIQUE INDEX `bp_country_name_key`(`name`),
+    PRIMARY KEY (`id`)
+) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+
+-- CreateTable
+CREATE TABLE `bp_city` (
+    `id` VARCHAR(191) NOT NULL,
+    `country_id` VARCHAR(50) NOT NULL,
+    `name` VARCHAR(200) NOT NULL,
+    `latitude` VARCHAR(200) NULL,
+    `longitude` VARCHAR(200) NULL,
+    `created_by` VARCHAR(50) NOT NULL,
+    `updated_by` VARCHAR(50) NULL,
+    `deleted_by` VARCHAR(50) NULL,
+    `created_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+    `updated_at` DATETIME(3) NULL,
+    `deleted_at` DATETIME(3) NULL,
+    `is_deleted` BOOLEAN NOT NULL DEFAULT false,
+
+    UNIQUE INDEX `bp_city_name_key`(`name`),
+    PRIMARY KEY (`id`)
+) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+
+-- CreateTable
+CREATE TABLE `bp_category` (
+    `id` VARCHAR(50) NOT NULL,
+    `name` VARCHAR(200) NOT NULL,
+    `notes` TEXT NULL,
+    `created_by` VARCHAR(50) NOT NULL,
+    `updated_by` VARCHAR(50) NULL,
+    `deleted_by` VARCHAR(50) NULL,
+    `created_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+    `updated_at` DATETIME(3) NULL,
+    `deleted_at` DATETIME(3) NULL,
+    `is_deleted` BOOLEAN NOT NULL DEFAULT false,
+
+    UNIQUE INDEX `bp_category_name_key`(`name`),
+    PRIMARY KEY (`id`)
+) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+
+-- CreateTable
+CREATE TABLE `bp_category_country` (
+    `id` VARCHAR(50) NOT NULL,
+    `category_id` VARCHAR(50) NOT NULL,
+    `country_id` VARCHAR(50) NOT NULL,
+    `image` VARCHAR(50) NOT NULL,
+    `created_by` VARCHAR(50) NOT NULL,
+    `updated_by` VARCHAR(50) NULL,
+    `deleted_by` VARCHAR(50) NULL,
+    `created_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+    `updated_at` DATETIME(3) NULL,
+    `deleted_at` DATETIME(3) NULL,
+    `is_deleted` BOOLEAN NOT NULL DEFAULT false,
+
+    PRIMARY KEY (`id`)
+) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+
+-- CreateTable
+CREATE TABLE `bp_tag` (
+    `id` VARCHAR(50) NOT NULL,
+    `name` VARCHAR(200) NOT NULL,
+    `created_by` VARCHAR(50) NOT NULL,
+    `updated_by` VARCHAR(50) NULL,
+    `deleted_by` VARCHAR(50) NULL,
+    `created_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+    `updated_at` DATETIME(3) NULL,
+    `deleted_at` DATETIME(3) NULL,
+    `is_deleted` BOOLEAN NOT NULL DEFAULT false,
+
+    UNIQUE INDEX `bp_tag_name_key`(`name`),
+    PRIMARY KEY (`id`)
+) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+
+-- CreateTable
+CREATE TABLE `bp_article` (
+    `id` VARCHAR(50) NOT NULL,
+    `user_id` VARCHAR(50) NOT NULL,
+    `country_id` VARCHAR(50) NOT NULL,
+    `city_id` VARCHAR(50) NOT NULL,
+    `category_id` VARCHAR(50) NOT NULL,
+    `is_sub_article` BOOLEAN NOT NULL DEFAULT false,
+    `main_article_id` VARCHAR(50) NULL,
+    `title` VARCHAR(200) NOT NULL,
+    `slug` VARCHAR(200) NOT NULL,
+    `content` LONGTEXT NOT NULL,
+    `image` VARCHAR(50) NOT NULL,
+    `imageCaption` TEXT NOT NULL,
+    `has_map` BOOLEAN NOT NULL DEFAULT false,
+    `placeName` VARCHAR(200) NULL,
+    `placeAddress` TEXT NULL,
+    `placeLatitude` VARCHAR(200) NULL,
+    `placeLongitude` VARCHAR(200) NULL,
+    `is_under_review` BOOLEAN NOT NULL DEFAULT false,
+    `is_published` BOOLEAN NOT NULL DEFAULT false,
+    `views` INTEGER NOT NULL DEFAULT 0,
+    `likes` INTEGER NOT NULL DEFAULT 0,
+    `created_by` VARCHAR(50) NOT NULL,
+    `updated_by` VARCHAR(50) NULL,
+    `deleted_by` VARCHAR(50) NULL,
+    `created_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+    `updated_at` DATETIME(3) NULL,
+    `deleted_at` DATETIME(3) NULL,
+    `is_deleted` BOOLEAN NOT NULL DEFAULT false,
+
+    UNIQUE INDEX `bp_article_slug_key`(`slug`),
+    PRIMARY KEY (`id`)
+) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+
+-- CreateTable
+CREATE TABLE `bp_article_gallery` (
+    `id` VARCHAR(50) NOT NULL,
+    `article_id` VARCHAR(50) NOT NULL,
+    `image` VARCHAR(50) NOT NULL,
+    `image_caption` TEXT NOT NULL,
+    `created_by` VARCHAR(50) NOT NULL,
+    `updated_by` VARCHAR(50) NULL,
+    `deleted_by` VARCHAR(50) NULL,
+    `created_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+    `updated_at` DATETIME(3) NULL,
+    `deleted_at` DATETIME(3) NULL,
+    `is_deleted` BOOLEAN NOT NULL DEFAULT false,
+
+    PRIMARY KEY (`id`)
+) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+
+-- CreateTable
+CREATE TABLE `bp_article_favorite` (
+    `id` VARCHAR(50) NOT NULL,
+    `user_id` VARCHAR(50) NOT NULL,
+    `article_id` VARCHAR(50) NOT NULL,
+    `created_by` VARCHAR(50) NOT NULL,
+    `updated_by` VARCHAR(50) NULL,
+    `deleted_by` VARCHAR(50) NULL,
+    `created_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+    `updated_at` DATETIME(3) NULL,
+    `deleted_at` DATETIME(3) NULL,
+    `is_deleted` BOOLEAN NOT NULL DEFAULT false,
+
+    PRIMARY KEY (`id`)
+) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+
+-- CreateTable
+CREATE TABLE `bp_article_bookmark` (
+    `id` VARCHAR(50) NOT NULL,
+    `user_id` VARCHAR(50) NOT NULL,
+    `article_id` VARCHAR(50) NOT NULL,
+    `created_by` VARCHAR(50) NOT NULL,
+    `updated_by` VARCHAR(50) NULL,
+    `deleted_by` VARCHAR(50) NULL,
+    `created_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+    `updated_at` DATETIME(3) NULL,
+    `deleted_at` DATETIME(3) NULL,
+    `is_deleted` BOOLEAN NOT NULL DEFAULT false,
+
+    PRIMARY KEY (`id`)
+) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+
+-- CreateTable
+CREATE TABLE `bp_notification` (
+    `id` VARCHAR(50) NOT NULL,
+    `user_id_from` VARCHAR(50) NOT NULL,
+    `user_id_to` VARCHAR(50) NOT NULL,
+    `subject` VARCHAR(200) NOT NULL,
+    `description` VARCHAR(200) NOT NULL,
+    `type` TINYINT NOT NULL,
+    `is_read` BOOLEAN NOT NULL DEFAULT false,
+    `created_by` VARCHAR(50) NOT NULL,
+    `updated_by` VARCHAR(50) NULL,
+    `deleted_by` VARCHAR(50) NULL,
+    `created_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+    `updated_at` DATETIME(3) NULL,
+    `deleted_at` DATETIME(3) NULL,
+    `is_deleted` BOOLEAN NOT NULL DEFAULT false,
+
     PRIMARY KEY (`id`)
 ) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
@@ -154,7 +349,7 @@ CREATE TABLE `bp_review` (
 CREATE TABLE `bp_wishlist` (
     `id` VARCHAR(50) NOT NULL,
     `user_id` VARCHAR(50) NOT NULL,
-    `merchant_id` VARCHAR(50) NOT NULL,
+    `merchantId` VARCHAR(191) NOT NULL,
     `notes` TEXT NULL,
     `created_by` VARCHAR(50) NOT NULL,
     `updated_by` VARCHAR(50) NULL,
@@ -168,33 +363,13 @@ CREATE TABLE `bp_wishlist` (
 ) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
 -- CreateTable
-CREATE TABLE `bp_tag` (
+CREATE TABLE `bp_article_comment` (
     `id` VARCHAR(50) NOT NULL,
-    `name` VARCHAR(200) NOT NULL,
-    `notes` TEXT NULL,
-    `created_by` VARCHAR(50) NOT NULL,
-    `updated_by` VARCHAR(50) NULL,
-    `deleted_by` VARCHAR(50) NULL,
-    `created_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
-    `updated_at` DATETIME(3) NULL,
-    `deleted_at` DATETIME(3) NULL,
-    `is_deleted` BOOLEAN NOT NULL DEFAULT false,
-
-    UNIQUE INDEX `bp_tag_name_key`(`name`),
-    PRIMARY KEY (`id`)
-) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-
--- CreateTable
-CREATE TABLE `bp_article` (
-    `id` VARCHAR(50) NOT NULL,
+    `article_id` VARCHAR(50) NOT NULL,
     `user_id` VARCHAR(50) NOT NULL,
-    `country_id` VARCHAR(50) NOT NULL,
-    `title` VARCHAR(200) NOT NULL,
-    `description` LONGTEXT NOT NULL,
-    `descPreview` VARCHAR(255) NOT NULL,
-    `image` VARCHAR(50) NOT NULL,
-    `is_published` BOOLEAN NOT NULL DEFAULT false,
-    `notes` TEXT NULL,
+    `is_sub_comment` BOOLEAN NOT NULL DEFAULT false,
+    `main_comment_id` VARCHAR(50) NULL,
+    `comment` TEXT NOT NULL,
     `created_by` VARCHAR(50) NOT NULL,
     `updated_by` VARCHAR(50) NULL,
     `deleted_by` VARCHAR(50) NULL,
@@ -207,82 +382,10 @@ CREATE TABLE `bp_article` (
 ) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
 -- CreateTable
-CREATE TABLE `bp_country` (
+CREATE TABLE `bp_comment_like` (
     `id` VARCHAR(50) NOT NULL,
-    `name` VARCHAR(200) NOT NULL,
-    `notes` TEXT NULL,
-    `created_by` VARCHAR(50) NOT NULL,
-    `updated_by` VARCHAR(50) NULL,
-    `deleted_by` VARCHAR(50) NULL,
-    `created_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
-    `updated_at` DATETIME(3) NULL,
-    `deleted_at` DATETIME(3) NULL,
-    `is_deleted` BOOLEAN NOT NULL DEFAULT false,
-
-    UNIQUE INDEX `bp_country_name_key`(`name`),
-    PRIMARY KEY (`id`)
-) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-
--- CreateTable
-CREATE TABLE `bp_city` (
-    `id` VARCHAR(191) NOT NULL,
-    `country_id` VARCHAR(50) NOT NULL,
-    `name` VARCHAR(200) NOT NULL,
-    `notes` TEXT NULL,
-    `created_by` VARCHAR(50) NOT NULL,
-    `updated_by` VARCHAR(50) NULL,
-    `deleted_by` VARCHAR(50) NULL,
-    `created_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
-    `updated_at` DATETIME(3) NULL,
-    `deleted_at` DATETIME(3) NULL,
-    `is_deleted` BOOLEAN NOT NULL DEFAULT false,
-
-    UNIQUE INDEX `bp_city_name_key`(`name`),
-    PRIMARY KEY (`id`)
-) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-
--- CreateTable
-CREATE TABLE `bp_area` (
-    `id` VARCHAR(191) NOT NULL,
-    `country_id` VARCHAR(50) NOT NULL,
-    `name` VARCHAR(200) NOT NULL,
-    `notes` TEXT NULL,
-    `created_by` VARCHAR(50) NOT NULL,
-    `updated_by` VARCHAR(50) NULL,
-    `deleted_by` VARCHAR(50) NULL,
-    `created_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
-    `updated_at` DATETIME(3) NULL,
-    `deleted_at` DATETIME(3) NULL,
-    `is_deleted` BOOLEAN NOT NULL DEFAULT false,
-
-    UNIQUE INDEX `bp_area_name_key`(`name`),
-    PRIMARY KEY (`id`)
-) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-
--- CreateTable
-CREATE TABLE `bp_banner_promotion` (
-    `id` VARCHAR(191) NOT NULL,
-    `image` VARCHAR(255) NOT NULL,
-    `is_published` BOOLEAN NOT NULL DEFAULT false,
-    `notes` TEXT NULL,
-    `created_by` VARCHAR(50) NOT NULL,
-    `updated_by` VARCHAR(50) NULL,
-    `deleted_by` VARCHAR(50) NULL,
-    `created_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
-    `updated_at` DATETIME(3) NULL,
-    `deleted_at` DATETIME(3) NULL,
-    `is_deleted` BOOLEAN NOT NULL DEFAULT false,
-
-    PRIMARY KEY (`id`)
-) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-
--- CreateTable
-CREATE TABLE `bp_activity` (
-    `id` VARCHAR(50) NOT NULL,
+    `comment_id` VARCHAR(50) NOT NULL,
     `user_id` VARCHAR(50) NOT NULL,
-    `subject` VARCHAR(200) NOT NULL,
-    `activity` TEXT NOT NULL,
-    `notes` TEXT NULL,
     `created_by` VARCHAR(50) NOT NULL,
     `updated_by` VARCHAR(50) NULL,
     `deleted_by` VARCHAR(50) NULL,
@@ -295,12 +398,11 @@ CREATE TABLE `bp_activity` (
 ) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
 -- CreateTable
-CREATE TABLE `bp_notification` (
+CREATE TABLE `bp_alert_message` (
     `id` VARCHAR(50) NOT NULL,
-    `user_id` VARCHAR(50) NOT NULL,
-    `message` VARCHAR(200) NOT NULL,
-    `is_read` BOOLEAN NOT NULL DEFAULT false,
-    `notes` TEXT NULL,
+    `subject` VARCHAR(50) NOT NULL,
+    `description` VARCHAR(200) NOT NULL,
+    `status` VARCHAR(50) NOT NULL,
     `created_by` VARCHAR(50) NOT NULL,
     `updated_by` VARCHAR(50) NULL,
     `deleted_by` VARCHAR(50) NULL,
@@ -355,58 +457,6 @@ CREATE TABLE `bp_api_log` (
 ) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
 -- CreateTable
-CREATE TABLE `bp_alert_message` (
-    `id` VARCHAR(50) NOT NULL,
-    `subject` VARCHAR(50) NOT NULL,
-    `message` VARCHAR(200) NOT NULL,
-    `status` VARCHAR(50) NOT NULL,
-    `notes` TEXT NULL,
-    `created_by` VARCHAR(50) NOT NULL,
-    `updated_by` VARCHAR(50) NULL,
-    `deleted_by` VARCHAR(50) NULL,
-    `created_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
-    `updated_at` DATETIME(3) NULL,
-    `deleted_at` DATETIME(3) NULL,
-    `is_deleted` BOOLEAN NOT NULL DEFAULT false,
-
-    PRIMARY KEY (`id`)
-) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-
--- CreateTable
-CREATE TABLE `bp_notification_message` (
-    `id` VARCHAR(50) NOT NULL,
-    `message` VARCHAR(200) NOT NULL,
-    `notes` TEXT NULL,
-    `created_by` VARCHAR(50) NULL,
-    `updated_by` VARCHAR(50) NULL,
-    `deleted_by` VARCHAR(50) NULL,
-    `created_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
-    `updated_at` DATETIME(3) NULL,
-    `deleted_at` DATETIME(3) NULL,
-    `is_deleted` BOOLEAN NOT NULL DEFAULT false,
-
-    PRIMARY KEY (`id`)
-) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-
--- CreateTable
-CREATE TABLE `bp_error_message` (
-    `id` VARCHAR(50) NOT NULL,
-    `errorCode` VARCHAR(50) NOT NULL,
-    `event` VARCHAR(200) NOT NULL,
-    `message` LONGTEXT NOT NULL,
-    `notes` TEXT NULL,
-    `created_by` VARCHAR(50) NULL,
-    `updated_by` VARCHAR(50) NULL,
-    `deleted_by` VARCHAR(50) NULL,
-    `created_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
-    `updated_at` DATETIME(3) NULL,
-    `deleted_at` DATETIME(3) NULL,
-    `is_deleted` BOOLEAN NOT NULL DEFAULT false,
-
-    PRIMARY KEY (`id`)
-) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-
--- CreateTable
 CREATE TABLE `_ArticleToTag` (
     `A` VARCHAR(50) NOT NULL,
     `B` VARCHAR(50) NOT NULL,
@@ -420,6 +470,48 @@ ALTER TABLE `bp_traveler` ADD CONSTRAINT `bp_traveler_user_id_fkey` FOREIGN KEY 
 
 -- AddForeignKey
 ALTER TABLE `bp_traveler` ADD CONSTRAINT `bp_traveler_city_id_fkey` FOREIGN KEY (`city_id`) REFERENCES `bp_city`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE `bp_city` ADD CONSTRAINT `bp_city_country_id_fkey` FOREIGN KEY (`country_id`) REFERENCES `bp_country`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE `bp_category_country` ADD CONSTRAINT `bp_category_country_category_id_fkey` FOREIGN KEY (`category_id`) REFERENCES `bp_category`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE `bp_category_country` ADD CONSTRAINT `bp_category_country_country_id_fkey` FOREIGN KEY (`country_id`) REFERENCES `bp_country`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE `bp_article` ADD CONSTRAINT `bp_article_user_id_fkey` FOREIGN KEY (`user_id`) REFERENCES `bp_user`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE `bp_article` ADD CONSTRAINT `bp_article_country_id_fkey` FOREIGN KEY (`country_id`) REFERENCES `bp_country`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE `bp_article` ADD CONSTRAINT `bp_article_city_id_fkey` FOREIGN KEY (`city_id`) REFERENCES `bp_city`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE `bp_article` ADD CONSTRAINT `bp_article_category_id_fkey` FOREIGN KEY (`category_id`) REFERENCES `bp_category`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE `bp_article_gallery` ADD CONSTRAINT `bp_article_gallery_article_id_fkey` FOREIGN KEY (`article_id`) REFERENCES `bp_article`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE `bp_article_favorite` ADD CONSTRAINT `bp_article_favorite_user_id_fkey` FOREIGN KEY (`user_id`) REFERENCES `bp_user`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE `bp_article_favorite` ADD CONSTRAINT `bp_article_favorite_article_id_fkey` FOREIGN KEY (`article_id`) REFERENCES `bp_article`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE `bp_article_bookmark` ADD CONSTRAINT `bp_article_bookmark_user_id_fkey` FOREIGN KEY (`user_id`) REFERENCES `bp_user`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE `bp_article_bookmark` ADD CONSTRAINT `bp_article_bookmark_article_id_fkey` FOREIGN KEY (`article_id`) REFERENCES `bp_article`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE `bp_notification` ADD CONSTRAINT `bp_notification_user_id_from_fkey` FOREIGN KEY (`user_id_from`) REFERENCES `bp_user`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE `bp_notification` ADD CONSTRAINT `bp_notification_user_id_to_fkey` FOREIGN KEY (`user_id_to`) REFERENCES `bp_user`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE `bp_merchant` ADD CONSTRAINT `bp_merchant_user_id_fkey` FOREIGN KEY (`user_id`) REFERENCES `bp_user`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
@@ -446,25 +538,19 @@ ALTER TABLE `bp_review` ADD CONSTRAINT `bp_review_merchant_id_fkey` FOREIGN KEY 
 ALTER TABLE `bp_wishlist` ADD CONSTRAINT `bp_wishlist_user_id_fkey` FOREIGN KEY (`user_id`) REFERENCES `bp_user`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE `bp_wishlist` ADD CONSTRAINT `bp_wishlist_merchant_id_fkey` FOREIGN KEY (`merchant_id`) REFERENCES `bp_merchant`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE `bp_wishlist` ADD CONSTRAINT `bp_wishlist_merchantId_fkey` FOREIGN KEY (`merchantId`) REFERENCES `bp_merchant`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE `bp_article` ADD CONSTRAINT `bp_article_user_id_fkey` FOREIGN KEY (`user_id`) REFERENCES `bp_user`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE `bp_article_comment` ADD CONSTRAINT `bp_article_comment_article_id_fkey` FOREIGN KEY (`article_id`) REFERENCES `bp_article`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE `bp_article` ADD CONSTRAINT `bp_article_country_id_fkey` FOREIGN KEY (`country_id`) REFERENCES `bp_country`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE `bp_article_comment` ADD CONSTRAINT `bp_article_comment_user_id_fkey` FOREIGN KEY (`user_id`) REFERENCES `bp_user`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE `bp_city` ADD CONSTRAINT `bp_city_country_id_fkey` FOREIGN KEY (`country_id`) REFERENCES `bp_country`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE `bp_comment_like` ADD CONSTRAINT `bp_comment_like_comment_id_fkey` FOREIGN KEY (`comment_id`) REFERENCES `bp_article_comment`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE `bp_area` ADD CONSTRAINT `bp_area_country_id_fkey` FOREIGN KEY (`country_id`) REFERENCES `bp_city`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
-
--- AddForeignKey
-ALTER TABLE `bp_activity` ADD CONSTRAINT `bp_activity_user_id_fkey` FOREIGN KEY (`user_id`) REFERENCES `bp_user`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
-
--- AddForeignKey
-ALTER TABLE `bp_notification` ADD CONSTRAINT `bp_notification_user_id_fkey` FOREIGN KEY (`user_id`) REFERENCES `bp_user`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE `bp_comment_like` ADD CONSTRAINT `bp_comment_like_user_id_fkey` FOREIGN KEY (`user_id`) REFERENCES `bp_user`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE `bp_api_log` ADD CONSTRAINT `bp_api_log_user_id_fkey` FOREIGN KEY (`user_id`) REFERENCES `bp_user`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;

@@ -1,6 +1,7 @@
 import { NestFactory } from '@nestjs/core';
 import { ValidationPipe } from '@nestjs/common';
 import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
+import * as session from 'express-session';
 
 import { AppModule } from './app.module';
 import { convertTimeZone, getUtcDateTime } from './common/utils';
@@ -10,6 +11,14 @@ async function bootstrap() {
   app.useGlobalPipes(
     new ValidationPipe({
       whitelist: true,
+    }),
+  );
+
+  app.use(
+    session({
+      secret: 'super-secret',
+      resave: false,
+      saveUninitialized: false,
     }),
   );
 

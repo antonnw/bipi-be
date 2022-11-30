@@ -9,9 +9,9 @@ export class UpdateHotelDto extends OmitType(CreateHotelDto, [
 ] as const) {
   @IsObject()
   @IsOptional()
-  image: { filename: string; base64: string };
+  image?: { filename: string; base64: string };
 
   @IsString()
   @IsOptional()
-  userEmail: string;
+  userEmail?: string;
 }

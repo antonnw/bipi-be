@@ -6,10 +6,21 @@ Bipi Backend using
 ## Installation
 
 - clone project
+- create 2 database (1 for dev, 1 for testing(if needed))
 - run `npm install`
-- set database url in `.env` file
-- run `npm run prisma:migrate`
-- run `npm run prisma:seed`
+- set database url in `.env` and `.env.test` file
+- To initialize both `dev` and `test database` use command below
+  - run `npm run prisma:migrate:all`
+  - run `npm run prisma:seed:all`
+- To initialize `dev database` use command below
+  - run `npm run prisma:migrate:dev`
+  - run `npm run prisma:seed:dev`
+- To initialize `test database` use command below
+  - run `npm run prisma:migrate:test`
+  - run `npm run prisma:seed:test`
+- to push database in production level use command below
+  - run `npm run prisma:db:push`
+- set absolute path on test/jest-e2e.json for run testing
 
 ## Running the app
 
@@ -25,15 +36,4 @@ npm run start:prod
 
 # build
 npm run build
-```
-
-## Using Prisma
-
-modify schema.prisma
-
-```bash
-# generate migration file & apply migration file to database
-npm run prisma:migrate
-# generate @prisma/client sync to schema
-npm run prisma:generate
 ```
