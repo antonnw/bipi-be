@@ -3,7 +3,7 @@ import { User } from '@prisma/client';
 import { ConfigService } from '@nestjs/config';
 
 import { PrismaService } from '../prisma/prisma.service';
-import { UpdateProfileDto } from './dto';
+import { UpdateProfileDto, UpdateUserSettingDto } from './dto';
 import { serviceData, getUtcDateTime, errorHandler } from 'src/common/utils';
 import { FileHandlerService } from 'src/file-hander/file-handler.service';
 import { LoggerService } from 'src/logger/logger.service';
@@ -29,8 +29,6 @@ export class UsersService {
           - orderBy = fieldName
           - order = [asc, desc]
           - page = number
-
-          articles?limit=10&page=1&createdByUser=1&createdByGroup=admin&status=published&category=food&country=indonesia&city=jakarta&tag=travel&orderBy=createdAt&order=desc
       */
 
       if (!query.limit) {
@@ -58,8 +56,15 @@ export class UsersService {
           ...(query.topContributor && { articles: { _count: 'desc' } }),
           // ...(query.topContributor && { _count: { articles: 'desc' } }),
         },
-        skip: query.page ? (query.page - 1) * query.limit : 0,
-        take: query.limit,
+        skip: parseInt(query.page)
+          ? (parseInt(query.page) - 1) * parseInt(query.limit)
+          : 0,
+        take: parseInt(query.limit),
+      });
+
+      users.forEach((user) => {
+        delete user.password;
+        delete user.tokenResetPassword;
       });
 
       return serviceData(
@@ -73,14 +78,17 @@ export class UsersService {
     }
   }
 
-  async profile(username: string) {
+  async profile(loggedInUser: User) {
     try {
       const user = await this.prisma.user.findFirstOrThrow({
-        where: { username, isDeleted: false, isBlocked: false },
+        where: { id: loggedInUser.id, isDeleted: false, isBlocked: false },
         include: {
           traveler: true,
         },
       });
+
+      delete user.password;
+      delete user.tokenResetPassword;
 
       return serviceData(
         messages.eng.user['get-profile-success'],
@@ -113,6 +121,7 @@ export class UsersService {
             username: dto.username,
             traveler: {
               update: {
+                // TODO: update occupation
                 name: dto.name,
                 birthDate: dto.birthDate,
                 bio: dto.bio,
@@ -149,6 +158,78 @@ export class UsersService {
     } catch (error) {
       this.logger.logToTextFile(error);
       return errorHandler(messages.eng.user['update-profile-fail'], error);
+    }
+  }
+
+  async setting(user: User) {
+    try {
+      const userSetting = await this.prisma.userSetting.findFirstOrThrow({
+        where: { userId: user.id },
+      });
+
+      return serviceData(
+        messages.eng.user['get-user-setting-success'],
+        HttpStatus.OK,
+        userSetting,
+      );
+    } catch (error) {
+      this.logger.logToTextFile(error);
+      return errorHandler(messages.eng.user['get-user-setting-fail'], error);
+    }
+  }
+
+  async updateSetting(dto: UpdateUserSettingDto, user: User) {
+    try {
+      const updatedUserSetting = await this.prisma.userSetting.update({
+        where: { userId: user.id },
+        data: {
+          ...dto,
+          updatedAt: getUtcDateTime(),
+        },
+      });
+
+      return serviceData(
+        messages.eng.user['update-user-setting-success'],
+        HttpStatus.OK,
+        updatedUserSetting,
+      );
+    } catch (error) {
+      this.logger.logToTextFile(error);
+      return errorHandler(messages.eng.user['update-user-setting-fail'], error);
+    }
+  }
+
+  async articlesStatistic(user: User) {
+    try {
+      const articles = await this.prisma.article.findMany({
+        where: { userId: user.id, isDeleted: false },
+      });
+
+      return serviceData(
+        messages.eng.user['get-user-statistic-success'],
+        HttpStatus.OK,
+        articles,
+      );
+    } catch (error) {
+      this.logger.logToTextFile(error);
+      return errorHandler(messages.eng.user['get-user-statistic-fail'], error);
+    }
+  }
+
+  async articleStatistic(articleId: string, user: User) {
+    try {
+      const article = await this.prisma.article.findFirstOrThrow({
+        where: { id: articleId, isDeleted: false },
+      });
+
+      return serviceData(
+        messages.eng.user['get-user-statistic-success'],
+        HttpStatus.OK,
+        article,
+      );
+    } catch (error) {
+      this.logger.logToTextFile(error);
+      return errorHandler(messages.eng.user['get-user-statistic-fail'], error);
     }
   }
 }

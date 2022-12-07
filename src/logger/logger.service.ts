@@ -28,6 +28,7 @@ export class LoggerService {
       create: {
         id: publicUserUuid,
         email: 'default_public@mail.com',
+        username: 'default_public',
         password: 'super-secret',
       },
     });

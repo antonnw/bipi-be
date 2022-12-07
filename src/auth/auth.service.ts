@@ -2,14 +2,15 @@ import { Injectable, HttpStatus } from '@nestjs/common';
 import { PrismaClientKnownRequestError } from '@prisma/client/runtime';
 import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
-import * as argon from 'argon2';
+// import * as argon from 'argon2';
+import * as bcrypt from 'bcrypt';
 import * as passwordGenerator from 'generate-password';
 
 import { PrismaService } from '../prisma/prisma.service';
 import { LoginDto } from './dto';
 import { serviceData, getUtcDateTime, errorHandler } from 'src/common/utils';
-import { Role } from 'src/common/enum';
-
+import * as moment from 'moment';
+import { ConfigEnum } from 'src/common/enum';
 @Injectable()
 export class AuthService {
   constructor(
@@ -25,7 +26,8 @@ export class AuthService {
       });
 
       if (!user) throw 'Credentials incorrect';
-      if (!(await argon.verify(user.password, password)))
+
+      if (!(await bcrypt.compare(user.password, password)))
         throw 'Credentials incorrect';
 
       return serviceData('Login Success', HttpStatus.OK, {
@@ -36,14 +38,20 @@ export class AuthService {
     }
   }
 
+  // TODO: create userSetting also
   async register(authDto: LoginDto) {
     try {
-      const password = await argon.hash(authDto.password);
+      const password = await bcrypt.hash(
+        authDto.password,
+        ConfigEnum.PASSWORD_SALT,
+      );
+
+      // const password = await argon.hash(authDto.password);
 
       const user = await this.prisma.user.create({
         data: {
           email: authDto.email,
-          role: Role.MEMBER,
+          username: moment().utc().format('YYYYMMDDHHmmss'),
           password,
           createdAt: getUtcDateTime(),
         },
@@ -81,12 +89,15 @@ export class AuthService {
             uppercase: true,
             symbols: true,
           }),
-          encryptedPassword = await argon.hash(randomPassword);
+          encryptedPassword = await bcrypt.hash(
+            randomPassword,
+            ConfigEnum.PASSWORD_SALT,
+          ); // await argon.hash(randomPassword);
 
         user = await this.prisma.user.create({
           data: {
             email,
-            role: Role.MEMBER,
+            username: await bcrypt.hash('username', ConfigEnum.PASSWORD_SALT),
             password: encryptedPassword,
             createdAt: getUtcDateTime(),
           },

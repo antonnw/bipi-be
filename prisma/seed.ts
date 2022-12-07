@@ -1,10 +1,26 @@
 import { PrismaClient } from '@prisma/client';
-import * as argon from 'argon2';
-// import { randomUUID } from 'crypto';
+// import * as argon from 'argon2';
+import * as bcrypt from 'bcrypt';
+import * as moment from 'moment';
 
-import { MerchantCategoryEnum } from '../src/common/enum';
+import { MerchantCategoryEnum, ConfigEnum } from '../src/common/enum';
 
 const prisma = new PrismaClient();
+
+// function to generate unique random string
+function makeid(length) {
+  let result = '';
+  const characters =
+    'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+  const charactersLength = characters.length;
+  for (let i = 0; i < length; i++)
+    result += characters.charAt(Math.floor(Math.random() * charactersLength));
+  return result;
+}
+
+function randomNumber(max) {
+  return Math.floor(Math.random() * max);
+}
 
 async function main() {
   await prisma.user.upsert({
@@ -24,7 +40,7 @@ async function main() {
     create: {
       email: 'admin@gmail.com',
       username: 'admin',
-      password: await argon.hash('12345678'),
+      password: await bcrypt.hash('12345678', ConfigEnum.PASSWORD_SALT),
       isAdmin: true,
     },
   });
@@ -59,14 +75,75 @@ async function main() {
   });
 
   // ! Sample seed data
+  // foreach 10 data to create random country name
+  const countries = [];
+  const cities = [];
+  const categories = [];
+  const tags = [];
+  const users = [];
+  for (let i = 0; i < 10; i++) {
+    const country = await prisma.country.upsert({
+      where: { name: `country-${makeid(20)}` },
+      update: {},
+      create: {
+        name: `country-${makeid(20)}`,
+        createdBy: adminUser.id,
+        createdAt: new Date(),
+      },
+    });
+    countries.push(country);
+
+    // foreach 10 data to create random city name for each country
+    for (let j = 0; j < 10; j++) {
+      const city = await prisma.city.upsert({
+        where: { name: `city-${makeid(20)}` },
+        update: {},
+        create: {
+          name: `city-${makeid(20)}`,
+          createdBy: adminUser.id,
+          createdAt: new Date(),
+          country: {
+            connect: { id: country.id },
+          },
+        },
+      });
+      cities.push(city);
+    }
+  }
+
+  // foreach 10 data to create random tags
+  for (let i = 0; i < 10; i++) {
+    const category = await prisma.category.upsert({
+      where: { name: `category-${makeid(20)}` },
+      update: {},
+      create: {
+        name: `category-${makeid(20)}`,
+        createdBy: adminUser.id,
+        createdAt: new Date(),
+      },
+    });
+    categories.push(category);
+
+    const tag = await prisma.tag.upsert({
+      where: { name: `tag-${makeid(20)}` },
+      update: {},
+      create: {
+        name: `tag-${makeid(20)}`,
+        createdBy: adminUser.id,
+        createdAt: new Date(),
+      },
+    });
+    tags.push(tag);
+  }
 
   // foreach to generate 5 users data include traveler data
   for (let i = 1; i <= 5; i++) {
     const user = await prisma.user.create({
       data: {
-        email: `user-${i}`,
-        username: `user-${i}`,
-        password: await argon.hash('12345678'),
+        email: `user-${makeid(20)}`,
+        username: `user-${makeid(20)}`,
+        password: makeid(20),
+        isTraveler: true,
         traveler: {
           create: {
             name: `user-${i}`,
@@ -76,82 +153,111 @@ async function main() {
             image: '',
             createdBy: adminUser.id,
             city: {
-              connect: { id: i.toString() },
+              connect: { id: cities[i].id },
             },
           },
         },
       },
     });
 
-    // foreach 10 data to create random country name
-    for (let i = 0; i < 10; i++) {
-      const country = await prisma.country.upsert({
-        where: { name: `country-${i}` },
-        update: {},
-        create: {
-          name: `country-${i}`,
-          createdBy: adminUser.id,
-          createdAt: new Date(),
+    users.push(user);
+  }
+
+  // foreach to generate 50 articles data connect to generated category, tags, user, country and city
+  for (let i = 1; i <= 50; i++) {
+    const articles = await prisma.article.create({
+      data: {
+        title: `article-${i}`,
+        content: `article-content-${i}`,
+        slug: `article-${makeid(20)}`,
+        image: '',
+        imageCaption: '',
+        createdBy: adminUser.id,
+        createdAt: new Date(),
+        category: {
+          connect: { id: categories[randomNumber(9)].id },
         },
-      });
-
-      // foreach 10 data to create random city name for each country
-      const cities = await prisma.city.createMany({
-        data: Array.from({ length: 10 }, (_, i) => ({
-          name: `city-${i}`,
-          countryId: country.id,
-          createdBy: adminUser.id,
-          createdAt: new Date(),
-        })),
-      });
-    }
-
-    // foreach 10 data to create random category name
-    const categories = await prisma.category.createMany({
-      data: Array.from({ length: 10 }, (_, i) => ({
-        name: `category-${i}`,
-        createdBy: adminUser.id,
-        createdAt: new Date(),
-      })),
+        tags: {
+          connect: { id: tags[randomNumber(9)].id },
+        },
+        user: {
+          connect: { id: users[randomNumber(4)].id },
+        },
+        country: {
+          connect: { id: countries[randomNumber(9)].id },
+        },
+        city: {
+          connect: { id: cities[randomNumber(9)].id },
+        },
+      },
     });
 
-    // foreach 10 data to create random article tags
-    const tags = await prisma.tag.createMany({
-      data: Array.from({ length: 10 }, (_, i) => ({
-        name: `tag-${i}`,
-        createdBy: adminUser.id,
-        createdAt: new Date(),
-      })),
-    });
-
-    // foreach to generate 50 articles data connect to generated category, tags, user, country and city
-    for (let i = 1; i <= 50; i++) {
-      const articles = await prisma.article.create({
+    // foreach to generate 1 or 2 subarticle data connect to generated user and article
+    for (let j = 1; j <= randomNumber(2) + 1; j++) {
+      const subArticles = await prisma.article.create({
         data: {
-          title: `article-${i}`,
-          content: `article-content-${i}`,
-          slug: `article-${i}`,
+          title: `sub-article-${j}`,
+          content: `sub-article-content-${j}`,
+          slug: `sub-article-${makeid(20)}`,
           image: '',
           imageCaption: '',
+          isSubArticle: true,
+          mainArticleId: articles.id,
           createdBy: adminUser.id,
           createdAt: new Date(),
           category: {
-            connect: { id: i.toString() },
+            connect: { id: categories[randomNumber(9)].id },
           },
           tags: {
-            connect: { id: i.toString() },
+            connect: { id: tags[randomNumber(9)].id },
           },
           user: {
-            connect: { id: i.toString() },
+            connect: { id: users[Math.floor(Math.random() * 4)].id },
           },
           country: {
-            connect: { id: i.toString() },
+            connect: { id: countries[randomNumber(9)].id },
           },
           city: {
-            connect: { id: i.toString() },
+            connect: { id: cities[randomNumber(9)].id },
           },
         },
       });
+
+      // foreach to generate 5 comments data connect to generated user and article
+      for (let j = 1; j <= 3; j++) {
+        const comments = await prisma.articleComment.create({
+          data: {
+            comment: `comment-${makeid(20)}`,
+            createdBy: adminUser.id,
+            createdAt: new Date(),
+            user: {
+              connect: { id: users[Math.floor(Math.random() * 4)].id },
+            },
+            article: {
+              connect: { id: articles.id },
+            },
+          },
+        });
+
+        // foreach to generate subcomment data connect to generated user and comment
+        for (let k = 1; k <= 2; k++) {
+          const subcomments = await prisma.articleComment.create({
+            data: {
+              comment: `subcomment-${makeid(20)}`,
+              createdBy: adminUser.id,
+              createdAt: new Date(),
+              isSubComment: true,
+              mainCommentId: comments.id,
+              user: {
+                connect: { id: users[Math.floor(Math.random() * 4)].id },
+              },
+              article: {
+                connect: { id: articles.id },
+              },
+            },
+          });
+        }
+      }
     }
   }
 }

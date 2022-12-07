@@ -9,6 +9,7 @@ import { FileHandlerModule } from 'src/file-hander/file-handler.module';
 import { ArticlesModule } from 'src/articles/articles.module';
 import { HotelsModule } from 'src/hotels/hotels.module';
 import { TourismModule } from 'src/tourism/tourism.module';
+import { UsersModule } from './user/user.module';
 import { NotificationsModule } from 'src/notifications/notifications.module';
 import { envValidationSchema } from './common/utils';
 
@@ -23,9 +24,10 @@ import { envValidationSchema } from './common/utils';
     FileHandlerModule,
     AuthModule,
     ArticlesModule,
-    HotelsModule,
-    TourismModule,
+    // HotelsModule,
+    // TourismModule,
     NotificationsModule,
+    UsersModule,
   ],
 })
 export class AppModule {}

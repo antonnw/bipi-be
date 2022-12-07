@@ -2,14 +2,12 @@ import {
   Body,
   Controller,
   Get,
-  Post,
   Patch,
-  Delete,
   UseGuards,
   Req,
   Res,
-  Param,
   Query,
+  Param,
 } from '@nestjs/common';
 import { Request, Response } from 'express';
 import { User } from '@prisma/client';
@@ -17,7 +15,7 @@ import { User } from '@prisma/client';
 import { GetUser } from 'src/common/decorators';
 import { JwtGuard } from 'src/common/guards';
 import { UsersService } from './users.service';
-import { UpdateProfileDto } from './dto';
+import { UpdateProfileDto, UpdateUserSettingDto } from './dto';
 import { LoggerService } from 'src/logger/logger.service';
 
 @Controller('users')
@@ -47,13 +45,14 @@ export class UsersController {
     return response.status(serviceData.res.code).json(serviceData.res);
   }
 
-  @Get('profile/:username')
+  @UseGuards(JwtGuard)
+  @Get('profile')
   async profile(
+    @GetUser() user: User,
     @Req() request: Request,
-    @Param('username') username: string,
     @Res() response: Response,
   ) {
-    const serviceData = await this.usersService.profile(username);
+    const serviceData = await this.usersService.profile(user);
 
     await this.loggerService.logToDatabase(
       request,
@@ -83,6 +82,98 @@ export class UsersController {
       serviceData.activity,
       'Users',
       'updateProfile',
+      serviceData['errorNotes'],
+      user,
+    );
+
+    return response.status(serviceData.res.code).json(serviceData.res);
+  }
+
+  @UseGuards(JwtGuard)
+  @Get('setting')
+  async setting(
+    @GetUser() user: User,
+    @Req() request: Request,
+    @Res() response: Response,
+  ) {
+    const serviceData = await this.usersService.setting(user);
+
+    await this.loggerService.logToDatabase(
+      request,
+      serviceData.res,
+      serviceData.activity,
+      'Users',
+      'setting',
+      serviceData['errorNotes'],
+    );
+
+    return response.status(serviceData.res.code).json(serviceData.res);
+  }
+
+  @UseGuards(JwtGuard)
+  @Patch()
+  async updateSetting(
+    @GetUser() user: User,
+    @Body() dto: UpdateUserSettingDto,
+    @Req() request: Request,
+    @Res() response: Response,
+  ) {
+    const serviceData = await this.usersService.updateSetting(dto, user);
+
+    await this.loggerService.logToDatabase(
+      request,
+      serviceData.res,
+      serviceData.activity,
+      'Users',
+      'updateSetting',
+      serviceData['errorNotes'],
+      user,
+    );
+
+    return response.status(serviceData.res.code).json(serviceData.res);
+  }
+
+  @UseGuards(JwtGuard)
+  @Get('statistic/articles')
+  async articlesStatistic(
+    @GetUser() user: User,
+    @Req() request: Request,
+    @Res() response: Response,
+  ) {
+    const serviceData = await this.usersService.articlesStatistic(user);
+
+    await this.loggerService.logToDatabase(
+      request,
+      serviceData.res,
+      serviceData.activity,
+      'Users',
+      'articlesStatistic',
+      serviceData['errorNotes'],
+      user,
+    );
+
+    return response.status(serviceData.res.code).json(serviceData.res);
+  }
+
+  @UseGuards(JwtGuard)
+  @Get('statistic/articles/:articleId')
+  async articleStatistic(
+    @GetUser() user: User,
+    @Req() request: Request,
+    @Param('articleId') articleId: string,
+    @Res() response: Response,
+  ) {
+    const serviceData = await this.usersService.articleStatistic(
+      articleId,
+      user,
+    );
+
+    await this.loggerService.logToDatabase(
+      request,
+      serviceData.res,
+      serviceData.activity,
+      'Users',
+      'articlesStatistic',
       serviceData['errorNotes'],
       user,
     );

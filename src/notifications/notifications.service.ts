@@ -9,17 +9,39 @@ import * as messages from 'src/common/messages.json';
 @Injectable()
 export class NotificationsService {
   constructor(private prisma: PrismaService, private logger: LoggerService) {}
+
+  async createNotification(
+    userFromId: string,
+    userToId: string,
+    data: { subject: string; description: string; type: number },
+  ) {
+    await this.prisma.notification.create({
+      data: {
+        subject: data.subject,
+        description: data.description,
+        type: data.type,
+        userTo: {
+          connect: { id: userToId },
+        },
+        userFrom: {
+          connect: { id: userFromId },
+        },
+        createdAt: getUtcDateTime(),
+        createdBy: userFromId,
+      },
+    });
+  }
+
   async findAll(query, user: User) {
     try {
       const notifications = await this.prisma.notification.findMany({
         where: {
           isDeleted: false,
           userIdTo: user.id,
-          ...(query.type ? { type: query.type } : {})
+          ...(query.type ? { type: query.type } : {}),
         },
         include: { userFrom: true },
       });
-      
 
       return serviceData(
         messages.eng.notification['get-notifications-success'],

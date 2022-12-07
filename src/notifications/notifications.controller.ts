@@ -7,8 +7,9 @@ import {
   Req,
   Res,
   Param,
+  Query,
 } from '@nestjs/common';
-import { Request, Response } from 'express';
+import { query, Request, Response } from 'express';
 import { User } from '@prisma/client';
 
 import { GetUser } from 'src/common/decorators';
@@ -25,8 +26,13 @@ export class NotificationsController {
 
   @UseGuards(JwtGuard)
   @Get()
-  async findAll(@GetUser() user: User, @Req() request: Request, @Res() response: Response) {
-    const serviceData = await this.NotificationsService.findAll(user);
+  async findAll(
+    @GetUser() user: User,
+    @Req() request: Request,
+    @Query() query,
+    @Res() response: Response,
+  ) {
+    const serviceData = await this.NotificationsService.findAll(query, user);
 
     await this.loggerService.logToDatabase(
       request,
@@ -75,10 +81,7 @@ export class NotificationsController {
     @Res() response: Response,
     @Param() params: { id: string },
   ) {
-    const serviceData = await this.NotificationsService.remove(
-      params.id,
-      user,
-    );
+    const serviceData = await this.NotificationsService.remove(params.id, user);
 
     await this.loggerService.logToDatabase(
       request,

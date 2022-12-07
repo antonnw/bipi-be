@@ -13,6 +13,7 @@ export function serviceData(
   };
 
   data && (serviceData.res['data'] = data);
+
   if (error) {
     serviceData.res['error'] = error;
 

@@ -27,25 +27,22 @@
       "delete-article-success": "Article deleted successfully",
       "delete-article-fail": "Article deletion failed",
 
-      "get-comments-success": "Get comments success",
-      "get-comments-fail": "Get comments failed",
-      
       "like-article-success": "Article liked successfully",
       "like-article-fail": "Article liked failed",
       "article-already-liked": "Article already liked, unlike article success",
       "bookmark-article-success": "Article bookmarked successfully",
       "bookmark-article-fail": "Article bookmarked failed",
-      "article-already-bookmarked": "Article already bookmarked, unbookmark article success"
-    },
-    "comment": {
-      
+      "article-already-bookmarked": "Article already bookmarked, unbookmark article success",
+
+      "get-comments-success": "Get comments success",
+      "get-comments-fail": "Get comments failed",
       "create-comment-success": "Comment created successfully",
       "create-comment-fail": "Comment creation failed",
       "update-comment-success": "Comment updated successfully",
       "update-comment-fail": "Comment update failed",
       "like-comment-success": "Comment liked successfully",
       "like-comment-fail": "Comment liked failed",
-      "comment-already-liked": "Comment already liked, unlike Comment success",
+      "comment-already-liked": "Comment already liked, unlike comment success",
       "delete-comment-success": "Comment deleted successfully",
       "delete-comment-fail": "Comment deletion failed"
     },

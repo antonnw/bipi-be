@@ -12,26 +12,27 @@ datasource db {
 }
 
 model User {
-  id                 String    @id @default(uuid()) @db.VarChar(50)
-  email              String    @unique @db.VarChar(50)
-  username           String    @unique @db.VarChar(50)
-  password           String    @db.VarChar(200)
-  isEmailVerified    Boolean   @default(false) @map("is_email_verified")
-  isTraveler         Boolean   @default(false) @map("is_traveler")
-  isMerchant         Boolean   @default(false) @map("is_merchant")
-  isAdmin            Boolean   @default(false) @map("is_admin")
-  provider           String?   @db.VarChar(50)
-  providerId         String?   @map("provider_id") @db.VarChar(200)
-  tokenResetPassword String?   @map("token_reset_password") @db.VarChar(200)
-  tokenFcm           String?   @map("token_fcm") @db.VarChar(200)
-  isBlocked          Boolean   @default(false) @map("is_blocked")
-  createdBy          String?   @map("created_by") @db.VarChar(50)
-  updatedBy          String?   @map("updated_by") @db.VarChar(50)
-  deletedBy          String?   @map("deleted_by") @db.VarChar(50)
-  createdAt          DateTime  @default(now()) @map("created_at")
-  updatedAt          DateTime? @map("updated_at")
-  deletedAt          DateTime? @map("deleted_at")
-  isDeleted          Boolean   @default(false) @map("is_deleted")
+  id                 String  @id @default(uuid()) @db.VarChar(50)
+  email              String  @unique @db.VarChar(50)
+  username           String  @unique @db.VarChar(50)
+  password           String  @db.VarChar(200)
+  isEmailVerified    Boolean @default(false) @map("is_email_verified")
+  isTraveler         Boolean @default(false) @map("is_traveler")
+  isMerchant         Boolean @default(false) @map("is_merchant")
+  isAdmin            Boolean @default(false) @map("is_admin")
+  provider           String? @db.VarChar(50)
+  providerId         String? @map("provider_id") @db.VarChar(200)
+  tokenResetPassword String? @map("token_reset_password") @db.VarChar(200)
+  tokenFcm           String? @map("token_fcm") @db.VarChar(200)
+  isBlocked          Boolean @default(false) @map("is_blocked")
+
+  createdBy String?   @map("created_by") @db.VarChar(50)
+  updatedBy String?   @map("updated_by") @db.VarChar(50)
+  deletedBy String?   @map("deleted_by") @db.VarChar(50)
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime? @map("updated_at")
+  deletedAt DateTime? @map("deleted_at")
+  isDeleted Boolean   @default(false) @map("is_deleted")
 
   traveler          Traveler?
   merchant          Merchant[]
@@ -45,6 +46,7 @@ model User {
   notificationsFrom Notification[]    @relation("userFrom")
   notifications     Notification[]    @relation("userTo")
   apiLogs           ApiLog[]
+  userSetting       UserSetting?
 
   @@map("bp_user")
 }
@@ -57,10 +59,11 @@ model Traveler {
   cityId     String    @map("city_id") @db.VarChar(50)
   name       String    @db.VarChar(200)
   phone      String    @db.VarChar(50)
-  bio        String?    @db.VarChar(255)
+  bio        String?   @db.VarChar(255)
+  occupation String?   @db.VarChar(255)
   address    String?   @db.Text
   zip_code   String?   @db.VarChar(50)
-  birthDate  DateTime  @db.Date @map("birth_date")
+  birthDate  DateTime  @map("birth_date") @db.Date
   image      String    @db.VarChar(50)
   createdBy  String    @map("created_by") @db.VarChar(50)
   updatedBy  String?   @map("updated_by") @db.VarChar(50)
@@ -71,6 +74,16 @@ model Traveler {
   isDeleted  Boolean   @default(false) @map("is_deleted")
 
   @@map("bp_traveler")
+}
+
+model UserSetting {
+  id                     String    @id @default(uuid()) @db.VarChar(50)
+  user                   User      @relation(fields: [userId], references: [id])
+  userId                 String    @unique @map("user_id") @db.VarChar(50)
+  recommendedReading     Boolean   @default(false) @map("recommended_reading")
+  newPostFromBipiStaff   Boolean   @default(false) @map("new_post_from_bipi_staff")
+  allowEmailNotification Boolean   @default(false) @map("allow_email_notification")
+  updatedAt              DateTime? @map("updated_at")
 }
 
 model Country {
@@ -191,6 +204,7 @@ model Article {
   isPublished    Boolean   @default(false) @map("is_published")
   views          Int       @default(0)
   likes          Int       @default(0)
+  comments       Int       @default(0)
   createdBy      String    @map("created_by") @db.VarChar(50)
   updatedBy      String?   @map("updated_by") @db.VarChar(50)
   deletedBy      String?   @map("deleted_by") @db.VarChar(50)
