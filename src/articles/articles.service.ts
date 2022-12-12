@@ -7,7 +7,7 @@ import { NotificationsService } from 'src/notifications/notifications.service';
 import { FileHandlerService } from 'src/file-hander/file-handler.service';
 import { LoggerService } from 'src/logger/logger.service';
 import { CommentArticleDto, CreateArticleDto, UpdateArticleDto } from './dto';
-import { NotificationType, ConfigEnum } from 'src/common/enum';
+import { NotificationType, ConfigEnum, ArticleStatus } from 'src/common/enum';
 import {
   getUtcDateTime,
   errorHandler,
@@ -58,7 +58,7 @@ export class ArticlesService {
             slug: dto.slug,
             image: uploadedFileName,
             imageCaption: dto.image.imageCaption,
-            isUnderReview: dto.isUnderReview,
+            publishStatus: dto.publishStatus,
             createdBy: user.id,
             createdAt: getUtcDateTime(),
             tags: {
@@ -166,6 +166,7 @@ export class ArticlesService {
           // ...(query.status === 'draft' && { isUnderReview: false }),
           // ...(query.status === 'under_review' && { isUnderReview: true }), // ! error filter by status jumlah tidak sesuai
           // ...(query.status === 'published' && { isPublished: true }),
+		      ...(query.category && { category: { name: query.category } }),
           ...(query.tag && { tags: { every: { name: query.tag } } }),
           ...(query.country && { country: { name: query.country } }),
           ...(query.city && { city: { name: query.city } }),

@@ -3,3 +3,4 @@ export * from './role.enum';
 export * from './merchant-category.enum';
 export * from './wishlist-category.enum';
 export * from './notification-type.enum';
+export * from './article-status.enum';
