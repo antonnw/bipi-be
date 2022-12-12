@@ -16,6 +16,7 @@ import {
 } from 'src/common/utils';
 
 import * as messages from 'src/common/messages.json';
+import { contains } from 'class-validator';
 
 @Injectable()
 export class ArticlesService {
@@ -158,7 +159,14 @@ export class ArticlesService {
       const articles = await this.prisma.article.findMany({
         where: {
           isDeleted: false,
-          ...(query.search && { title: { contains: query.search } }),
+          ...(query.search && {
+            OR: {
+              title: { contains: query.search },
+              category: { name: { contains: query.search } },
+              country: { name: { contains: query.search } },
+              city: { name: { contains: query.search } },
+            },
+          }),
           ...(query.createdByUser && { userId: query.createdByUser }),
           ...(query.createdByGroup === 'admin'
             ? { user: { isAdmin: true } }
@@ -166,7 +174,7 @@ export class ArticlesService {
           // ...(query.status === 'draft' && { isUnderReview: false }),
           // ...(query.status === 'under_review' && { isUnderReview: true }), // ! error filter by status jumlah tidak sesuai
           // ...(query.status === 'published' && { isPublished: true }),
-		      ...(query.category && { category: { name: query.category } }),
+          ...(query.category && { category: { name: query.category } }),
           ...(query.tag && { tags: { every: { name: query.tag } } }),
           ...(query.country && { country: { name: query.country } }),
           ...(query.city && { city: { name: query.city } }),
