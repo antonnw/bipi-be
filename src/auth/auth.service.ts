@@ -2,7 +2,6 @@ import { Injectable, HttpStatus } from '@nestjs/common';
 import { PrismaClientKnownRequestError } from '@prisma/client/runtime';
 import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
-// import * as argon from 'argon2';
 import * as bcrypt from 'bcrypt';
 import * as passwordGenerator from 'generate-password';
 
@@ -45,8 +44,6 @@ export class AuthService {
         authDto.password,
         ConfigEnum.PASSWORD_SALT,
       );
-
-      // const password = await argon.hash(authDto.password);
 
       const user = await this.prisma.user.create({
         data: {
@@ -92,7 +89,7 @@ export class AuthService {
           encryptedPassword = await bcrypt.hash(
             randomPassword,
             ConfigEnum.PASSWORD_SALT,
-          ); // await argon.hash(randomPassword);
+          );
 
         user = await this.prisma.user.create({
           data: {

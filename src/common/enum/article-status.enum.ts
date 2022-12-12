@@ -1,4 +1,5 @@
 export enum ArticleStatus {
-  DRAFT = 1,
+  DRAFT = 0,
+  REVIEW = 1,
   PUBLISHED = 2,
 }

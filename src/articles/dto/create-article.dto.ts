@@ -10,13 +10,15 @@ import {
   IsOptional,
   IsLongitude,
   IsLatitude,
+  IsInt,
 } from 'class-validator';
 
 export class CreateArticleDto {
   @IsString()
   @IsNotEmpty()
   @ApiProperty({
-    description: 'Article country, this field is required. If the country is not available in the list, then it will create new country data.',
+    description:
+      'Article country, this field is required. If the country is not available in the list, then it will create new country data.',
     example: 'Indonesia',
     type: String,
   })
@@ -25,7 +27,8 @@ export class CreateArticleDto {
   @IsString()
   @IsNotEmpty()
   @ApiProperty({
-    description: 'Article city, this field is required. If the city is not available in the list, then it will create new city data.',
+    description:
+      'Article city, this field is required. If the city is not available in the list, then it will create new city data.',
     example: 'Surabaya',
     type: String,
   })
@@ -64,7 +67,7 @@ export class CreateArticleDto {
   @IsObject()
   @IsNotEmptyObject()
   @IsNotEmpty()
-  image: { filename: string; base64: string, imageCaption: string };
+  image: { filename: string; base64: string; imageCaption: string };
 
   @IsBoolean()
   @IsNotEmpty()
@@ -72,7 +75,7 @@ export class CreateArticleDto {
     default: false,
   })
   hasMap: boolean;
-  
+
   @IsString()
   @IsOptional()
   @ApiPropertyOptional()
@@ -94,9 +97,9 @@ export class CreateArticleDto {
   @ApiPropertyOptional()
   placeLongitude: string;
 
-  @IsBoolean()
+  @IsInt()
   @IsNotEmpty()
-  isUnderReview: boolean;
+  publishStatus: number;
 
   @IsArray()
   @IsOptional()
@@ -104,5 +107,5 @@ export class CreateArticleDto {
 
   @IsArray()
   @IsOptional()
-  gallery: { filename: string; base64: string, imageCaption: string }[];
+  gallery: { filename: string; base64: string; imageCaption: string }[];
 }
