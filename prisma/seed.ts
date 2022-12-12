@@ -1,7 +1,11 @@
 import { PrismaClient } from '@prisma/client';
 import * as bcrypt from 'bcrypt';
 
-import { MerchantCategoryEnum, ConfigEnum } from '../src/common/enum';
+import {
+  MerchantCategoryEnum,
+  ConfigEnum,
+  ArticleStatus,
+} from '../src/common/enum';
 
 const prisma = new PrismaClient();
 
@@ -170,6 +174,7 @@ async function main() {
         slug: `article-${makeid(20)}`,
         image: '',
         imageCaption: '',
+        publishStatus: ArticleStatus.PUBLISHED,
         createdBy: adminUser.id,
         createdAt: new Date(),
         category: {
@@ -199,6 +204,7 @@ async function main() {
           slug: `sub-article-${makeid(20)}`,
           image: '',
           imageCaption: '',
+          publishStatus: ArticleStatus.PUBLISHED,
           isSubArticle: true,
           mainArticleId: articles.id,
           createdBy: adminUser.id,
