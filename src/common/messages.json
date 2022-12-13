@@ -60,7 +60,11 @@
       "get-profile-success": "Get profile success",
       "get-profile-fail": "Get profile failed",
       "update-profile-success": "Update profile success",
-      "update-profile-fail": "Update profile failed"
+      "update-profile-fail": "Update profile failed",
+      "get-user-setting-success": "Get user setting success",
+      "get-user-setting-fail": "Get user setting failed",
+      "get-user-statistic-success": "Get user statistic success",
+      "get-user-statistic-fail": "Get user statistic failed"
     }
   }
 }

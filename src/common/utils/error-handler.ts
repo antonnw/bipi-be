@@ -14,7 +14,7 @@ export function errorHandler(activity: string, error: any) {
         activity,
         HttpStatus.NOT_FOUND,
         null,
-        error.meta.cause,
+        error.meta?.cause,
       );
     }
   }

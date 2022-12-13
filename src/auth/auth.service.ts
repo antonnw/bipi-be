@@ -26,7 +26,7 @@ export class AuthService {
 
       if (!user) throw 'Credentials incorrect';
 
-      if (!(await bcrypt.compare(user.password, password)))
+      if (!(await bcrypt.compare(password, user.password)))
         throw 'Credentials incorrect';
 
       return serviceData('Login Success', HttpStatus.OK, {

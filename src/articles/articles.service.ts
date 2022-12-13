@@ -128,25 +128,6 @@ export class ArticlesService {
 
   async findAll(query) {
     try {
-      /*
-        queries
-        - optional
-          - createdByUser = username
-          - createdByGroup = [admin, traveler]
-          - status = [published, draft, under_review]
-          - category = name
-          - country = name
-          - city = name
-          - tag = name
-          - search = title
-          - orderBy = fieldName
-          - order = [asc, desc]
-          - page = number
-          - limit = number
-
-          articles?limit=10&page=1&createdByUser=1&createdByGroup=admin&status=published&category=food&country=indonesia&city=jakarta&tag=travel&orderBy=createdAt&order=desc
-      */
-
       if (query.createdByUser && query.createdByGroup) {
         return serviceData('Bad request', HttpStatus.BAD_REQUEST, null, {
           message:
@@ -154,26 +135,24 @@ export class ArticlesService {
         });
       }
 
-      console.log({ query });
-
       const articles = await this.prisma.article.findMany({
         where: {
           isDeleted: false,
           ...(query.search && {
-            OR: {
-              title: { contains: query.search },
-              category: { name: { contains: query.search } },
-              country: { name: { contains: query.search } },
-              city: { name: { contains: query.search } },
-            },
+            OR: [
+              { title: { contains: query.search } },
+              { category: { name: { contains: query.search } } },
+              { country: { name: { contains: query.search } } },
+              { city: { name: { contains: query.search } } },
+            ],
           }),
           ...(query.createdByUser && { userId: query.createdByUser }),
           ...(query.createdByGroup === 'admin'
             ? { user: { isAdmin: true } }
             : { user: { isTraveler: true } }),
-          // ...(query.status === 'draft' && { isUnderReview: false }),
-          // ...(query.status === 'under_review' && { isUnderReview: true }), // ! error filter by status jumlah tidak sesuai
-          // ...(query.status === 'published' && { isPublished: true }),
+          ...(query.publisStatus
+            ? { publishStatus: query.publisStatus }
+            : { publishStatus: ArticleStatus.PUBLISHED }),
           ...(query.category && { category: { name: query.category } }),
           ...(query.tag && { tags: { every: { name: query.tag } } }),
           ...(query.country && { country: { name: query.country } }),
@@ -201,8 +180,9 @@ export class ArticlesService {
           },
         },
         orderBy: {
-          ...(query.orderBy && { [query.orderBy]: query.order }),
-          ...(!query.orderBy && { createdAt: 'desc' }),
+          ...(query.orderBy
+            ? { [query.orderBy]: query.order }
+            : { createdAt: 'desc' }),
         },
         skip: parseInt(query.page)
           ? (parseInt(query.page) - 1) * parseInt(query.limit)
@@ -220,6 +200,7 @@ export class ArticlesService {
       transformedArticles.forEach((article) => {
         delete article.user.password;
         delete article.user.tokenResetPassword;
+        delete article.user.tokenFcm;
       });
 
       return serviceData(
@@ -506,13 +487,18 @@ export class ArticlesService {
     }
   }
 
-  async getCities(query: { countryId: string }) {
+  async getCities(query: { country: string }) {
     try {
-      const countryId = query.countryId;
+      const country = query.country;
       const cities = await this.prisma.city.findMany({
         where: {
           isDeleted: false,
-          ...(countryId ? { countryId } : {}),
+          ...(country && { country: { name: country } }),
+        },
+        include: {
+          country: {
+            select: { name: true },
+          },
         },
       });
 
