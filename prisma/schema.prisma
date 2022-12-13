@@ -199,9 +199,7 @@ model Article {
   placeAddress   String?   @db.Text
   placeLatitude  String?   @db.VarChar(200)
   placeLongitude String?   @db.VarChar(200)
-  publishStatus  Int       @map("publish_status") @db.Int
-  isUnderReview  Boolean   @default(false) @map("is_under_review")
-  isPublished    Boolean   @default(false) @map("is_published")
+  publishStatus  Int       @map("publish_status") @default(0) @db.Int // default draft
   views          Int       @default(0)
   likes          Int       @default(0)
   comments       Int       @default(0)

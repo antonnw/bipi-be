@@ -1,4 +1,4 @@
-import { Injectable, HttpStatus } from '@nestjs/common';
+import { Injectable, HttpStatus, UnauthorizedException } from '@nestjs/common';
 import { User } from '@prisma/client';
 import { ConfigService } from '@nestjs/config';
 
@@ -31,12 +31,6 @@ export class UsersService {
           - page = number
       */
 
-      if (!query.limit) {
-        return serviceData('Bad request', HttpStatus.BAD_REQUEST, null, {
-          message: 'query limit cannot be empty',
-        });
-      }
-
       const users = await this.prisma.user.findMany({
         where: {
           isDeleted: false,
@@ -52,9 +46,9 @@ export class UsersService {
         },
         orderBy: {
           ...(query.orderBy && { [query.orderBy]: query.order }),
-          // TODO: test wich one is working
-          ...(query.topContributor && { articles: { _count: 'desc' } }),
-          // ...(query.topContributor && { _count: { articles: 'desc' } }),
+          ...(query.topContributor === 'true' && {
+            articles: { _count: 'desc' },
+          }),
         },
         skip: parseInt(query.page)
           ? (parseInt(query.page) - 1) * parseInt(query.limit)
@@ -65,6 +59,7 @@ export class UsersService {
       users.forEach((user) => {
         delete user.password;
         delete user.tokenResetPassword;
+        delete user.tokenFcm;
       });
 
       return serviceData(
@@ -89,6 +84,7 @@ export class UsersService {
 
       delete user.password;
       delete user.tokenResetPassword;
+      delete user.tokenFcm;
 
       return serviceData(
         messages.eng.user['get-profile-success'],
@@ -221,6 +217,15 @@ export class UsersService {
       const article = await this.prisma.article.findFirstOrThrow({
         where: { id: articleId, isDeleted: false },
       });
+
+      if (article.userId !== user.id) {
+        return serviceData(
+          messages.eng.user['get-user-statistic-fail'],
+          HttpStatus.FORBIDDEN,
+          null,
+          { message: 'Unauthorized access to article' },
+        );
+      }
 
       return serviceData(
         messages.eng.user['get-user-statistic-success'],

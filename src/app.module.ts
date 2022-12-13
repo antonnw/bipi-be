@@ -1,4 +1,9 @@
-import { Module } from '@nestjs/common';
+import {
+  Module,
+  NestModule,
+  MiddlewareConsumer,
+  RequestMethod,
+} from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 
 import { AuthModule } from 'src/auth/auth.module';
@@ -12,6 +17,7 @@ import { TourismModule } from 'src/tourism/tourism.module';
 import { UsersModule } from './user/user.module';
 import { NotificationsModule } from 'src/notifications/notifications.module';
 import { envValidationSchema } from './common/utils';
+import { LimitListMiddleware } from './common/middlewares/limit-list.middleware';
 
 @Module({
   imports: [
@@ -30,4 +36,18 @@ import { envValidationSchema } from './common/utils';
     UsersModule,
   ],
 })
-export class AppModule {}
+export class AppModule implements NestModule {
+  configure(consumer: MiddlewareConsumer) {
+    consumer
+      .apply(LimitListMiddleware)
+      .forRoutes(
+        { path: 'articles', method: RequestMethod.GET },
+        { path: 'categories', method: RequestMethod.GET },
+        { path: 'countries', method: RequestMethod.GET },
+        { path: 'cities', method: RequestMethod.GET },
+        { path: 'tags', method: RequestMethod.GET },
+        { path: 'users', method: RequestMethod.GET },
+        { path: 'notifications', method: RequestMethod.GET },
+      );
+  }
+}

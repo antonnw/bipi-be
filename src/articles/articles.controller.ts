@@ -52,25 +52,6 @@ export class ArticlesController {
   //   return response.status(serviceData.res.code).json(serviceData.res);
   // }
 
-  /*
-        queries
-        - mandatory
-          - limit = number
-        - optional
-          - createdByUser = username
-          - createdByGroup = [admin, traveler]
-          - status = [published, draft, under_review]
-          - category = name
-          - country = name
-          - city = name
-          - tag = name
-          - search = title
-          - orderBy = fieldName
-          - order = [asc, desc]
-          - page = number
-
-          articles?limit=10&page=1&createdByUser=1&createdByGroup=admin&status=published&category=food&country=indonesia&city=jakarta&tag=travel&orderBy=createdAt&order=desc
-      */
   @Get('articles')
   async findAll(
     @Req() request: Request,
@@ -98,8 +79,6 @@ export class ArticlesController {
     @Res() response: Response,
   ) {
     const serviceData = await this.articlesService.findOne(id);
-
-    console.log({ serviceData });
 
     await this.loggerService.logToDatabase(
       request,
@@ -215,7 +194,7 @@ export class ArticlesController {
   @Get('cities')
   async getCities(
     @Req() request: Request,
-    @Query() query: { countryId: string },
+    @Query() query: { country: string },
     @Res() response: Response,
   ) {
     const serviceData = await this.articlesService.getCities(query);
@@ -281,12 +260,11 @@ export class ArticlesController {
     return response.status(serviceData.res.code).json(serviceData.res);
   }
 
-  @Get('article/:articleId/comments')
+  @Get('articles/:articleId/comments')
   async getCommentsArticle(
     @GetUser() user: User,
     @Param('articleId') articleId: string,
     @Req() request: Request,
-    @Body() dto: CommentArticleDto,
     @Res() response: Response,
   ) {
     const serviceData = await this.articlesService.getCommentsArticle(
@@ -307,7 +285,7 @@ export class ArticlesController {
   }
 
   @UseGuards(JwtGuard)
-  @Post('article/:articleId/comments')
+  @Post('articles/:articleId/comments')
   async commentArticle(
     @GetUser() user: User,
     @Param('articleId') articleId: string,

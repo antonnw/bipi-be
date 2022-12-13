@@ -139,12 +139,12 @@ async function main() {
   }
 
   // foreach to generate 5 users data include traveler data
-  for (let i = 1; i <= 5; i++) {
+  for (let i = 1; i <= 8; i++) {
     const user = await prisma.user.create({
       data: {
         email: `user-${makeid(20)}`,
         username: `user-${makeid(20)}`,
-        password: makeid(20),
+        password: await bcrypt.hash('12345678', ConfigEnum.PASSWORD_SALT),
         isTraveler: true,
         traveler: {
           create: {
@@ -175,7 +175,7 @@ async function main() {
         image: '',
         imageCaption: '',
         publishStatus: ArticleStatus.PUBLISHED,
-        createdBy: adminUser.id,
+        createdBy: users[randomNumber(7)].id,
         createdAt: new Date(),
         category: {
           connect: { id: categories[randomNumber(9)].id },
@@ -184,7 +184,7 @@ async function main() {
           connect: { id: tags[randomNumber(9)].id },
         },
         user: {
-          connect: { id: users[randomNumber(4)].id },
+          connect: { id: users[randomNumber(7)].id },
         },
         country: {
           connect: { id: countries[randomNumber(9)].id },

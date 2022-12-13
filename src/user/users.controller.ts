@@ -67,7 +67,7 @@ export class UsersController {
   }
 
   @UseGuards(JwtGuard)
-  @Patch()
+  @Patch('profile')
   async updateProfile(
     @GetUser() user: User,
     @Body() dto: UpdateProfileDto,
@@ -111,7 +111,7 @@ export class UsersController {
   }
 
   @UseGuards(JwtGuard)
-  @Patch()
+  @Patch('setting')
   async updateSetting(
     @GetUser() user: User,
     @Body() dto: UpdateUserSettingDto,
