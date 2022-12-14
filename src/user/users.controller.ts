@@ -45,14 +45,13 @@ export class UsersController {
     return response.status(serviceData.res.code).json(serviceData.res);
   }
 
-  @UseGuards(JwtGuard)
-  @Get('profile')
+  @Get(':username')
   async profile(
-    @GetUser() user: User,
     @Req() request: Request,
     @Res() response: Response,
+    @Param('username') username: string,
   ) {
-    const serviceData = await this.usersService.profile(user);
+    const serviceData = await this.usersService.profile(username);
 
     await this.loggerService.logToDatabase(
       request,
@@ -67,21 +66,42 @@ export class UsersController {
   }
 
   @UseGuards(JwtGuard)
-  @Patch('profile')
-  async updateProfile(
+  @Get('setting/profile')
+  async settingProfile(
     @GetUser() user: User,
-    @Body() dto: UpdateProfileDto,
     @Req() request: Request,
     @Res() response: Response,
   ) {
-    const serviceData = await this.usersService.updateProfile(dto, user);
+    const serviceData = await this.usersService.settingProfile(user);
 
     await this.loggerService.logToDatabase(
       request,
       serviceData.res,
       serviceData.activity,
       'Users',
-      'updateProfile',
+      'settingProfile',
+      serviceData['errorNotes'],
+    );
+
+    return response.status(serviceData.res.code).json(serviceData.res);
+  }
+
+  @UseGuards(JwtGuard)
+  @Patch('setting/profile')
+  async updateSettingProfile(
+    @GetUser() user: User,
+    @Body() dto: UpdateProfileDto,
+    @Req() request: Request,
+    @Res() response: Response,
+  ) {
+    const serviceData = await this.usersService.updateSettingProfile(dto, user);
+
+    await this.loggerService.logToDatabase(
+      request,
+      serviceData.res,
+      serviceData.activity,
+      'Users',
+      'updateSettingProfile',
       serviceData['errorNotes'],
       user,
     );
@@ -90,7 +110,7 @@ export class UsersController {
   }
 
   @UseGuards(JwtGuard)
-  @Get('setting')
+  @Get('settings')
   async setting(
     @GetUser() user: User,
     @Req() request: Request,
@@ -111,7 +131,7 @@ export class UsersController {
   }
 
   @UseGuards(JwtGuard)
-  @Patch('setting')
+  @Patch('settings')
   async updateSetting(
     @GetUser() user: User,
     @Body() dto: UpdateUserSettingDto,
