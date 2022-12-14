@@ -73,7 +73,40 @@ export class UsersService {
     }
   }
 
-  async profile(loggedInUser: User) {
+  async profile(username: string) {
+    try {
+      const user = await this.prisma.user.findFirstOrThrow({
+        where: { username, isDeleted: false, isBlocked: false },
+        include: {
+          traveler: true,
+          articles: {
+            where: { isDeleted: false },
+            include: {
+              country: { select: { name: true } },
+              city: { select: { name: true } },
+              tags: { select: { name: true } },
+              category: { select: { name: true } },
+            },
+          },
+        },
+      });
+
+      delete user.password;
+      delete user.tokenResetPassword;
+      delete user.tokenFcm;
+
+      return serviceData(
+        messages.eng.user['get-profile-success'],
+        HttpStatus.OK,
+        user,
+      );
+    } catch (error) {
+      this.logger.logToTextFile(error);
+      return errorHandler(messages.eng.user['get-profile-fail'], error);
+    }
+  }
+
+  async settingProfile(loggedInUser: User) {
     try {
       const user = await this.prisma.user.findFirstOrThrow({
         where: { id: loggedInUser.id, isDeleted: false, isBlocked: false },
@@ -97,7 +130,7 @@ export class UsersService {
     }
   }
 
-  async updateProfile(dto: UpdateProfileDto, loggedInUser: User) {
+  async updateSettingProfile(dto: UpdateProfileDto, loggedInUser: User) {
     const imagePath = this.config.getOrThrow('PATH_TRAVELER_IMAGE');
     let uploadedFileName: string;
 

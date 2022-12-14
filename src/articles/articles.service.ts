@@ -16,7 +16,6 @@ import {
 } from 'src/common/utils';
 
 import * as messages from 'src/common/messages.json';
-import { contains } from 'class-validator';
 
 @Injectable()
 export class ArticlesService {
@@ -135,7 +134,7 @@ export class ArticlesService {
         });
       }
 
-      const articles = await this.prisma.article.findMany({
+      let articles = await this.prisma.article.findMany({
         where: {
           isDeleted: false,
           ...(query.search && {
@@ -154,23 +153,15 @@ export class ArticlesService {
             ? { publishStatus: query.publisStatus }
             : { publishStatus: ArticleStatus.PUBLISHED }),
           ...(query.category && { category: { name: query.category } }),
-          ...(query.tag && { tags: { every: { name: query.tag } } }),
+          ...(query.tag && { tags: { some: { name: query.tag } } }),
           ...(query.country && { country: { name: query.country } }),
           ...(query.city && { city: { name: query.city } }),
         },
         include: {
-          country: {
-            select: { name: true },
-          },
-          city: {
-            select: { name: true },
-          },
-          tags: {
-            select: { name: true },
-          },
-          category: {
-            select: { name: true },
-          },
+          country: { select: { name: true } },
+          city: { select: { name: true } },
+          tags: { select: { name: true } },
+          category: { select: { name: true } },
           user: {
             include: {
               traveler: {
@@ -187,17 +178,17 @@ export class ArticlesService {
         skip: parseInt(query.page)
           ? (parseInt(query.page) - 1) * parseInt(query.limit)
           : 0,
-        ...(query.limit && { take: parseInt(query.limit) }),
+        take: parseInt(query.limit),
       });
 
-      const transformedArticles = articles.map((article) => ({
+      articles = articles.map((article) => ({
         ...article,
         readingTime: readingTime(article.content, {
           wordsPerMinute: ConfigEnum.WPM_READING_TIME,
         }),
       }));
 
-      transformedArticles.forEach((article) => {
+      articles.forEach((article) => {
         delete article.user.password;
         delete article.user.tokenResetPassword;
         delete article.user.tokenFcm;
@@ -206,7 +197,7 @@ export class ArticlesService {
       return serviceData(
         messages.eng.article['get-articles-success'],
         HttpStatus.OK,
-        transformedArticles,
+        articles,
       );
     } catch (error) {
       this.logger.logToTextFile(error);
@@ -219,21 +210,13 @@ export class ArticlesService {
       const article: Article = await this.prisma.article.findFirstOrThrow({
         where: { id, isDeleted: false },
         include: {
-          country: {
-            select: { name: true },
-          },
-          tags: {
-            select: { name: true },
-          },
-          articleBookmarks: {
-            select: { id: true },
-          },
-          articleFavorites: {
-            select: { id: true },
-          },
-          articleGallery: {
-            where: { isDeleted: false },
-          },
+          country: { select: { name: true } },
+          city: { select: { name: true } },
+          tags: { select: { name: true } },
+          category: { select: { name: true } },
+          articleBookmarks: { select: { id: true } },
+          articleFavorites: { select: { id: true } },
+          articleGallery: { where: { isDeleted: false } },
         },
       });
 
@@ -245,14 +228,8 @@ export class ArticlesService {
       });
 
       await this.prisma.article.update({
-        where: {
-          id,
-        },
-        data: {
-          views: {
-            increment: 1,
-          },
-        },
+        where: { id },
+        data: { views: { increment: 1 } },
       });
 
       const transformedArticle = {
@@ -425,15 +402,15 @@ export class ArticlesService {
     }
   }
 
-  async getCategories() {
+  async getCategories(query) {
     try {
       const categories = await this.prisma.category.findMany({
         where: {
           isDeleted: false,
-          NOT: {
-            name: 'news',
-          },
+          NOT: { name: 'news' },
         },
+        orderBy: { name: 'asc' },
+        take: parseInt(query.limit),
       });
 
       return serviceData(
@@ -457,6 +434,8 @@ export class ArticlesService {
           isDeleted: false,
           ...(query.search && { name: { contains: query.search } }),
         },
+        orderBy: { name: 'asc' },
+        take: parseInt(query.limit),
       });
 
       return serviceData(
@@ -470,10 +449,12 @@ export class ArticlesService {
     }
   }
 
-  async getCountries() {
+  async getCountries(query) {
     try {
       const countries = await this.prisma.country.findMany({
         where: { isDeleted: false },
+        orderBy: { name: 'asc' },
+        take: parseInt(query.limit),
       });
 
       return serviceData(
@@ -487,7 +468,7 @@ export class ArticlesService {
     }
   }
 
-  async getCities(query: { country: string }) {
+  async getCities(query) {
     try {
       const country = query.country;
       const cities = await this.prisma.city.findMany({
@@ -495,10 +476,10 @@ export class ArticlesService {
           isDeleted: false,
           ...(country && { country: { name: country } }),
         },
+        orderBy: { name: 'asc' },
+        take: parseInt(query.limit),
         include: {
-          country: {
-            select: { name: true },
-          },
+          country: { select: { name: true } },
         },
       });
 
@@ -592,10 +573,33 @@ export class ArticlesService {
     }
   }
 
+  async getLikedArticles(query, user: User) {
+    try {
+      const articles = await this.prisma.article.findMany({
+        where: {
+          isDeleted: false,
+          articleFavorites: {
+            some: { userId: user.id },
+          },
+        },
+        take: parseInt(query.limit),
+      });
+
+      return serviceData(
+        messages.eng.article['get-articles-success'],
+        HttpStatus.OK,
+        articles,
+      );
+    } catch (error) {
+      this.logger.logToTextFile(error);
+      return errorHandler(messages.eng.article['get-articles-fail'], error);
+    }
+  }
+
   async bookmarkArticle(id: string, user: User) {
     try {
       return await this.prisma.$transaction(async (tx) => {
-        const article = await tx.article.findFirstOrThrow({
+        await tx.article.findFirstOrThrow({
           where: { id, isDeleted: false },
           include: {
             user: {
@@ -640,6 +644,29 @@ export class ArticlesService {
     } catch (error) {
       this.logger.logToTextFile(error);
       return errorHandler(messages.eng.article['bookmark-article-fail'], error);
+    }
+  }
+
+  async getBookmarkedArticles(query, user: User) {
+    try {
+      const articles = await this.prisma.article.findMany({
+        where: {
+          isDeleted: false,
+          articleBookmarks: {
+            some: { userId: user.id },
+          },
+        },
+        take: parseInt(query.limit),
+      });
+
+      return serviceData(
+        messages.eng.article['get-articles-success'],
+        HttpStatus.OK,
+        articles,
+      );
+    } catch (error) {
+      this.logger.logToTextFile(error);
+      return errorHandler(messages.eng.article['get-articles-fail'], error);
     }
   }
 

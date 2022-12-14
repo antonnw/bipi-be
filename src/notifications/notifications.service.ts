@@ -41,6 +41,19 @@ export class NotificationsService {
           ...(query.type ? { type: query.type } : {}),
         },
         include: { userFrom: true },
+        orderBy: {
+          createdAt: 'desc',
+        },
+        skip: parseInt(query.page)
+          ? (parseInt(query.page) - 1) * parseInt(query.limit)
+          : 0,
+        take: parseInt(query.limit),
+      });
+
+      notifications.forEach((notification) => {
+        delete notification.userFrom.password;
+        delete notification.userFrom.tokenResetPassword;
+        delete notification.userFrom.tokenFcm;
       });
 
       return serviceData(

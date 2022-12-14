@@ -42,6 +42,8 @@ export class AppModule implements NestModule {
       .apply(LimitListMiddleware)
       .forRoutes(
         { path: 'articles', method: RequestMethod.GET },
+        { path: 'liked/articles', method: RequestMethod.GET },
+        { path: 'bookmarked/articles', method: RequestMethod.GET },
         { path: 'categories', method: RequestMethod.GET },
         { path: 'countries', method: RequestMethod.GET },
         { path: 'cities', method: RequestMethod.GET },

@@ -19,7 +19,7 @@ import { JwtGuard } from 'src/common/guards';
 import { LoggerService } from 'src/logger/logger.service';
 import { ArticlesService } from './articles.service';
 import { CreateArticleDto, UpdateArticleDto, CommentArticleDto } from './dto';
-import { ApiOkResponse, ApiQuery, ApiTags } from '@nestjs/swagger';
+import { ApiTags } from '@nestjs/swagger';
 
 @ApiTags('Articles')
 @Controller()
@@ -140,8 +140,12 @@ export class ArticlesController {
   }
 
   @Get('/categories')
-  async getCategories(@Req() request: Request, @Res() response: Response) {
-    const serviceData = await this.articlesService.getCategories();
+  async getCategories(
+    @Req() request: Request,
+    @Query() query,
+    @Res() response: Response,
+  ) {
+    const serviceData = await this.articlesService.getCategories(query);
 
     await this.loggerService.logToDatabase(
       request,
@@ -176,8 +180,12 @@ export class ArticlesController {
   }
 
   @Get('countries')
-  async getCountries(@Req() request: Request, @Res() response: Response) {
-    const serviceData = await this.articlesService.getCountries();
+  async getCountries(
+    @Req() request: Request,
+    @Query() query: any,
+    @Res() response: Response,
+  ) {
+    const serviceData = await this.articlesService.getCountries(query);
 
     await this.loggerService.logToDatabase(
       request,
@@ -194,7 +202,7 @@ export class ArticlesController {
   @Get('cities')
   async getCities(
     @Req() request: Request,
-    @Query() query: { country: string },
+    @Query() query: any,
     @Res() response: Response,
   ) {
     const serviceData = await this.articlesService.getCities(query);
@@ -235,6 +243,58 @@ export class ArticlesController {
   }
 
   @UseGuards(JwtGuard)
+  @Get('liked/articles')
+  async getLikedArticles(
+    @GetUser() user: User,
+    @Req() request: Request,
+    @Query() query: any,
+    @Res() response: Response,
+  ) {
+    const serviceData = await this.articlesService.getLikedArticles(
+      query,
+      user,
+    );
+
+    await this.loggerService.logToDatabase(
+      request,
+      serviceData.res,
+      serviceData.activity,
+      'Article',
+      'getLikedArticles',
+      serviceData['errorNotes'],
+      user,
+    );
+
+    return response.status(serviceData.res.code).json(serviceData.res);
+  }
+
+  @UseGuards(JwtGuard)
+  @Get('bookmarked/articles')
+  async getBookmarkedArticles(
+    @GetUser() user: User,
+    @Req() request: Request,
+    @Query() query: any,
+    @Res() response: Response,
+  ) {
+    const serviceData = await this.articlesService.getBookmarkedArticles(
+      query,
+      user,
+    );
+
+    await this.loggerService.logToDatabase(
+      request,
+      serviceData.res,
+      serviceData.activity,
+      'Article',
+      'getBookmarkedArticles',
+      serviceData['errorNotes'],
+      user,
+    );
+
+    return response.status(serviceData.res.code).json(serviceData.res);
+  }
+
+  @UseGuards(JwtGuard)
   @Post('articles/:articleId/bookmark')
   async bookmarkArticle(
     @GetUser() user: User,
@@ -262,7 +322,6 @@ export class ArticlesController {
 
   @Get('articles/:articleId/comments')
   async getCommentsArticle(
-    @GetUser() user: User,
     @Param('articleId') articleId: string,
     @Req() request: Request,
     @Res() response: Response,
@@ -278,7 +337,6 @@ export class ArticlesController {
       'Article',
       'Get comments',
       serviceData['errorNotes'],
-      user,
     );
 
     return response.status(serviceData.res.code).json(serviceData.res);
