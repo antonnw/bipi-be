@@ -207,7 +207,7 @@ export class ArticlesService {
 
   async findOne(id: string) {
     try {
-      const article: Article = await this.prisma.article.findFirstOrThrow({
+      const article = await this.prisma.article.findFirstOrThrow({
         where: { id, isDeleted: false },
         include: {
           country: { select: { name: true } },
@@ -217,6 +217,11 @@ export class ArticlesService {
           articleBookmarks: { select: { id: true } },
           articleFavorites: { select: { id: true } },
           articleGallery: { where: { isDeleted: false } },
+          user: {
+            include: {
+              traveler: true,
+            },
+          },
         },
       });
 
@@ -231,6 +236,10 @@ export class ArticlesService {
         where: { id },
         data: { views: { increment: 1 } },
       });
+
+      delete article.user.password;
+      delete article.user.tokenResetPassword;
+      delete article.user.tokenFcm;
 
       const transformedArticle = {
         ...article,

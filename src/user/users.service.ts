@@ -1,12 +1,13 @@
-import { Injectable, HttpStatus, UnauthorizedException } from '@nestjs/common';
+import { Injectable, HttpStatus } from '@nestjs/common';
 import { User } from '@prisma/client';
 import { ConfigService } from '@nestjs/config';
 
 import { PrismaService } from '../prisma/prisma.service';
+import { LoggerService } from 'src/logger/logger.service';
+import { FileHandlerService } from 'src/file-hander/file-handler.service';
 import { UpdateProfileDto, UpdateUserSettingDto } from './dto';
 import { serviceData, getUtcDateTime, errorHandler } from 'src/common/utils';
-import { FileHandlerService } from 'src/file-hander/file-handler.service';
-import { LoggerService } from 'src/logger/logger.service';
+import { AssetsDirEnum } from 'src/common/enum';
 import * as messages from 'src/common/messages.json';
 
 @Injectable()
@@ -57,9 +58,7 @@ export class UsersService {
       });
 
       users.forEach((user) => {
-        delete user.password;
-        delete user.tokenResetPassword;
-        delete user.tokenFcm;
+        this.deletePasswordAndGenerateImageUrl(user);
       });
 
       return serviceData(
@@ -75,7 +74,7 @@ export class UsersService {
 
   async profile(username: string) {
     try {
-      const user = await this.prisma.user.findFirstOrThrow({
+      let user = await this.prisma.user.findFirstOrThrow({
         where: { username, isDeleted: false, isBlocked: false },
         include: {
           traveler: true,
@@ -91,9 +90,7 @@ export class UsersService {
         },
       });
 
-      delete user.password;
-      delete user.tokenResetPassword;
-      delete user.tokenFcm;
+      user = this.deletePasswordAndGenerateImageUrl(user);
 
       return serviceData(
         messages.eng.user['get-profile-success'],
@@ -108,16 +105,15 @@ export class UsersService {
 
   async settingProfile(loggedInUser: User) {
     try {
-      const user = await this.prisma.user.findFirstOrThrow({
+      let user = await this.prisma.user.findFirstOrThrow({
         where: { id: loggedInUser.id, isDeleted: false, isBlocked: false },
         include: {
           traveler: true,
+          userSetting: true,
         },
       });
 
-      delete user.password;
-      delete user.tokenResetPassword;
-      delete user.tokenFcm;
+      user = this.deletePasswordAndGenerateImageUrl(user);
 
       return serviceData(
         messages.eng.user['get-profile-success'],
@@ -130,80 +126,49 @@ export class UsersService {
     }
   }
 
-  async updateSettingProfile(dto: UpdateProfileDto, loggedInUser: User) {
-    const imagePath = this.config.getOrThrow('PATH_TRAVELER_IMAGE');
-    let uploadedFileName: string;
-
+  async updateSettingProfile(dto: UpdateProfileDto, image, loggedInUser: User) {
     try {
-      return await this.prisma.$transaction(async (tx) => {
-        const user = await tx.user.findFirstOrThrow({
-          where: { id: loggedInUser.id, isDeleted: false, isBlocked: false },
-          include: {
-            traveler: true,
-          },
-        });
+      const traveler = await this.prisma.traveler.findFirst({
+        where: { userId: loggedInUser.id },
+      });
 
-        const updatedUser: User = await this.prisma.user.update({
-          where: { id: loggedInUser.id },
-          data: {
-            email: dto.email,
-            username: dto.username,
-            traveler: {
-              update: {
-                // TODO: update occupation
-                name: dto.name,
-                birthDate: dto.birthDate,
-                bio: dto.bio,
-              },
-            },
-            updatedBy: loggedInUser.id,
-            updatedAt: getUtcDateTime(),
-          },
-        });
-
-        if (dto.image) {
-          this.fileHandler.deleteAssetFile(imagePath + user.traveler.image);
-
-          uploadedFileName = this.fileHandler.handleAssetUpload(
-            dto.image.base64,
-            imagePath,
-            dto.image.filename,
-          );
-        }
-
-        const updatedTraveler = await this.prisma.traveler.update({
-          where: { userId: user.id },
-          data: {
-            image: uploadedFileName,
-          },
-        });
-
-        return serviceData(
-          messages.eng.user['update-profile-success'],
-          HttpStatus.OK,
-          updatedUser,
+      image &&
+        this.fileHandler.deleteAssetFile(
+          AssetsDirEnum.TRAVELER_IMAGE + traveler.image,
         );
-      });
-    } catch (error) {
-      this.logger.logToTextFile(error);
-      return errorHandler(messages.eng.user['update-profile-fail'], error);
-    }
-  }
 
-  async setting(user: User) {
-    try {
-      const userSetting = await this.prisma.userSetting.findFirstOrThrow({
-        where: { userId: user.id },
+      let updatedUser = await this.prisma.user.update({
+        where: { id: loggedInUser.id },
+        data: {
+          email: dto.email,
+          username: dto.username,
+          traveler: {
+            update: {
+              occupation: dto.occupation,
+              name: dto.name,
+              birthDate: new Date(dto.birthDate),
+              bio: dto.bio,
+              image: image ? image.filename : traveler.image,
+            },
+          },
+          updatedBy: loggedInUser.id,
+          updatedAt: getUtcDateTime(),
+        },
+        include: {
+          traveler: true,
+        },
       });
+
+      updatedUser = this.deletePasswordAndGenerateImageUrl(updatedUser);
 
       return serviceData(
-        messages.eng.user['get-user-setting-success'],
+        messages.eng.user['update-profile-success'],
         HttpStatus.OK,
-        userSetting,
+        updatedUser,
       );
     } catch (error) {
       this.logger.logToTextFile(error);
-      return errorHandler(messages.eng.user['get-user-setting-fail'], error);
+      return errorHandler(messages.eng.user['update-profile-fail'], error);
     }
   }
 
@@ -269,5 +234,20 @@ export class UsersService {
       this.logger.logToTextFile(error);
       return errorHandler(messages.eng.user['get-user-statistic-fail'], error);
     }
+  }
+
+  deletePasswordAndGenerateImageUrl(user) {
+    delete user.password;
+    delete user.tokenResetPassword;
+    delete user.tokenFcm;
+
+    if (user.traveler.image && !user.traveler.image.startsWith('http')) {
+      user.traveler.image =
+        this.config.get('APP_URL') +
+        AssetsDirEnum.TRAVELER_IMAGE +
+        user.traveler.image;
+    }
+
+    return user;
   }
 }

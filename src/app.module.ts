@@ -5,10 +5,11 @@ import {
   RequestMethod,
 } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
+import { ServeStaticModule } from '@nestjs/serve-static';
+import { join } from 'path';
 
 import { AuthModule } from 'src/auth/auth.module';
 import { PrismaModule } from './prisma/prisma.module';
-
 import { LoggerModule } from 'src/logger/logger.module';
 import { FileHandlerModule } from 'src/file-hander/file-handler.module';
 import { ArticlesModule } from 'src/articles/articles.module';
@@ -17,13 +18,17 @@ import { TourismModule } from 'src/tourism/tourism.module';
 import { UsersModule } from './user/user.module';
 import { NotificationsModule } from 'src/notifications/notifications.module';
 import { envValidationSchema } from './common/utils';
-import { LimitListMiddleware } from './common/middlewares/limit-list.middleware';
+import { LimitListMiddleware } from './common/middlewares';
 
 @Module({
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
       validationSchema: envValidationSchema,
+    }),
+    ServeStaticModule.forRoot({
+      serveRoot: '/assets',
+      rootPath: 'assets',
     }),
     PrismaModule,
     LoggerModule,

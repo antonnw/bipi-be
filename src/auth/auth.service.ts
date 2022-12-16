@@ -6,10 +6,15 @@ import * as bcrypt from 'bcrypt';
 import * as passwordGenerator from 'generate-password';
 
 import { PrismaService } from '../prisma/prisma.service';
-import { LoginDto } from './dto';
-import { serviceData, getUtcDateTime, errorHandler } from 'src/common/utils';
-import * as moment from 'moment';
+import { LoginDto, RegisterDto } from './dto';
+import {
+  serviceData,
+  getUtcDateTime,
+  errorHandler,
+  randomString,
+} from 'src/common/utils';
 import { ConfigEnum } from 'src/common/enum';
+import { Traveler } from '@prisma/client';
 @Injectable()
 export class AuthService {
   constructor(
@@ -37,25 +42,57 @@ export class AuthService {
     }
   }
 
-  // TODO: create userSetting also
-  async register(authDto: LoginDto) {
+  async register(dto: RegisterDto) {
     try {
-      const password = await bcrypt.hash(
-        authDto.password,
-        ConfigEnum.PASSWORD_SALT,
-      );
+      return await this.prisma.$transaction(async (tx) => {
+        const password = await bcrypt.hash(
+          dto.password,
+          ConfigEnum.PASSWORD_SALT,
+        );
 
-      const user = await this.prisma.user.create({
-        data: {
-          email: authDto.email,
-          username: moment().utc().format('YYYYMMDDHHmmss'),
-          password,
-          createdAt: getUtcDateTime(),
-        },
-      });
+        // if password and confirmPasswiord is not equal then return service data bad request
+        if (dto.password !== dto.confirmPassword) {
+          return serviceData('Register Failed', HttpStatus.BAD_REQUEST, null, {
+            message: 'Password and Confirm Password is not equal!',
+          });
+        }
 
-      return serviceData('Register Success', HttpStatus.CREATED, {
-        access_token: await this.signToken(user.id, user.email),
+        const user = await tx.user.create({
+          data: {
+            email: dto.email,
+            username: dto.email.split('@')[0] + '-' + randomString(8),
+            password,
+            createdAt: getUtcDateTime(),
+          },
+        });
+
+        await tx.traveler.create({
+          data: {
+            name: dto.name,
+            phone: '',
+            image: '',
+            user: {
+              connect: { id: user.id },
+            },
+            createdAt: getUtcDateTime(),
+            createdBy: user.id,
+          },
+        });
+
+        await tx.userSetting.create({
+          data: {
+            user: {
+              connect: { id: user.id },
+            },
+            allowEmailNotification: false,
+            recommendedReading: false,
+            newPostFromBipiStaff: false,
+          },
+        });
+
+        return serviceData('Register Success', HttpStatus.CREATED, {
+          access_token: await this.signToken(user.id, user.email),
+        });
       });
     } catch (error) {
       if (error instanceof PrismaClientKnownRequestError) {

@@ -6,19 +6,9 @@ import {
   ConfigEnum,
   ArticleStatus,
 } from '../src/common/enum';
+import { randomString } from '../src/common/utils';
 
 const prisma = new PrismaClient();
-
-// function to generate unique random string
-function makeid(length) {
-  let result = '';
-  const characters =
-    'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
-  const charactersLength = characters.length;
-  for (let i = 0; i < length; i++)
-    result += characters.charAt(Math.floor(Math.random() * charactersLength));
-  return result;
-}
 
 function randomNumber(max) {
   return Math.floor(Math.random() * max);
@@ -85,10 +75,10 @@ async function main() {
   const users = [];
   for (let i = 0; i < 10; i++) {
     const country = await prisma.country.upsert({
-      where: { name: `country-${makeid(20)}` },
+      where: { name: `country-${randomString(20)}` },
       update: {},
       create: {
-        name: `country-${makeid(20)}`,
+        name: `country-${randomString(20)}`,
         createdBy: adminUser.id,
         createdAt: new Date(),
       },
@@ -98,10 +88,10 @@ async function main() {
     // foreach 10 data to create random city name for each country
     for (let j = 0; j < 10; j++) {
       const city = await prisma.city.upsert({
-        where: { name: `city-${makeid(20)}` },
+        where: { name: `city-${randomString(20)}` },
         update: {},
         create: {
-          name: `city-${makeid(20)}`,
+          name: `city-${randomString(20)}`,
           createdBy: adminUser.id,
           createdAt: new Date(),
           country: {
@@ -116,10 +106,10 @@ async function main() {
   // foreach 10 data to create random tags
   for (let i = 0; i < 10; i++) {
     const category = await prisma.category.upsert({
-      where: { name: `category-${makeid(20)}` },
+      where: { name: `category-${randomString(20)}` },
       update: {},
       create: {
-        name: `category-${makeid(20)}`,
+        name: `category-${randomString(20)}`,
         createdBy: adminUser.id,
         createdAt: new Date(),
       },
@@ -127,10 +117,10 @@ async function main() {
     categories.push(category);
 
     const tag = await prisma.tag.upsert({
-      where: { name: `tag-${makeid(20)}` },
+      where: { name: `tag-${randomString(20)}` },
       update: {},
       create: {
-        name: `tag-${makeid(20)}`,
+        name: `tag-${randomString(20)}`,
         createdBy: adminUser.id,
         createdAt: new Date(),
       },
@@ -142,8 +132,8 @@ async function main() {
   for (let i = 1; i <= 8; i++) {
     const user = await prisma.user.create({
       data: {
-        email: `user-${makeid(20)}`,
-        username: `user-${makeid(20)}`,
+        email: `user-${randomString(20)}`,
+        username: `user-${randomString(20)}`,
         password: await bcrypt.hash('12345678', ConfigEnum.PASSWORD_SALT),
         isTraveler: true,
         traveler: {
@@ -171,7 +161,7 @@ async function main() {
       data: {
         title: `article-${i}`,
         content: `article-content-${i}`,
-        slug: `article-${makeid(20)}`,
+        slug: `article-${randomString(20)}`,
         image: '',
         imageCaption: '',
         publishStatus: ArticleStatus.PUBLISHED,
@@ -201,7 +191,7 @@ async function main() {
         data: {
           title: `sub-article-${j}`,
           content: `sub-article-content-${j}`,
-          slug: `sub-article-${makeid(20)}`,
+          slug: `sub-article-${randomString(20)}`,
           image: '',
           imageCaption: '',
           publishStatus: ArticleStatus.PUBLISHED,
@@ -231,7 +221,7 @@ async function main() {
       for (let j = 1; j <= 3; j++) {
         const comments = await prisma.articleComment.create({
           data: {
-            comment: `comment-${makeid(20)}`,
+            comment: `comment-${randomString(20)}`,
             createdBy: adminUser.id,
             createdAt: new Date(),
             user: {
@@ -247,7 +237,7 @@ async function main() {
         for (let k = 1; k <= 2; k++) {
           const subcomments = await prisma.articleComment.create({
             data: {
-              comment: `subcomment-${makeid(20)}`,
+              comment: `subcomment-${randomString(20)}`,
               createdBy: adminUser.id,
               createdAt: new Date(),
               isSubComment: true,
