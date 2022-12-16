@@ -1,18 +1,15 @@
 import {
-  IsBoolean,
   IsNotEmpty,
-  IsObject,
-  IsNotEmptyObject,
+  IsOptional,
   IsString,
   IsEmail,
-  IsDate,
+  IsMimeType,
 } from 'class-validator';
-
+import { Express } from 'express';
 export class UpdateProfileDto {
-  @IsObject()
-  @IsNotEmpty()
-  @IsNotEmptyObject()
-  image: { filename: string; base64: string };
+  @IsOptional()
+  @IsMimeType()
+  image: Express.Multer.File;
 
   @IsString()
   @IsNotEmpty()
@@ -26,11 +23,14 @@ export class UpdateProfileDto {
   @IsNotEmpty()
   username: string;
 
-  @IsDate()
   @IsNotEmpty()
   birthDate: Date;
 
   @IsString()
   @IsNotEmpty()
   bio: string;
+
+  @IsString()
+  @IsNotEmpty()
+  occupation: string;
 }

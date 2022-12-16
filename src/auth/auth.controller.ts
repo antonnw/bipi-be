@@ -14,7 +14,7 @@ import { Request, Response } from 'express';
 import { LoggerService } from 'src/logger/logger.service';
 import { FacebookGuard, GoogleOauthGuard, TwitterGuard } from './guards';
 import { AuthService } from './auth.service';
-import { LoginDto } from './dto';
+import { LoginDto, RegisterDto } from './dto';
 
 @Controller('auth')
 export class AuthController {
@@ -47,7 +47,7 @@ export class AuthController {
   @Post('register')
   async register(
     @Req() request: Request,
-    @Body() dto: LoginDto,
+    @Body() dto: RegisterDto,
     @Res() response: Response,
   ) {
     const serviceData = await this.authService.register(dto);

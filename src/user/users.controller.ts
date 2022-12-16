@@ -8,15 +8,19 @@ import {
   Res,
   Query,
   Param,
+  UseInterceptors,
+  UploadedFile,
 } from '@nestjs/common';
-import { Request, Response } from 'express';
+import { Request, Response, Express } from 'express';
 import { User } from '@prisma/client';
 
 import { GetUser } from 'src/common/decorators';
 import { JwtGuard } from 'src/common/guards';
+import { LocalFilesInterceptor } from 'src/common/interceptors';
+import { AssetsDirEnum } from 'src/common/enum';
 import { UsersService } from './users.service';
-import { UpdateProfileDto, UpdateUserSettingDto } from './dto';
 import { LoggerService } from 'src/logger/logger.service';
+import { UpdateProfileDto, UpdateUserSettingDto } from './dto';
 
 @Controller('users')
 export class UsersController {
@@ -87,14 +91,25 @@ export class UsersController {
   }
 
   @UseGuards(JwtGuard)
+  @UseInterceptors(
+    LocalFilesInterceptor({
+      fieldName: 'image',
+      path: AssetsDirEnum.TRAVELER_IMAGE,
+    }),
+  )
   @Patch('setting/profile')
   async updateSettingProfile(
     @GetUser() user: User,
     @Body() dto: UpdateProfileDto,
+    @UploadedFile() image: Express.Multer.File,
     @Req() request: Request,
     @Res() response: Response,
   ) {
-    const serviceData = await this.usersService.updateSettingProfile(dto, user);
+    const serviceData = await this.usersService.updateSettingProfile(
+      dto,
+      image,
+      user,
+    );
 
     await this.loggerService.logToDatabase(
       request,
@@ -104,27 +119,6 @@ export class UsersController {
       'updateSettingProfile',
       serviceData['errorNotes'],
       user,
-    );
-
-    return response.status(serviceData.res.code).json(serviceData.res);
-  }
-
-  @UseGuards(JwtGuard)
-  @Get('settings')
-  async setting(
-    @GetUser() user: User,
-    @Req() request: Request,
-    @Res() response: Response,
-  ) {
-    const serviceData = await this.usersService.setting(user);
-
-    await this.loggerService.logToDatabase(
-      request,
-      serviceData.res,
-      serviceData.activity,
-      'Users',
-      'setting',
-      serviceData['errorNotes'],
     );
 
     return response.status(serviceData.res.code).json(serviceData.res);

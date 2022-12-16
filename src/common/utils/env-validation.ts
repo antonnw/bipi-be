@@ -12,7 +12,6 @@ export const envValidationSchema = Joi.object({
   JWT_SECRET: Joi.string().required(),
   JWT_EXPIRES_IN: Joi.string().required(),
 
-  PATH_BANNER_IMAGE: Joi.string().required(),
   PATH_ARTICLE_IMAGE: Joi.string().required(),
   PATH_HOTEL_IMAGE: Joi.string().required(),
   PATH_TOURISM_IMAGE: Joi.string().required(),

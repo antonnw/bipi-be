@@ -24,10 +24,9 @@ export class FileHandlerService {
     }
   }
 
-  // 'images/banners'
   moveAssetFile(path: string, filename: string, isDelete = false) {
-    const oldDir = 'assets/' + path + filename;
-    const newDir = `assets/${path}/${isDelete && 'deleted/'}`;
+    const oldDir = path + filename;
+    const newDir = `${path}/${isDelete && 'deleted/'}`;
 
     if (!fs.existsSync(oldDir)) {
       throw new InternalServerErrorException(
@@ -43,14 +42,10 @@ export class FileHandlerService {
   }
 
   deleteAssetFile(path: string) {
-    const dir = `assets/${path}`;
-
-    if (!fs.existsSync(dir)) {
-      throw new InternalServerErrorException(
-        `Can't move file, the old '${dir}' directory does not exist`,
-      );
+    if (!fs.existsSync(path)) {
+      console.log(`the '${path}' directory does not exist`);
     } else {
-      fs.unlinkSync(dir);
+      fs.unlinkSync(path);
     }
   }
 }
