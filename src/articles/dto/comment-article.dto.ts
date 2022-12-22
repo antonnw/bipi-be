@@ -12,4 +12,8 @@ export class CommentArticleDto {
   @IsString()
   @IsOptional()
   mainCommentId: string;
+
+  @IsString()
+  @IsOptional()
+  replyTo: string;
 }

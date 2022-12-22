@@ -1,6 +1,5 @@
 import { Injectable, HttpStatus } from '@nestjs/common';
 import { Merchant, User, Country } from '@prisma/client';
-import { PrismaClientKnownRequestError } from '@prisma/client/runtime';
 import { ConfigService } from '@nestjs/config';
 
 import { PrismaService } from '../prisma/prisma.service';
@@ -94,7 +93,6 @@ export class TourismService {
 
       return serviceData('Create Tourism Success', HttpStatus.CREATED, tourism);
     } catch (error) {
-      this.logger.logToTextFile(error);
       uploadedFileName &&
         this.fileHandler.deleteAssetFile(imagePath + uploadedFileName);
       return errorHandler('Create Tourism Failed', error);
@@ -120,7 +118,6 @@ export class TourismService {
 
       return serviceData('Get Tourisms Success', HttpStatus.OK, hotels);
     } catch (error) {
-      this.logger.logToTextFile(error);
       return errorHandler('Get Tourisms Failed', error);
     }
   }
@@ -141,7 +138,6 @@ export class TourismService {
 
       return serviceData('Get Tourism Success', HttpStatus.OK, merchant);
     } catch (error) {
-      this.logger.logToTextFile(error);
       return errorHandler('Get Tourism Failed', error);
     }
   }
@@ -239,7 +235,6 @@ export class TourismService {
         updatedTourism,
       );
     } catch (error) {
-      this.logger.logToTextFile(error);
       uploadedFileName &&
         this.fileHandler.deleteAssetFile(imagePath + uploadedFileName);
       return errorHandler('Update Tourism Failed', error);
@@ -269,7 +264,6 @@ export class TourismService {
 
       return serviceData('Delete Tourism Success', HttpStatus.OK);
     } catch (error) {
-      this.logger.logToTextFile(error);
       return errorHandler('Delete Tourism Failed', error);
     }
   }

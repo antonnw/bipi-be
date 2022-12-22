@@ -1,7 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { User } from '@prisma/client';
-import * as fs from 'fs';
 
 import { PrismaService } from 'src/prisma/prisma.service';
 import { getUtcDateTime } from 'src/common/utils/get-utc-datetime';
@@ -52,17 +51,4 @@ export class LoggerService {
       },
     });
   }
-
-  logToTextFile = (e: any) => {
-    const error = {
-      '[ErrorDate]': getUtcDateTime(),
-      '[ExceptionType]': e.name,
-      '[ErrorMesage]': e.message,
-      '[StackTrace]': JSON.stringify(e.stack),
-    };
-
-    fs.appendFile('logs.txt', JSON.stringify(error) + '\r\n', function (err) {
-      if (err) throw err;
-    });
-  };
 }

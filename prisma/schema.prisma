@@ -83,6 +83,8 @@ model UserSetting {
   newPostFromBipiStaff   Boolean   @default(false) @map("new_post_from_bipi_staff")
   allowEmailNotification Boolean   @default(false) @map("allow_email_notification")
   updatedAt              DateTime? @map("updated_at")
+
+  // @@map("bp_user_setting")
 }
 
 model Country {
@@ -202,6 +204,7 @@ model Article {
   publishStatus  Int       @default(0) @map("publish_status") @db.Int // default draft
   views          Int       @default(0)
   likes          Int       @default(0)
+  bookmarks      Int       @default(0)
   comments       Int       @default(0)
   createdBy      String    @map("created_by") @db.VarChar(50)
   updatedBy      String?   @map("updated_by") @db.VarChar(50)
@@ -429,6 +432,7 @@ model ArticleComment {
   userId        String    @map("user_id") @db.VarChar(50)
   isSubComment  Boolean   @default(false) @map("is_sub_comment")
   mainCommentId String?   @map("main_comment_id") @db.VarChar(50)
+  replyTo       String?   @map("reply_to") @db.VarChar(50)
   comment       String    @db.Text
   createdBy     String    @map("created_by") @db.VarChar(50)
   updatedBy     String?   @map("updated_by") @db.VarChar(50)
