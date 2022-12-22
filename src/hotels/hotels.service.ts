@@ -95,7 +95,6 @@ export class HotelsService {
 
       return serviceData('Create Hotel Success', HttpStatus.CREATED, hotel);
     } catch (error) {
-      this.logger.logToTextFile(error);
       uploadedFileName &&
         this.fileHandler.deleteAssetFile(imagePath + uploadedFileName);
       return errorHandler('Create Hotel Failed', error);
@@ -121,7 +120,6 @@ export class HotelsService {
 
       return serviceData('Get Hotels Success', HttpStatus.OK, hotels);
     } catch (error) {
-      this.logger.logToTextFile(error);
       return serviceData(
         'Get Hotels Failed',
         HttpStatus.INTERNAL_SERVER_ERROR,
@@ -147,7 +145,6 @@ export class HotelsService {
 
       return serviceData('Get Hotel Success', HttpStatus.OK, hotel);
     } catch (error) {
-      this.logger.logToTextFile(error);
       return errorHandler('Get Hotel Failed', error);
     }
   }
@@ -243,7 +240,6 @@ export class HotelsService {
 
       return serviceData('Update Hotel Success', HttpStatus.OK, updatedHotel);
     } catch (error) {
-      this.logger.logToTextFile(error);
       uploadedFileName &&
         this.fileHandler.deleteAssetFile(imagePath + uploadedFileName);
       return errorHandler('Update Hotel Failed', error);
@@ -276,7 +272,6 @@ export class HotelsService {
 
       return serviceData('Delete Hotel Success', HttpStatus.OK);
     } catch (error) {
-      this.logger.logToTextFile(error);
       return errorHandler('Delete Hotel Failed', error);
     }
   }

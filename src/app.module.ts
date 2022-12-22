@@ -6,7 +6,6 @@ import {
 } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { ServeStaticModule } from '@nestjs/serve-static';
-import { join } from 'path';
 
 import { AuthModule } from 'src/auth/auth.module';
 import { PrismaModule } from './prisma/prisma.module';
@@ -18,7 +17,7 @@ import { TourismModule } from 'src/tourism/tourism.module';
 import { UsersModule } from './user/user.module';
 import { NotificationsModule } from 'src/notifications/notifications.module';
 import { envValidationSchema } from './common/utils';
-import { LimitListMiddleware } from './common/middlewares';
+import { LimitListMiddleware, LogsMiddleware } from './common/middlewares';
 
 @Module({
   imports: [
@@ -43,6 +42,7 @@ import { LimitListMiddleware } from './common/middlewares';
 })
 export class AppModule implements NestModule {
   configure(consumer: MiddlewareConsumer) {
+    consumer.apply(LogsMiddleware).forRoutes('*');
     consumer
       .apply(LimitListMiddleware)
       .forRoutes(

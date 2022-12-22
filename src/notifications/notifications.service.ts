@@ -62,7 +62,6 @@ export class NotificationsService {
         notifications,
       );
     } catch (error) {
-      this.logger.logToTextFile(error);
       return errorHandler(
         messages.eng.notification['get-notifications-fail'],
         error,
@@ -82,7 +81,6 @@ export class NotificationsService {
         HttpStatus.OK,
       );
     } catch (error) {
-      this.logger.logToTextFile(error);
       return errorHandler(
         messages.eng.notification['read-notification-fail'],
         error,
@@ -106,7 +104,6 @@ export class NotificationsService {
         HttpStatus.OK,
       );
     } catch (error) {
-      this.logger.logToTextFile(error);
       return errorHandler(
         messages.eng.notification['delete-notification-fail'],
         error,

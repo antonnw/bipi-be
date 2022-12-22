@@ -1,6 +1,5 @@
 import { Injectable, NestMiddleware, HttpStatus } from '@nestjs/common';
 import { Request, Response, NextFunction } from 'express';
-import { serviceData } from '../utils';
 
 @Injectable()
 export class LimitListMiddleware implements NestMiddleware {
@@ -17,6 +16,7 @@ export class LimitListMiddleware implements NestMiddleware {
         })
         .end();
     }
+
     next();
   }
 }

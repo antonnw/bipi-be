@@ -3,8 +3,9 @@ import {
   PrismaClientKnownRequestError,
   PrismaClientValidationError,
 } from '@prisma/client/runtime';
+import * as fs from 'fs';
 
-import { serviceData } from './service-data';
+import { serviceData, getUtcDateTime } from './';
 
 export function errorHandler(activity: string, error: any) {
   if (error instanceof PrismaClientKnownRequestError) {
@@ -27,6 +28,8 @@ export function errorHandler(activity: string, error: any) {
     return serviceData(activity, HttpStatus.NOT_FOUND, null, error.message);
   }
 
+  logToTextFile(error);
+
   return serviceData(
     activity,
     HttpStatus.INTERNAL_SERVER_ERROR,
@@ -34,3 +37,20 @@ export function errorHandler(activity: string, error: any) {
     error.response ? error.response.message : error,
   );
 }
+
+const logToTextFile = (e: any) => {
+  const error = {
+    '[ErrorDate]': getUtcDateTime(),
+    '[ExceptionType]': e.name,
+    '[ErrorMesage]': e.message,
+    '[StackTrace]': JSON.stringify(e.stack),
+  };
+
+  fs.appendFile(
+    'error-logs.txt',
+    JSON.stringify(error) + '\r\n',
+    function (err) {
+      if (err) throw err;
+    },
+  );
+};

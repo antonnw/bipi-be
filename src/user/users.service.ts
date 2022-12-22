@@ -67,7 +67,6 @@ export class UsersService {
         users,
       );
     } catch (error) {
-      this.logger.logToTextFile(error);
       return errorHandler(messages.eng.user['get-users-fail'], error);
     }
   }
@@ -98,7 +97,6 @@ export class UsersService {
         user,
       );
     } catch (error) {
-      this.logger.logToTextFile(error);
       return errorHandler(messages.eng.user['get-profile-fail'], error);
     }
   }
@@ -121,7 +119,6 @@ export class UsersService {
         user,
       );
     } catch (error) {
-      this.logger.logToTextFile(error);
       return errorHandler(messages.eng.user['get-profile-fail'], error);
     }
   }
@@ -167,7 +164,6 @@ export class UsersService {
         updatedUser,
       );
     } catch (error) {
-      this.logger.logToTextFile(error);
       return errorHandler(messages.eng.user['update-profile-fail'], error);
     }
   }
@@ -188,7 +184,6 @@ export class UsersService {
         updatedUserSetting,
       );
     } catch (error) {
-      this.logger.logToTextFile(error);
       return errorHandler(messages.eng.user['update-user-setting-fail'], error);
     }
   }
@@ -205,7 +200,6 @@ export class UsersService {
         articles,
       );
     } catch (error) {
-      this.logger.logToTextFile(error);
       return errorHandler(messages.eng.user['get-user-statistic-fail'], error);
     }
   }
@@ -231,7 +225,6 @@ export class UsersService {
         article,
       );
     } catch (error) {
-      this.logger.logToTextFile(error);
       return errorHandler(messages.eng.user['get-user-statistic-fail'], error);
     }
   }
