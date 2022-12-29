@@ -133,7 +133,7 @@ export class ArticlesService {
         });
       }
 
-      let articles = await this.prisma.article.findMany({
+      let articles: any = await this.prisma.article.findMany({
         where: {
           isDeleted: false,
           ...(query.search && {
@@ -144,7 +144,9 @@ export class ArticlesService {
               { city: { name: { contains: query.search } } },
             ],
           }),
-          ...(query.createdByUser && { userId: query.createdByUser }),
+          ...(query.createdByUser && {
+            user: { username: query.createdByUser },
+          }),
           ...(query.createdByGroup === 'admin'
             ? { user: { isAdmin: true } }
             : { user: { isTraveler: true } }),
@@ -232,12 +234,19 @@ export class ArticlesService {
         article['mainArticle'] = mainArticle;
       }
 
-      const subArticles = await this.prisma.article.findMany({
+      let subArticles = await this.prisma.article.findMany({
         where: {
           isDeleted: false,
           mainArticleId: article.id,
         },
       });
+
+      subArticles = subArticles.map((subArticle) => ({
+        ...subArticle,
+        readingTime: readingTime(subArticle.content, {
+          wordsPerMinute: ConfigEnum.WPM_READING_TIME,
+        }),
+      }));
 
       await this.prisma.article.update({
         where: { id },

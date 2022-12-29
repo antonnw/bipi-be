@@ -191,6 +191,7 @@ async function main() {
         data: {
           title: `sub-article-${j}`,
           content: `sub-article-content-${j}`,
+          description: `sub-article-description-${j}`,
           slug: `sub-article-${randomString(20)}`,
           image: '',
           imageCaption: '',
