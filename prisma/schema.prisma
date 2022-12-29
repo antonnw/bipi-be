@@ -194,6 +194,7 @@ model Article {
   title          String    @db.VarChar(200)
   slug           String    @unique @db.VarChar(200)
   content        String    @db.LongText
+  description    String?   @db.LongText
   image          String    @db.VarChar(50)
   imageCaption   String    @db.Text
   hasMap         Boolean   @default(false) @map("has_map")
