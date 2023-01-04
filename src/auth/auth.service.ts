@@ -35,7 +35,7 @@ export class AuthService {
         throw 'Credentials incorrect';
 
       return serviceData('Login Success', HttpStatus.OK, {
-        access_token: await this.signToken(user.id, user.email),
+        access_token: await this.signToken(user.id, user.email, user.username),
       });
     } catch (error) {
       return serviceData('Login Failed', HttpStatus.FORBIDDEN, null, error);
@@ -91,7 +91,11 @@ export class AuthService {
         });
 
         return serviceData('Register Success', HttpStatus.CREATED, {
-          access_token: await this.signToken(user.id, user.email),
+          access_token: await this.signToken(
+            user.id,
+            user.email,
+            user.username,
+          ),
         });
       });
     } catch (error) {
@@ -149,17 +153,22 @@ export class AuthService {
       });
 
       return serviceData('Login Success', HttpStatus.OK, {
-        access_token: await this.signToken(user.id, user.email),
+        access_token: await this.signToken(user.id, user.email, user.username),
       });
     } catch (error) {
       return serviceData('Login Failed', HttpStatus.FORBIDDEN, null, error);
     }
   }
 
-  async signToken(userId: string, email: string): Promise<string> {
+  async signToken(
+    userId: string,
+    email: string,
+    username: string,
+  ): Promise<string> {
     const payload = {
       id: userId,
       email,
+      username,
     };
 
     const secret = this.config.get('JWT_SECRET');

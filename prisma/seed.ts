@@ -81,6 +81,7 @@ async function main() {
         name: `country-${randomString(20)}`,
         createdBy: adminUser.id,
         createdAt: new Date(),
+        updatedAt: new Date(),
       },
     });
     countries.push(country);
@@ -94,6 +95,7 @@ async function main() {
           name: `city-${randomString(20)}`,
           createdBy: adminUser.id,
           createdAt: new Date(),
+          updatedAt: new Date(),
           country: {
             connect: { id: country.id },
           },
@@ -112,6 +114,7 @@ async function main() {
         name: `category-${randomString(20)}`,
         createdBy: adminUser.id,
         createdAt: new Date(),
+        updatedAt: new Date(),
       },
     });
     categories.push(category);
@@ -123,6 +126,7 @@ async function main() {
         name: `tag-${randomString(20)}`,
         createdBy: adminUser.id,
         createdAt: new Date(),
+        updatedAt: new Date(),
       },
     });
     tags.push(tag);
@@ -167,6 +171,7 @@ async function main() {
         publishStatus: ArticleStatus.PUBLISHED,
         createdBy: users[randomNumber(7)].id,
         createdAt: new Date(),
+        updatedAt: new Date(),
         category: {
           connect: { id: categories[randomNumber(9)].id },
         },
@@ -200,6 +205,7 @@ async function main() {
           mainArticleId: articles.id,
           createdBy: adminUser.id,
           createdAt: new Date(),
+          updatedAt: new Date(),
           category: {
             connect: { id: categories[randomNumber(9)].id },
           },
@@ -225,6 +231,7 @@ async function main() {
             comment: `comment-${randomString(20)}`,
             createdBy: adminUser.id,
             createdAt: new Date(),
+            updatedAt: new Date(),
             user: {
               connect: { id: users[Math.floor(Math.random() * 4)].id },
             },
@@ -241,6 +248,7 @@ async function main() {
               comment: `subcomment-${randomString(20)}`,
               createdBy: adminUser.id,
               createdAt: new Date(),
+              updatedAt: new Date(),
               isSubComment: true,
               mainCommentId: comments.id,
               user: {

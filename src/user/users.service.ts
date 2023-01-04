@@ -6,8 +6,13 @@ import { PrismaService } from '../prisma/prisma.service';
 import { LoggerService } from 'src/logger/logger.service';
 import { FileHandlerService } from 'src/file-hander/file-handler.service';
 import { UpdateProfileDto, UpdateUserSettingDto } from './dto';
-import { serviceData, getUtcDateTime, errorHandler } from 'src/common/utils';
-import { AssetsDirEnum } from 'src/common/enum';
+import {
+  serviceData,
+  getUtcDateTime,
+  errorHandler,
+  readingTime,
+} from 'src/common/utils';
+import { AssetsDirEnum, ConfigEnum } from 'src/common/enum';
 import * as messages from 'src/common/messages.json';
 
 @Injectable()
@@ -90,6 +95,14 @@ export class UsersService {
       });
 
       user = this.deletePasswordAndGenerateImageUrl(user);
+
+      user.articles = user.articles.map((article: any) => {
+        article.readingTime = readingTime(article.content, {
+          wordsPerMinute: ConfigEnum.WPM_READING_TIME,
+        });
+
+        return article;
+      });
 
       return serviceData(
         messages.eng.user['get-profile-success'],
@@ -234,7 +247,7 @@ export class UsersService {
     delete user.tokenResetPassword;
     delete user.tokenFcm;
 
-    if (user.traveler.image && !user.traveler.image.startsWith('http')) {
+    if (user.traveler?.image && !user.traveler?.image.startsWith('http')) {
       user.traveler.image =
         this.config.get('APP_URL') +
         AssetsDirEnum.TRAVELER_IMAGE +
