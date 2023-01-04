@@ -29,7 +29,7 @@ model User {
   updatedBy String?   @map("updated_by") @db.VarChar(50)
   deletedBy String?   @map("deleted_by") @db.VarChar(50)
   createdAt DateTime  @default(now()) @map("created_at")
-  updatedAt DateTime? @map("updated_at")
+  updatedAt DateTime? @default(now()) @map("updated_at")
   deletedAt DateTime? @map("deleted_at")
   isDeleted Boolean   @default(false) @map("is_deleted")
 
@@ -68,7 +68,7 @@ model Traveler {
   updatedBy  String?   @map("updated_by") @db.VarChar(50)
   deletedBy  String?   @map("deleted_by") @db.VarChar(50)
   createdAt  DateTime  @default(now()) @map("created_at")
-  updatedAt  DateTime? @map("updated_at")
+  updatedAt  DateTime? @default(now()) @map("updated_at")
   deletedAt  DateTime? @map("deleted_at")
   isDeleted  Boolean   @default(false) @map("is_deleted")
 
@@ -82,9 +82,9 @@ model UserSetting {
   recommendedReading     Boolean   @default(false) @map("recommended_reading")
   newPostFromBipiStaff   Boolean   @default(false) @map("new_post_from_bipi_staff")
   allowEmailNotification Boolean   @default(false) @map("allow_email_notification")
-  updatedAt              DateTime? @map("updated_at")
+  updatedAt              DateTime? @default(now()) @map("updated_at")
 
-  // @@map("bp_user_setting")
+  @@map("bp_user_setting")
 }
 
 model Country {
@@ -94,7 +94,7 @@ model Country {
   updatedBy String?   @map("updated_by") @db.VarChar(50)
   deletedBy String?   @map("deleted_by") @db.VarChar(50)
   createdAt DateTime  @default(now()) @map("created_at")
-  updatedAt DateTime? @map("updated_at")
+  updatedAt DateTime? @default(now()) @map("updated_at")
   deletedAt DateTime? @map("deleted_at")
   isDeleted Boolean   @default(false) @map("is_deleted")
 
@@ -116,7 +116,7 @@ model City {
   updatedBy String?   @map("updated_by") @db.VarChar(50)
   deletedBy String?   @map("deleted_by") @db.VarChar(50)
   createdAt DateTime  @default(now()) @map("created_at")
-  updatedAt DateTime? @map("updated_at")
+  updatedAt DateTime? @default(now()) @map("updated_at")
   deletedAt DateTime? @map("deleted_at")
   isDeleted Boolean   @default(false) @map("is_deleted")
 
@@ -131,11 +131,12 @@ model Category {
   id        String    @id @default(uuid()) @db.VarChar(50)
   name      String    @unique @db.VarChar(200)
   notes     String?   @db.Text
+  order     Int?      @db.Int
   createdBy String    @map("created_by") @db.VarChar(50)
   updatedBy String?   @map("updated_by") @db.VarChar(50)
   deletedBy String?   @map("deleted_by") @db.VarChar(50)
   createdAt DateTime  @default(now()) @map("created_at")
-  updatedAt DateTime? @map("updated_at")
+  updatedAt DateTime? @default(now()) @map("updated_at")
   deletedAt DateTime? @map("deleted_at")
   isDeleted Boolean   @default(false) @map("is_deleted")
 
@@ -156,7 +157,7 @@ model CategoryCountryImage {
   updatedBy  String?   @map("updated_by") @db.VarChar(50)
   deletedBy  String?   @map("deleted_by") @db.VarChar(50)
   createdAt  DateTime  @default(now()) @map("created_at")
-  updatedAt  DateTime? @map("updated_at")
+  updatedAt  DateTime? @default(now()) @map("updated_at")
   deletedAt  DateTime? @map("deleted_at")
   isDeleted  Boolean   @default(false) @map("is_deleted")
 
@@ -170,7 +171,7 @@ model Tag {
   updatedBy String?   @map("updated_by") @db.VarChar(50)
   deletedBy String?   @map("deleted_by") @db.VarChar(50)
   createdAt DateTime  @default(now()) @map("created_at")
-  updatedAt DateTime? @map("updated_at")
+  updatedAt DateTime? @default(now()) @map("updated_at")
   deletedAt DateTime? @map("deleted_at")
   isDeleted Boolean   @default(false) @map("is_deleted")
 
@@ -211,7 +212,7 @@ model Article {
   updatedBy      String?   @map("updated_by") @db.VarChar(50)
   deletedBy      String?   @map("deleted_by") @db.VarChar(50)
   createdAt      DateTime  @default(now()) @map("created_at")
-  updatedAt      DateTime? @map("updated_at")
+  updatedAt      DateTime? @default(now()) @map("updated_at")
   deletedAt      DateTime? @map("deleted_at")
   isDeleted      Boolean   @default(false) @map("is_deleted")
 
@@ -234,7 +235,7 @@ model ArticleGallery {
   updatedBy    String?   @map("updated_by") @db.VarChar(50)
   deletedBy    String?   @map("deleted_by") @db.VarChar(50)
   createdAt    DateTime  @default(now()) @map("created_at")
-  updatedAt    DateTime? @map("updated_at")
+  updatedAt    DateTime? @default(now()) @map("updated_at")
   deletedAt    DateTime? @map("deleted_at")
   isDeleted    Boolean   @default(false) @map("is_deleted")
 
@@ -251,7 +252,7 @@ model ArticleFavorite {
   updatedBy String?   @map("updated_by") @db.VarChar(50)
   deletedBy String?   @map("deleted_by") @db.VarChar(50)
   createdAt DateTime  @default(now()) @map("created_at")
-  updatedAt DateTime? @map("updated_at")
+  updatedAt DateTime? @default(now()) @map("updated_at")
   deletedAt DateTime? @map("deleted_at")
   isDeleted Boolean   @default(false) @map("is_deleted")
 
@@ -268,7 +269,7 @@ model ArticleBookmark {
   updatedBy String?   @map("updated_by") @db.VarChar(50)
   deletedBy String?   @map("deleted_by") @db.VarChar(50)
   createdAt DateTime  @default(now()) @map("created_at")
-  updatedAt DateTime? @map("updated_at")
+  updatedAt DateTime? @default(now()) @map("updated_at")
   deletedAt DateTime? @map("deleted_at")
   isDeleted Boolean   @default(false) @map("is_deleted")
 
@@ -289,7 +290,7 @@ model Notification {
   updatedBy   String?   @map("updated_by") @db.VarChar(50)
   deletedBy   String?   @map("deleted_by") @db.VarChar(50)
   createdAt   DateTime  @default(now()) @map("created_at")
-  updatedAt   DateTime? @map("updated_at")
+  updatedAt   DateTime? @default(now()) @map("updated_at")
   deletedAt   DateTime? @map("deleted_at")
   isDeleted   Boolean   @default(false) @map("is_deleted")
 
@@ -305,7 +306,7 @@ model MerchantCategory {
   updatedBy String?   @map("updated_by") @db.VarChar(50)
   deletedBy String?   @map("deleted_by") @db.VarChar(50)
   createdAt DateTime  @default(now()) @map("created_at")
-  updatedAt DateTime? @map("updated_at")
+  updatedAt DateTime? @default(now()) @map("updated_at")
   deletedAt DateTime? @map("deleted_at")
   isDeleted Boolean   @default(false) @map("is_deleted")
 
@@ -338,7 +339,7 @@ model Merchant {
   updatedBy          String?          @map("updated_by") @db.VarChar(50)
   deletedBy          String?          @map("deleted_by") @db.VarChar(50)
   createdAt          DateTime         @default(now()) @map("created_at")
-  updatedAt          DateTime?        @map("updated_at")
+  updatedAt          DateTime?        @default(now()) @map("updated_at")
   deletedAt          DateTime?        @map("deleted_at")
   isDeleted          Boolean          @default(false) @map("is_deleted")
 
@@ -362,7 +363,7 @@ model MerchantHotel {
   updatedBy  String?   @map("updated_by") @db.VarChar(50)
   deletedBy  String?   @map("deleted_by") @db.VarChar(50)
   createdAt  DateTime  @default(now()) @map("created_at")
-  updatedAt  DateTime? @map("updated_at")
+  updatedAt  DateTime? @default(now()) @map("updated_at")
   deletedAt  DateTime? @map("deleted_at")
   isDeleted  Boolean   @default(false) @map("is_deleted")
 
@@ -379,7 +380,7 @@ model MerchantTourism {
   updatedBy  String?   @map("updated_by") @db.VarChar(50)
   deletedBy  String?   @map("deleted_by") @db.VarChar(50)
   createdAt  DateTime  @default(now()) @map("created_at")
-  updatedAt  DateTime? @map("updated_at")
+  updatedAt  DateTime? @default(now()) @map("updated_at")
   deletedAt  DateTime? @map("deleted_at")
   isDeleted  Boolean   @default(false) @map("is_deleted")
 
@@ -400,7 +401,7 @@ model Review {
   updatedBy  String?   @map("updated_by") @db.VarChar(50)
   deletedBy  String?   @map("deleted_by") @db.VarChar(50)
   createdAt  DateTime  @default(now()) @map("created_at")
-  updatedAt  DateTime? @map("updated_at")
+  updatedAt  DateTime? @default(now()) @map("updated_at")
   deletedAt  DateTime? @map("deleted_at")
   isDeleted  Boolean   @default(false) @map("is_deleted")
 
@@ -418,7 +419,7 @@ model Wishlist {
   updatedBy  String?   @map("updated_by") @db.VarChar(50)
   deletedBy  String?   @map("deleted_by") @db.VarChar(50)
   createdAt  DateTime  @default(now()) @map("created_at")
-  updatedAt  DateTime? @map("updated_at")
+  updatedAt  DateTime? @default(now()) @map("updated_at")
   deletedAt  DateTime? @map("deleted_at")
   isDeleted  Boolean   @default(false) @map("is_deleted")
 
@@ -439,7 +440,7 @@ model ArticleComment {
   updatedBy     String?   @map("updated_by") @db.VarChar(50)
   deletedBy     String?   @map("deleted_by") @db.VarChar(50)
   createdAt     DateTime  @default(now()) @map("created_at")
-  updatedAt     DateTime? @map("updated_at")
+  updatedAt     DateTime? @default(now()) @map("updated_at")
   deletedAt     DateTime? @map("deleted_at")
   isDeleted     Boolean   @default(false) @map("is_deleted")
 
@@ -458,7 +459,7 @@ model CommentLike {
   updatedBy String?        @map("updated_by") @db.VarChar(50)
   deletedBy String?        @map("deleted_by") @db.VarChar(50)
   createdAt DateTime       @default(now()) @map("created_at")
-  updatedAt DateTime?      @map("updated_at")
+  updatedAt DateTime?      @default(now()) @map("updated_at")
   deletedAt DateTime?      @map("deleted_at")
   isDeleted Boolean        @default(false) @map("is_deleted")
 
@@ -474,7 +475,7 @@ model AlertMessage {
   updatedBy   String?   @map("updated_by") @db.VarChar(50)
   deletedBy   String?   @map("deleted_by") @db.VarChar(50)
   createdAt   DateTime  @default(now()) @map("created_at")
-  updatedAt   DateTime? @map("updated_at")
+  updatedAt   DateTime? @default(now()) @map("updated_at")
   deletedAt   DateTime? @map("deleted_at")
   isDeleted   Boolean   @default(false) @map("is_deleted")
 
@@ -490,7 +491,7 @@ model Config {
   updatedBy String?   @map("updated_by") @db.VarChar(50)
   deletedBy String?   @map("deleted_by") @db.VarChar(50)
   createdAt DateTime  @default(now()) @map("created_at")
-  updatedAt DateTime? @map("updated_at")
+  updatedAt DateTime? @default(now()) @map("updated_at")
   deletedAt DateTime? @map("deleted_at")
   isDeleted Boolean   @default(false) @map("is_deleted")
 
@@ -514,7 +515,7 @@ model ApiLog {
   updatedBy       String?   @map("updated_by") @db.VarChar(50)
   deletedBy       String?   @map("deleted_by") @db.VarChar(50)
   createdAt       DateTime  @default(now()) @map("created_at")
-  updatedAt       DateTime? @map("updated_at")
+  updatedAt       DateTime? @default(now()) @map("updated_at")
   deletedAt       DateTime? @map("deleted_at")
   isDeleted       Boolean   @default(false) @map("is_deleted")
 

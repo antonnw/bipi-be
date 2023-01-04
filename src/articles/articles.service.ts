@@ -182,6 +182,13 @@ export class ArticlesService {
         take: parseInt(query.limit),
       });
 
+      // if query.createdByUser is not empty then filter articles.user only == query.createdByUser
+      if (query.createdByUser) {
+        articles = articles.filter(
+          (article) => article.user.username === query.createdByUser,
+        );
+      }
+
       articles = articles.map((article) => ({
         ...article,
         readingTime: readingTime(article.content, {
@@ -457,11 +464,24 @@ export class ArticlesService {
           }),
         },
         include: {
-          categoryCountryImages: { select: { image: true } },
+          categoryCountryImages: {
+            include: { country: { select: { name: true } } },
+          },
         },
-        orderBy: { name: 'asc' },
+        orderBy: { order: 'asc' },
         take: parseInt(query.limit),
       });
+
+      // if query.country is not empty then filter only categories.categoryCountryImages.country.name == query.country
+      if (query.country) {
+        categories.forEach((category) => {
+          category.categoryCountryImages =
+            category.categoryCountryImages.filter(
+              (categoryCountryImage) =>
+                categoryCountryImage.country.name == query.country,
+            );
+        });
+      }
 
       return serviceData(
         messages.eng.article['get-categories-success'],
