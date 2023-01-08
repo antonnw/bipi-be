@@ -1,4 +1,3 @@
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
   IsBoolean,
   IsNotEmpty,
@@ -6,48 +5,22 @@ import {
   IsArray,
   IsObject,
   IsNotEmptyObject,
-  IsUUID,
   IsOptional,
-  IsLongitude,
-  IsLatitude,
   IsInt,
 } from 'class-validator';
 
 export class CreateArticleDto {
   @IsString()
   @IsNotEmpty()
-  @ApiProperty({
-    description:
-      'Article country, this field is required. If the country is not available in the list, then it will create new country data.',
-    example: 'Indonesia',
-    type: String,
-  })
   country: string;
 
   @IsString()
   @IsNotEmpty()
-  @ApiProperty({
-    description:
-      'Article city, this field is required. If the city is not available in the list, then it will create new city data.',
-    example: 'Surabaya',
-    type: String,
-  })
   city: string;
 
   @IsString()
   @IsNotEmpty()
-  @ApiProperty()
   category: string;
-
-  @IsBoolean()
-  @IsNotEmpty()
-  @ApiProperty()
-  isSubArticle: boolean;
-
-  @IsUUID()
-  @IsOptional()
-  @ApiProperty()
-  mainArticleId: string;
 
   @IsArray()
   tags: string[];
@@ -71,30 +44,22 @@ export class CreateArticleDto {
 
   @IsBoolean()
   @IsNotEmpty()
-  @ApiProperty({
-    default: false,
-  })
   hasMap: boolean;
 
   @IsString()
   @IsOptional()
-  @ApiPropertyOptional()
   placeName: string;
 
   @IsString()
   @IsOptional()
-  @ApiPropertyOptional()
   placeAddress: string;
 
-  @IsLatitude()
+  @IsString()
   @IsOptional()
-  @ApiPropertyOptional()
   placeLatitude: string;
 
   @IsString()
   @IsOptional()
-  @IsLongitude()
-  @ApiPropertyOptional()
   placeLongitude: string;
 
   @IsInt()
@@ -103,7 +68,12 @@ export class CreateArticleDto {
 
   @IsArray()
   @IsOptional()
-  subArticles: [];
+  subArticles: {
+    title: string;
+    slug: string;
+    description: string;
+    image: { filename: string; base64: string; imageCaption: string };
+  }[];
 
   @IsArray()
   @IsOptional()

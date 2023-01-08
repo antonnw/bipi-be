@@ -29,28 +29,28 @@ export class ArticlesController {
     private loggerService: LoggerService,
   ) {}
 
-  // @UseGuards(JwtGuard)
-  // @Post('articles')
-  // async create(
-  //   @GetUser() user: User,
-  //   @Body() dto: CreateArticleDto,
-  //   @Req() request: Request,
-  //   @Res() response: Response,
-  // ) {
-  //   const serviceData = await this.articlesService.create(dto, user);
+  @UseGuards(JwtGuard)
+  @Post('articles')
+  async create(
+    @GetUser() user: User,
+    @Body() dto: CreateArticleDto,
+    @Req() request: Request,
+    @Res() response: Response,
+  ) {
+    const serviceData = await this.articlesService.create(dto, user);
 
-  //   await this.loggerService.logToDatabase(
-  //     request,
-  //     serviceData.res,
-  //     serviceData.activity,
-  //     'Article',
-  //     'create',
-  //     serviceData['errorNotes'],
-  //     user,
-  //   );
+    await this.loggerService.logToDatabase(
+      request,
+      serviceData.res,
+      serviceData.activity,
+      'Article',
+      'create',
+      serviceData['errorNotes'],
+      user,
+    );
 
-  //   return response.status(serviceData.res.code).json(serviceData.res);
-  // }
+    return response.status(serviceData.res.code).json(serviceData.res);
+  }
 
   @Get('articles')
   async findAll(
@@ -92,29 +92,29 @@ export class ArticlesController {
     return response.status(serviceData.res.code).json(serviceData.res);
   }
 
-  // @UseGuards(JwtGuard)
-  // @Patch('articles/:id')
-  // async update(
-  //   @GetUser() user: User,
-  //   @Param('id') id: string,
-  //   @Body() dto: UpdateArticleDto,
-  //   @Req() request: Request,
-  //   @Res() response: Response,
-  // ) {
-  //   const serviceData = await this.articlesService.update(id, dto, user);
+  @UseGuards(JwtGuard)
+  @Patch('articles/:id')
+  async update(
+    @GetUser() user: User,
+    @Param('id') id: string,
+    @Body() dto: UpdateArticleDto,
+    @Req() request: Request,
+    @Res() response: Response,
+  ) {
+    const serviceData = await this.articlesService.update(id, dto, user);
 
-  //   await this.loggerService.logToDatabase(
-  //     request,
-  //     serviceData.res,
-  //     serviceData.activity,
-  //     'Article',
-  //     'update',
-  //     serviceData['errorNotes'],
-  //     user,
-  //   );
+    await this.loggerService.logToDatabase(
+      request,
+      serviceData.res,
+      serviceData.activity,
+      'Article',
+      'update',
+      serviceData['errorNotes'],
+      user,
+    );
 
-  //   return response.status(serviceData.res.code).json(serviceData.res);
-  // }
+    return response.status(serviceData.res.code).json(serviceData.res);
+  }
 
   @UseGuards(JwtGuard)
   @Delete('articles/:id')
