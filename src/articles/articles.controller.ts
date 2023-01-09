@@ -97,7 +97,7 @@ export class ArticlesController {
   async update(
     @GetUser() user: User,
     @Param('id') id: string,
-    @Body() dto: UpdateArticleDto,
+    @Body() dto: CreateArticleDto,
     @Req() request: Request,
     @Res() response: Response,
   ) {

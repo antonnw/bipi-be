@@ -37,6 +37,10 @@ export class CreateArticleDto {
   @IsNotEmpty()
   content: string;
 
+  @IsString()
+  @IsOptional()
+  description: string;
+
   @IsObject()
   @IsNotEmptyObject()
   @IsNotEmpty()

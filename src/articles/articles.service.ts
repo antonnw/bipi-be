@@ -1,5 +1,6 @@
 import { Injectable, HttpStatus } from '@nestjs/common';
 import { Article, ArticleComment, User } from '@prisma/client';
+import { ConfigService } from '@nestjs/config';
 
 import { PrismaService } from '../prisma/prisma.service';
 import { NotificationsService } from 'src/notifications/notifications.service';
@@ -26,6 +27,7 @@ export class ArticlesService {
     private prisma: PrismaService,
     private fileHandler: FileHandlerService,
     private notificationService: NotificationsService,
+    private config: ConfigService,
   ) {}
   async create(dto: CreateArticleDto, user: User) {
     try {
@@ -218,7 +220,7 @@ export class ArticlesService {
           user: {
             include: {
               traveler: {
-                select: { name: true },
+                select: { name: true, image: true },
               },
             },
           },
@@ -241,17 +243,29 @@ export class ArticlesService {
         );
       }
 
-      articles = articles.map((article) => ({
-        ...article,
-        readingTime: readingTime(article.content, {
-          wordsPerMinute: ConfigEnum.WPM_READING_TIME,
-        }),
-      }));
-
       articles.forEach((article) => {
         delete article.user.password;
         delete article.user.tokenResetPassword;
         delete article.user.tokenFcm;
+
+        article.readingTime = readingTime(article.content, {
+          wordsPerMinute: ConfigEnum.WPM_READING_TIME,
+        });
+
+        article.image =
+          this.config.get('APP_URL') +
+          AssetsDirEnum.ARTICLE_IMAGE +
+          article.image;
+
+        if (
+          article.user.traveler?.image &&
+          !article.user.traveler?.image.startsWith('http')
+        ) {
+          article.user.traveler.image =
+            this.config.get('APP_URL') +
+            AssetsDirEnum.TRAVELER_IMAGE +
+            article.user.traveler.image;
+        }
       });
 
       return serviceData(
@@ -293,24 +307,40 @@ export class ArticlesService {
         article['mainArticle'] = mainArticle;
       }
 
-      let subArticles = await this.prisma.article.findMany({
+      const subArticles: any = await this.prisma.article.findMany({
         where: {
           isDeleted: false,
           mainArticleId: article.id,
         },
       });
 
-      subArticles = subArticles.map((subArticle) => ({
-        ...subArticle,
-        readingTime: readingTime(subArticle.content, {
+      subArticles.forEach((subArticle) => {
+        subArticle.readingTime = readingTime(subArticle.content, {
           wordsPerMinute: ConfigEnum.WPM_READING_TIME,
-        }),
-      }));
+        });
+
+        subArticle.image = this.config.get('APP_URL') + subArticle.image;
+      });
 
       await this.prisma.article.update({
         where: { id },
         data: { views: { increment: 1 } },
       });
+
+      article.image =
+        this.config.get('APP_URL') +
+        AssetsDirEnum.ARTICLE_IMAGE +
+        article.image;
+
+      if (
+        article.user.traveler?.image &&
+        !article.user.traveler?.image.startsWith('http')
+      ) {
+        article.user.traveler.image =
+          this.config.get('APP_URL') +
+          AssetsDirEnum.TRAVELER_IMAGE +
+          article.user.traveler.image;
+      }
 
       delete article.user.password;
       delete article.user.tokenResetPassword;
@@ -346,6 +376,22 @@ export class ArticlesService {
             include: { traveler: true },
           },
         },
+      });
+
+      comments.foreach((comment) => {
+        delete comment.user.password;
+        delete comment.user.tokenResetPassword;
+        delete comment.user.tokenFcm;
+
+        if (
+          comment.user.traveler?.image &&
+          !comment.user.traveler?.image.startsWith('http')
+        ) {
+          comment.user.traveler.image =
+            this.config.get('APP_URL') +
+            AssetsDirEnum.TRAVELER_IMAGE +
+            comment.user.traveler.image;
+        }
       });
 
       const parentComments = comments.filter(
@@ -390,7 +436,7 @@ export class ArticlesService {
     }
   }
 
-  async update(id: string, dto: UpdateArticleDto, user: User) {
+  async update(id: string, dto: CreateArticleDto, user: User) {
     const imagePath: string = AssetsDirEnum.ARTICLE_IMAGE;
     let uploadedFileName: string;
 
@@ -411,21 +457,6 @@ export class ArticlesService {
             tags: { disconnect: article.tags.map((tag) => ({ id: tag.id })) },
           },
         });
-
-        // delete gallery images and delete gallery data from database
-        if (dto.gallery) {
-          const gallery = await tx.articleGallery.findMany({
-            where: { articleId: id },
-          });
-
-          gallery.forEach((image) => {
-            this.fileHandler.deleteAssetFile(imagePath + image.image);
-          });
-
-          await tx.articleGallery.deleteMany({
-            where: { articleId: id },
-          });
-        }
 
         if (dto.image) {
           this.fileHandler.deleteAssetFile(imagePath + article.image);
@@ -506,7 +537,75 @@ export class ArticlesService {
           },
         });
 
+        if (dto.subArticles) {
+          let subArticles = await tx.article.findMany({
+            where: { mainArticleId: id },
+          });
+
+          subArticles.forEach((subArticle) => {
+            this.fileHandler.deleteAssetFile(imagePath + subArticle.image);
+          });
+
+          await tx.article.deleteMany({
+            where: { mainArticleId: id },
+          });
+
+          subArticles = await Promise.all(
+            dto.subArticles.map(async (subArticleDto) => {
+              const subArticleImage = this.fileHandler.handleAssetUpload(
+                subArticleDto.image.base64,
+                imagePath,
+                subArticleDto.image.filename,
+              );
+
+              return await tx.article.create({
+                data: {
+                  title: subArticleDto.title,
+                  content: '',
+                  description: subArticleDto.description,
+                  slug: subArticleDto.slug,
+                  image: subArticleImage,
+                  imageCaption: subArticleDto.image.imageCaption,
+                  publishStatus: dto.publishStatus,
+                  isSubArticle: true,
+                  mainArticleId: updatedArticle.id,
+                  createdBy: user.id,
+                  createdAt: getUtcDateTime(),
+                  updatedAt: getUtcDateTime(),
+                  tags: {
+                    connect: dto.tags.map((tag) => ({
+                      name: tag,
+                    })),
+                  },
+                  user: { connect: { id: user.id } },
+                  country: { connect: { id: country.id } },
+                  city: { connect: { name: dto.city } },
+                  category: { connect: { name: dto.category } },
+                },
+                include: {
+                  country: { select: { name: true } },
+                  tags: { select: { name: true } },
+                },
+              });
+            }),
+          );
+
+          updatedArticle.subArticles = subArticles;
+        }
+
         if (dto.gallery) {
+          const gallery = await tx.articleGallery.findMany({
+            where: { articleId: id },
+          });
+
+          gallery.forEach((image) => {
+            this.fileHandler.deleteAssetFile(imagePath + image.image);
+          });
+
+          await tx.articleGallery.deleteMany({
+            where: { articleId: id },
+          });
+
           const galleryImages = await Promise.all(
             dto.gallery.map(async (galleryImage) => {
               const galleryImageName = this.fileHandler.handleAssetUpload(
@@ -552,6 +651,16 @@ export class ArticlesService {
           isDeleted: true,
           deletedAt: getUtcDateTime(),
           deletedBy: user.id,
+          articleGallery: {
+            updateMany: {
+              where: { articleId: id },
+              data: {
+                isDeleted: true,
+                deletedAt: getUtcDateTime(),
+                deletedBy: user.id,
+              },
+            },
+          },
         },
         include: {
           articleGallery: true,
@@ -564,8 +673,16 @@ export class ArticlesService {
         this.fileHandler.moveAssetFile(imagePath, gallery.image, true);
       });
 
-      await this.prisma.articleGallery.updateMany({
-        where: { articleId: id },
+      const subArticles = await this.prisma.article.findMany({
+        where: { mainArticleId: id },
+      });
+
+      subArticles.forEach((subArticle) => {
+        this.fileHandler.moveAssetFile(imagePath, subArticle.image, true);
+      });
+
+      await this.prisma.article.updateMany({
+        where: { mainArticleId: id },
         data: {
           isDeleted: true,
           deletedAt: getUtcDateTime(),
@@ -611,6 +728,13 @@ export class ArticlesService {
               (categoryCountryImage) =>
                 categoryCountryImage.country.name == query.country,
             );
+
+          category.categoryCountryImages.forEach((categoryCountryImage) => {
+            categoryCountryImage.image =
+              this.config.get('APP_URL') +
+              AssetsDirEnum.CATEGORY_IMAGE +
+              categoryCountryImage.image;
+          });
         });
       }
 
