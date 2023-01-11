@@ -18,7 +18,7 @@ import { GetUser } from 'src/common/decorators';
 import { JwtGuard } from 'src/common/guards';
 import { LoggerService } from 'src/logger/logger.service';
 import { ArticlesService } from './articles.service';
-import { CreateArticleDto, UpdateArticleDto, CommentArticleDto } from './dto';
+import { UpdateArticleDto, CreateArticleDto } from './dto';
 import { ApiTags } from '@nestjs/swagger';
 
 @ApiTags('Articles')
@@ -29,28 +29,28 @@ export class ArticlesController {
     private loggerService: LoggerService,
   ) {}
 
-  // @UseGuards(JwtGuard)
-  // @Post('articles')
-  // async create(
-  //   @GetUser() user: User,
-  //   @Body() dto: CreateArticleDto,
-  //   @Req() request: Request,
-  //   @Res() response: Response,
-  // ) {
-  //   const serviceData = await this.articlesService.create(dto, user);
+  @UseGuards(JwtGuard)
+  @Post('articles')
+  async create(
+    @GetUser() user: User,
+    @Body() dto: CreateArticleDto,
+    @Req() request: Request,
+    @Res() response: Response,
+  ) {
+    const serviceData = await this.articlesService.create(dto, user);
 
-  //   await this.loggerService.logToDatabase(
-  //     request,
-  //     serviceData.res,
-  //     serviceData.activity,
-  //     'Article',
-  //     'create',
-  //     serviceData['errorNotes'],
-  //     user,
-  //   );
+    await this.loggerService.logToDatabase(
+      request,
+      serviceData.res,
+      serviceData.activity,
+      'Article',
+      'create',
+      serviceData['errorNotes'],
+      user,
+    );
 
-  //   return response.status(serviceData.res.code).json(serviceData.res);
-  // }
+    return response.status(serviceData.res.code).json(serviceData.res);
+  }
 
   @Get('articles')
   async findAll(
@@ -92,29 +92,29 @@ export class ArticlesController {
     return response.status(serviceData.res.code).json(serviceData.res);
   }
 
-  // @UseGuards(JwtGuard)
-  // @Patch('articles/:id')
-  // async update(
-  //   @GetUser() user: User,
-  //   @Param('id') id: string,
-  //   @Body() dto: UpdateArticleDto,
-  //   @Req() request: Request,
-  //   @Res() response: Response,
-  // ) {
-  //   const serviceData = await this.articlesService.update(id, dto, user);
+  @UseGuards(JwtGuard)
+  @Patch('articles/:id')
+  async update(
+    @GetUser() user: User,
+    @Param('id') id: string,
+    @Body() dto: CreateArticleDto,
+    @Req() request: Request,
+    @Res() response: Response,
+  ) {
+    const serviceData = await this.articlesService.update(id, dto, user);
 
-  //   await this.loggerService.logToDatabase(
-  //     request,
-  //     serviceData.res,
-  //     serviceData.activity,
-  //     'Article',
-  //     'update',
-  //     serviceData['errorNotes'],
-  //     user,
-  //   );
+    await this.loggerService.logToDatabase(
+      request,
+      serviceData.res,
+      serviceData.activity,
+      'Article',
+      'update',
+      serviceData['errorNotes'],
+      user,
+    );
 
-  //   return response.status(serviceData.res.code).json(serviceData.res);
-  // }
+    return response.status(serviceData.res.code).json(serviceData.res);
+  }
 
   @UseGuards(JwtGuard)
   @Delete('articles/:id')
@@ -313,133 +313,6 @@ export class ArticlesController {
       serviceData.activity,
       'Article',
       'bookmark',
-      serviceData['errorNotes'],
-      user,
-    );
-
-    return response.status(serviceData.res.code).json(serviceData.res);
-  }
-
-  @Get('articles/:articleId/comments')
-  async getCommentsArticle(
-    @Param('articleId') articleId: string,
-    @Req() request: Request,
-    @Res() response: Response,
-  ) {
-    const serviceData = await this.articlesService.getCommentsArticle(
-      articleId,
-    );
-
-    await this.loggerService.logToDatabase(
-      request,
-      serviceData.res,
-      serviceData.activity,
-      'Article',
-      'Get comments',
-      serviceData['errorNotes'],
-    );
-
-    return response.status(serviceData.res.code).json(serviceData.res);
-  }
-
-  @UseGuards(JwtGuard)
-  @Post('articles/:articleId/comments')
-  async commentArticle(
-    @GetUser() user: User,
-    @Param('articleId') articleId: string,
-    @Req() request: Request,
-    @Body() dto: CommentArticleDto,
-    @Res() response: Response,
-  ) {
-    const serviceData = await this.articlesService.commentArticle(
-      articleId,
-      user,
-      dto,
-    );
-
-    await this.loggerService.logToDatabase(
-      request,
-      serviceData.res,
-      serviceData.activity,
-      'Article',
-      'comment',
-      serviceData['errorNotes'],
-      user,
-    );
-
-    return response.status(serviceData.res.code).json(serviceData.res);
-  }
-
-  @UseGuards(JwtGuard)
-  @Patch('article/comments/:commentId')
-  async updateComment(
-    @GetUser() user: User,
-    @Param('commentId') commentId: string,
-    @Req() request: Request,
-    @Body() dto: CommentArticleDto,
-    @Res() response: Response,
-  ) {
-    const serviceData = await this.articlesService.updateComment(
-      commentId,
-      dto,
-      user,
-    );
-
-    await this.loggerService.logToDatabase(
-      request,
-      serviceData.res,
-      serviceData.activity,
-      'Article',
-      'update comment',
-      serviceData['errorNotes'],
-      user,
-    );
-
-    return response.status(serviceData.res.code).json(serviceData.res);
-  }
-
-  @UseGuards(JwtGuard)
-  @Delete('article/comments/:commentId')
-  async deleteComment(
-    @GetUser() user: User,
-    @Param('commentId') commentId: string,
-    @Req() request: Request,
-    @Res() response: Response,
-  ) {
-    const serviceData = await this.articlesService.deleteComment(
-      commentId,
-      user,
-    );
-
-    await this.loggerService.logToDatabase(
-      request,
-      serviceData.res,
-      serviceData.activity,
-      'Article',
-      'delete comment',
-      serviceData['errorNotes'],
-      user,
-    );
-
-    return response.status(serviceData.res.code).json(serviceData.res);
-  }
-
-  @UseGuards(JwtGuard)
-  @Post('article/comments/:commentId/like')
-  async likeComment(
-    @GetUser() user: User,
-    @Param('commentId') commentId: string,
-    @Req() request: Request,
-    @Res() response: Response,
-  ) {
-    const serviceData = await this.articlesService.likeComment(commentId, user);
-
-    await this.loggerService.logToDatabase(
-      request,
-      serviceData.res,
-      serviceData.activity,
-      'Article',
-      'like comment',
       serviceData['errorNotes'],
       user,
     );

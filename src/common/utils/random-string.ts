@@ -1,8 +1,9 @@
-export function randomString(length: number) {
+export function randomString(length: number, onlyNumbers = false) {
   let result = '';
 
-  const characters =
-    'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+  const characters = !onlyNumbers
+    ? 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789'
+    : '0123456789';
 
   const charactersLength = characters.length;
   for (let i = 0; i < length; i++)

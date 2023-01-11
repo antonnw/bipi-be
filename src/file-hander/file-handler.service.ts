@@ -2,23 +2,23 @@ import { Injectable, InternalServerErrorException } from '@nestjs/common';
 import { Buffer } from 'buffer';
 import * as moment from 'moment';
 import * as fs from 'fs';
+import { randomString } from 'src/common/utils';
 
 @Injectable()
 export class FileHandlerService {
   handleAssetUpload(base64: string, path: string, filename: string): string {
-    const dir = `assets/${path}`;
-
-    if (!fs.existsSync(dir)) {
+    if (!fs.existsSync(path)) {
       throw new InternalServerErrorException(
-        `Can't generate file, the '${dir}' directory does not exist`,
+        `Can't generate file, the '${path}' directory does not exist`,
       );
     } else {
-      const timestamp = moment().utc().format('YYYYMMDDHHmmss');
+      const timestamp =
+        moment().utc().format('YYYYMMDDHHmmss') + randomString(6, true);
 
       const storedName = `${timestamp}_${filename}`;
       const buff = Buffer.from(base64, 'base64');
 
-      fs.writeFileSync(dir + storedName, buff);
+      fs.writeFileSync(path + storedName, buff);
 
       return storedName;
     }
@@ -43,7 +43,7 @@ export class FileHandlerService {
 
   deleteAssetFile(path: string) {
     if (!fs.existsSync(path)) {
-      console.log(`the '${path}' directory does not exist`);
+      console.warn(`Cannot delete the '${path}' directory does not exist`);
     } else {
       fs.unlinkSync(path);
     }

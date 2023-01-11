@@ -70,6 +70,27 @@ export class UsersController {
   }
 
   @UseGuards(JwtGuard)
+  @Get('account/articles')
+  async accountArticles(
+    @Req() request: Request,
+    @Res() response: Response,
+    @GetUser() user: User,
+  ) {
+    const serviceData = await this.usersService.accountArticles(user);
+
+    await this.loggerService.logToDatabase(
+      request,
+      serviceData.res,
+      serviceData.activity,
+      'Users',
+      'accountArticles',
+      serviceData['errorNotes'],
+    );
+
+    return response.status(serviceData.res.code).json(serviceData.res);
+  }
+
+  @UseGuards(JwtGuard)
   @Get('setting/profile')
   async settingProfile(
     @GetUser() user: User,

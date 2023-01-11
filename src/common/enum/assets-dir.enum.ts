@@ -3,4 +3,5 @@ export enum AssetsDirEnum {
   HOTEL_IMAGE = 'assets/images/hotels/',
   TOURISM_IMAGE = 'assets/images/tourism/',
   TRAVELER_IMAGE = 'assets/images/travelers/',
+  CATEGORY_IMAGE = 'assets/images/category-countries/',
 }
