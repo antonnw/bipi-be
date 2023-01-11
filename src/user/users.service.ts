@@ -12,7 +12,7 @@ import {
   errorHandler,
   readingTime,
 } from 'src/common/utils';
-import { AssetsDirEnum, ConfigEnum } from 'src/common/enum';
+import { AssetsDirEnum, ConfigEnum, ArticleStatus } from 'src/common/enum';
 import * as messages from 'src/common/messages.json';
 
 @Injectable()
@@ -25,18 +25,6 @@ export class UsersService {
   ) {}
   async findAll(query) {
     try {
-      /*
-        queries
-        - mandatory
-          - limit = number
-        - optional
-          - role = [admin, traveler, merchant]
-          - topContributor = boolean
-          - orderBy = fieldName
-          - order = [asc, desc]
-          - page = number
-      */
-
       const users = await this.prisma.user.findMany({
         where: {
           isDeleted: false,
@@ -103,6 +91,62 @@ export class UsersService {
 
         return article;
       });
+
+      return serviceData(
+        messages.eng.user['get-profile-success'],
+        HttpStatus.OK,
+        user,
+      );
+    } catch (error) {
+      return errorHandler(messages.eng.user['get-profile-fail'], error);
+    }
+  }
+
+  async accountArticles(loggedInUser: User) {
+    try {
+      let user: any = await this.prisma.user.findFirstOrThrow({
+        where: { id: loggedInUser.id, isDeleted: false, isBlocked: false },
+        include: {
+          traveler: true,
+          articles: {
+            where: { isDeleted: false },
+            include: {
+              country: { select: { name: true } },
+              city: { select: { name: true } },
+              tags: { select: { name: true } },
+              category: { select: { name: true } },
+            },
+          },
+        },
+      });
+
+      user = this.deletePasswordAndGenerateImageUrl(user);
+
+      user.articles = user.articles.map((article: any) => {
+        article.readingTime = readingTime(article.content, {
+          wordsPerMinute: ConfigEnum.WPM_READING_TIME,
+        });
+
+        return article;
+      });
+
+      const userArticles = user.articles;
+      // remove all data inside user.article
+      user.articles = {};
+
+      user.articles.draft = userArticles.filter(
+        (article) => article.publishStatus == ArticleStatus.DRAFT,
+      );
+
+      user.articles.review = userArticles.filter(
+        (article) =>
+          article.publishStatus == ArticleStatus.REVIEW ||
+          article.publishStatus == ArticleStatus.REJECTED,
+      );
+
+      user.articles.published = userArticles.filter(
+        (article) => article.publishStatus == ArticleStatus.PUBLISHED,
+      );
 
       return serviceData(
         messages.eng.user['get-profile-success'],

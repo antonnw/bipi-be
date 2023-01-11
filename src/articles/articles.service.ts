@@ -190,6 +190,7 @@ export class ArticlesService {
       let articles: any = await this.prisma.article.findMany({
         where: {
           isDeleted: false,
+          publishStatus: ArticleStatus.PUBLISHED,
           ...(query.search && {
             OR: [
               { title: { contains: query.search } },
@@ -204,9 +205,6 @@ export class ArticlesService {
           ...(query.createdByGroup === 'admin'
             ? { user: { isAdmin: true } }
             : { user: { isTraveler: true } }),
-          ...(query.publisStatus
-            ? { publishStatus: query.publisStatus }
-            : { publishStatus: ArticleStatus.PUBLISHED }),
           ...(query.category && { category: { name: query.category } }),
           ...(query.tag && { tags: { some: { name: query.tag } } }),
           ...(query.country && { country: { name: query.country } }),
