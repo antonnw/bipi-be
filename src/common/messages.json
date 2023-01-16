@@ -5,6 +5,8 @@
       "get-articles-fail": "Get articles failed",
       "get-article-success": "Get article success",
       "get-article-fail": "Get article failed",
+      "read-article-success": "Article readed successfully",
+      "read-article-fail": "Read article failed",
 
       "get-countries-success": "Get countries success",
       "get-countries-fail": "Get countries failed",

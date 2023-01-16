@@ -92,6 +92,26 @@ export class ArticlesController {
     return response.status(serviceData.res.code).json(serviceData.res);
   }
 
+  @Get('articles/:id/read')
+  async readArticle(
+    @Param('id') id: string,
+    @Req() request: Request,
+    @Res() response: Response,
+  ) {
+    const serviceData = await this.articlesService.readArticle(id);
+
+    await this.loggerService.logToDatabase(
+      request,
+      serviceData.res,
+      serviceData.activity,
+      'Article',
+      'readArticle',
+      serviceData['errorNotes'],
+    );
+
+    return response.status(serviceData.res.code).json(serviceData.res);
+  }
+
   @UseGuards(JwtGuard)
   @Patch('articles/:id')
   async update(

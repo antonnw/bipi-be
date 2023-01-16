@@ -320,11 +320,6 @@ export class ArticlesService {
         subArticle.image = this.config.get('APP_URL') + subArticle.image;
       });
 
-      await this.prisma.article.update({
-        where: { id },
-        data: { views: { increment: 1 } },
-      });
-
       article.image =
         this.config.get('APP_URL') +
         AssetsDirEnum.ARTICLE_IMAGE +
@@ -359,6 +354,22 @@ export class ArticlesService {
       );
     } catch (error) {
       return errorHandler(messages.eng.article['get-article-fail'], error);
+    }
+  }
+
+  async readArticle(id: string) {
+    try {
+      await this.prisma.article.update({
+        where: { id },
+        data: { views: { increment: 1 } },
+      });
+
+      return serviceData(
+        messages.eng.article['read-article-success'],
+        HttpStatus.OK,
+      );
+    } catch (error) {
+      return errorHandler(messages.eng.article['read-article-fail'], error);
     }
   }
 
