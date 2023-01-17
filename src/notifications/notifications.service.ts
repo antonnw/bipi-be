@@ -110,4 +110,29 @@ export class NotificationsService {
       );
     }
   }
+
+  async removeAllReaded(user: User) {
+    try {
+      await this.prisma.$executeRaw`
+        UPDATE bp_notification
+        SET 
+          is_deleted = ${true},
+          deleted_at = ${getUtcDateTime()},
+          deleted_by = ${user.id}
+        WHERE 
+          is_read = ${true}
+          AND user_id_to = ${user.id};
+      `;
+
+      return serviceData(
+        messages.eng.notification['delete-notification-success'],
+        HttpStatus.OK,
+      );
+    } catch (error) {
+      return errorHandler(
+        messages.eng.notification['delete-notification-fail'],
+        error,
+      );
+    }
+  }
 }
