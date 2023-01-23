@@ -282,6 +282,7 @@ model Notification {
   userIdFrom  String    @map("user_id_from") @db.VarChar(50)
   userTo      User      @relation("userTo", fields: userIdTo, references: [id])
   userIdTo    String    @map("user_id_to") @db.VarChar(50)
+  relationId  String?   @map("relation_id") @db.VarChar(50)
   subject     String    @db.VarChar(200)
   description String    @db.VarChar(200)
   type        Int       @db.TinyInt

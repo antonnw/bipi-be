@@ -13,6 +13,7 @@ export class NotificationsService {
   async createNotification(
     userFromId: string,
     userToId: string,
+    relationId: string,
     data: { subject: string; description: string; type: number },
   ) {
     await this.prisma.notification.create({
