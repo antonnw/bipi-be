@@ -27,7 +27,12 @@ export class ArticleCommentsService {
         },
         include: {
           user: {
-            include: { traveler: true },
+            include: {
+              traveler: true,
+              _count: {
+                select: { commentLikes: true },
+              },
+            },
           },
         },
       });
