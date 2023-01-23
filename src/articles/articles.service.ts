@@ -1,11 +1,11 @@
 import { Injectable, HttpStatus } from '@nestjs/common';
-import { Article, ArticleComment, User } from '@prisma/client';
+import { Article, User } from '@prisma/client';
 import { ConfigService } from '@nestjs/config';
 
 import { PrismaService } from '../prisma/prisma.service';
 import { NotificationsService } from 'src/notifications/notifications.service';
 import { FileHandlerService } from 'src/file-hander/file-handler.service';
-import { CreateArticleDto, UpdateArticleDto } from './dto';
+import { CreateArticleDto } from './dto';
 import {
   NotificationType,
   ConfigEnum,
@@ -320,11 +320,6 @@ export class ArticlesService {
         subArticle.image = this.config.get('APP_URL') + subArticle.image;
       });
 
-      await this.prisma.article.update({
-        where: { id },
-        data: { views: { increment: 1 } },
-      });
-
       article.image =
         this.config.get('APP_URL') +
         AssetsDirEnum.ARTICLE_IMAGE +
@@ -359,6 +354,22 @@ export class ArticlesService {
       );
     } catch (error) {
       return errorHandler(messages.eng.article['get-article-fail'], error);
+    }
+  }
+
+  async readArticle(id: string) {
+    try {
+      await this.prisma.article.update({
+        where: { id },
+        data: { views: { increment: 1 } },
+      });
+
+      return serviceData(
+        messages.eng.article['read-article-success'],
+        HttpStatus.OK,
+      );
+    } catch (error) {
+      return errorHandler(messages.eng.article['read-article-fail'], error);
     }
   }
 
@@ -803,6 +814,7 @@ export class ArticlesService {
           await this.notificationService.createNotification(
             user.id,
             article.user.id,
+            article.id,
             {
               subject: `${user.username} liked your post`,
               description: article.title,

@@ -27,7 +27,12 @@ export class ArticleCommentsService {
         },
         include: {
           user: {
-            include: { traveler: true },
+            include: {
+              traveler: true,
+              _count: {
+                select: { commentLikes: true },
+              },
+            },
           },
         },
       });
@@ -123,6 +128,7 @@ export class ArticleCommentsService {
           await this.notificationService.createNotification(
             user.id,
             dto.replyTo,
+            article.id,
             {
               subject: `${user.username} replied to your comment on ${article.title}`,
               description: dto.comment,
@@ -144,6 +150,7 @@ export class ArticleCommentsService {
           await this.notificationService.createNotification(
             user.id,
             article.user.id,
+            article.id,
             {
               subject: `${user.username} Commented on your post`,
               description: dto.comment,
@@ -233,6 +240,7 @@ export class ArticleCommentsService {
           await this.notificationService.createNotification(
             user.id,
             articleComment.user.id,
+            articleComment.article.id,
             {
               subject: `${user.username} Liked your comment on ${articleComment.article.title}`,
               description: articleComment.comment,

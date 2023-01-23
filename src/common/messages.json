@@ -5,6 +5,8 @@
       "get-articles-fail": "Get articles failed",
       "get-article-success": "Get article success",
       "get-article-fail": "Get article failed",
+      "read-article-success": "Article readed successfully",
+      "read-article-fail": "Read article failed",
 
       "get-countries-success": "Get countries success",
       "get-countries-fail": "Get countries failed",
@@ -61,6 +63,8 @@
       "get-profile-fail": "Get profile failed",
       "update-profile-success": "Update profile success",
       "update-profile-fail": "Update profile failed",
+      "update-user-setting-success": "User setting updated successfully",
+      "update-user-setting-fail": "User setting update failed",
       "get-user-setting-success": "Get user setting success",
       "get-user-setting-fail": "Get user setting failed",
       "get-user-statistic-success": "Get user statistic success",

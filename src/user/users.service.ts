@@ -148,6 +148,36 @@ export class UsersService {
         (article) => article.publishStatus == ArticleStatus.PUBLISHED,
       );
 
+      const comments: any = await this.prisma.articleComment.findMany({
+        where: { userId: loggedInUser.id, isDeleted: false },
+        include: {
+          article: {
+            select: {
+              id: true,
+              title: true,
+              slug: true,
+            },
+          },
+        },
+      });
+
+      for (const comment of comments) {
+        if (comment.replyTo) {
+          const user = await this.prisma.user.findFirst({
+            where: { id: comment.replyTo },
+            include: { traveler: true },
+          });
+
+          delete user.password;
+          delete user.tokenResetPassword;
+          delete user.tokenFcm;
+
+          comment.replyToUser = user;
+        }
+      }
+
+      user.comments = comments;
+
       return serviceData(
         messages.eng.user['get-profile-success'],
         HttpStatus.OK,

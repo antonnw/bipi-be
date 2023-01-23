@@ -95,4 +95,26 @@ export class NotificationsController {
 
     return response.status(serviceData.res.code).json(serviceData.res);
   }
+
+  @UseGuards(JwtGuard)
+  @Delete('/removeAllReaded')
+  async removeAllReaded(
+    @GetUser() user: User,
+    @Req() request: Request,
+    @Res() response: Response,
+  ) {
+    const serviceData = await this.NotificationsService.removeAllReaded(user);
+
+    await this.loggerService.logToDatabase(
+      request,
+      serviceData.res,
+      serviceData.activity,
+      'Notification',
+      'removeAllReaded',
+      serviceData['errorNotes'],
+      user,
+    );
+
+    return response.status(serviceData.res.code).json(serviceData.res);
+  }
 }
