@@ -1,5 +1,5 @@
 import { Injectable, HttpStatus } from '@nestjs/common';
-import { User } from '@prisma/client';
+import { Notification, User } from '@prisma/client';
 
 import { PrismaService } from '../prisma/prisma.service';
 import { serviceData, getUtcDateTime, errorHandler } from 'src/common/utils';
@@ -21,6 +21,7 @@ export class NotificationsService {
         subject: data.subject,
         description: data.description,
         type: data.type,
+        relationId,
         userTo: {
           connect: { id: userToId },
         },
