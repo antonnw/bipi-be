@@ -241,6 +241,10 @@ export class ArticlesService {
         );
       }
 
+      if (query.random == 'true') {
+        articles.sort(() => Math.random() - Math.random());
+      }
+
       articles.forEach((article) => {
         delete article.user.password;
         delete article.user.tokenResetPassword;
@@ -698,6 +702,10 @@ export class ArticlesService {
         orderBy: { name: 'asc' },
         take: parseInt(query.limit),
       });
+
+      if (query.random == 'true') {
+        tags.sort(() => Math.random() - Math.random());
+      }
 
       return serviceData(
         messages.eng.article['get-tags-success'],
