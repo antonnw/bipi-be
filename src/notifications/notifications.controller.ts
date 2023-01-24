@@ -74,6 +74,30 @@ export class NotificationsController {
   }
 
   @UseGuards(JwtGuard)
+  @Patch('/readAll')
+  async readAllNotifications(
+    @GetUser() user: User,
+    @Req() request: Request,
+    @Res() response: Response,
+  ) {
+    const serviceData = await this.NotificationsService.readAllNotifications(
+      user,
+    );
+
+    await this.loggerService.logToDatabase(
+      request,
+      serviceData.res,
+      serviceData.activity,
+      'Notification',
+      'readAllNotification',
+      serviceData['errorNotes'],
+      user,
+    );
+
+    return response.status(serviceData.res.code).json(serviceData.res);
+  }
+
+  @UseGuards(JwtGuard)
   @Delete('/:id')
   async remove(
     @GetUser() user: User,

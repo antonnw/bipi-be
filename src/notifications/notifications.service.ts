@@ -90,24 +90,30 @@ export class NotificationsService {
     }
   }
 
-  // async readAllNotifications(user: User) {
-  //   try {
-  //     await this.prisma.notification.update({
-  //       where: { userIdTo: user.id },
-  //       data: { isRead: true, updatedAt: getUtcDateTime(), updatedBy: user.id },
-  //     });
+  async readAllNotifications(user: User) {
+    try {
+      await this.prisma.notification.updateMany({
+        where: {
+          userIdTo: user.id,
+        },
+        data: {
+          isRead: true,
+          updatedAt: getUtcDateTime(),
+          updatedBy: user.id,
+        },
+      });
 
-  //     return serviceData(
-  //       messages.eng.notification['read-notification-success'],
-  //       HttpStatus.OK,
-  //     );
-  //   } catch (error) {
-  //     return errorHandler(
-  //       messages.eng.notification['read-notification-fail'],
-  //       error,
-  //     );
-  //   }
-  // }
+      return serviceData(
+        messages.eng.notification['read-notification-success'],
+        HttpStatus.OK,
+      );
+    } catch (error) {
+      return errorHandler(
+        messages.eng.notification['read-notification-fail'],
+        error,
+      );
+    }
+  }
 
   async remove(id: string, user: User) {
     try {
@@ -134,16 +140,18 @@ export class NotificationsService {
 
   async removeAllReaded(user: User) {
     try {
-      await this.prisma.$executeRaw`
-        UPDATE Notification
-        SET 
-          isDeleted = ${true},
-          deletedAt = ${getUtcDateTime()},
-          deletedBy = ${user.id}
-        WHERE 
-          isRead = ${true}
-          AND userIdTo = ${user.id};
-      `;
+      await this.prisma.notification.updateMany({
+        where: {
+          isDeleted: false,
+          isRead: false,
+          userIdTo: user.id,
+        },
+        data: {
+          isDeleted: true,
+          deletedAt: getUtcDateTime(),
+          deletedBy: user.id,
+        },
+      });
 
       return serviceData(
         messages.eng.notification['delete-notification-success'],
