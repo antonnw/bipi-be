@@ -74,7 +74,7 @@ export class NotificationsController {
   }
 
   @UseGuards(JwtGuard)
-  @Patch('/readAll')
+  @Patch('/action/readAll')
   async readAllNotifications(
     @GetUser() user: User,
     @Req() request: Request,
@@ -121,7 +121,7 @@ export class NotificationsController {
   }
 
   @UseGuards(JwtGuard)
-  @Delete('/removeAllReaded')
+  @Delete('/action/removeAllReaded')
   async removeAllReaded(
     @GetUser() user: User,
     @Req() request: Request,
