@@ -90,6 +90,25 @@ export class NotificationsService {
     }
   }
 
+  // async readAllNotifications(user: User) {
+  //   try {
+  //     await this.prisma.notification.update({
+  //       where: { userIdTo: user.id },
+  //       data: { isRead: true, updatedAt: getUtcDateTime(), updatedBy: user.id },
+  //     });
+
+  //     return serviceData(
+  //       messages.eng.notification['read-notification-success'],
+  //       HttpStatus.OK,
+  //     );
+  //   } catch (error) {
+  //     return errorHandler(
+  //       messages.eng.notification['read-notification-fail'],
+  //       error,
+  //     );
+  //   }
+  // }
+
   async remove(id: string, user: User) {
     try {
       await this.prisma.notification.update({
@@ -116,14 +135,14 @@ export class NotificationsService {
   async removeAllReaded(user: User) {
     try {
       await this.prisma.$executeRaw`
-        UPDATE bp_notification
+        UPDATE Notification
         SET 
-          is_deleted = ${true},
-          deleted_at = ${getUtcDateTime()},
-          deleted_by = ${user.id}
+          isDeleted = ${true},
+          deletedAt = ${getUtcDateTime()},
+          deletedBy = ${user.id}
         WHERE 
-          is_read = ${true}
-          AND user_id_to = ${user.id};
+          isRead = ${true}
+          AND userIdTo = ${user.id};
       `;
 
       return serviceData(
