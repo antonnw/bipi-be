@@ -54,6 +54,10 @@ export class UsersService {
         this.deletePasswordAndGenerateImageUrl(user);
       });
 
+      if (query.random == 'true') {
+        users.sort(() => Math.random() - Math.random());
+      }
+
       return serviceData(
         messages.eng.user['get-users-success'],
         HttpStatus.OK,
