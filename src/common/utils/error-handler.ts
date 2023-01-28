@@ -18,6 +18,15 @@ export function errorHandler(activity: string, error: any) {
         error.meta?.cause,
       );
     }
+
+    if (error.code === 'P2002') {
+      return serviceData(
+        activity,
+        HttpStatus.BAD_REQUEST,
+        null,
+        'Duplicate value on unique field ' + error.meta?.target,
+      );
+    }
   }
 
   if (error instanceof PrismaClientValidationError) {
