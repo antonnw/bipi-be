@@ -281,14 +281,43 @@ export class UsersService {
 
   async articlesStatistic(user: User) {
     try {
-      const articles = await this.prisma.article.findMany({
+      const articles: any = await this.prisma.article.findMany({
         where: { userId: user.id, isDeleted: false },
+      });
+
+      let totalViews = 0;
+      let totalLikes = 0;
+      let totalComments = 0;
+      let totalBookmarks = 0;
+
+      articles.forEach((article) => {
+        article.readingTime = readingTime(article.content, {
+          wordsPerMinute: ConfigEnum.WPM_READING_TIME,
+        });
+
+        totalViews += article.views;
+        totalLikes += article.likes;
+        totalComments += article.comments;
+        totalBookmarks += article.bookmarks;
+
+        article.image =
+          this.config.get('APP_URL') +
+          AssetsDirEnum.ARTICLE_IMAGE +
+          article.image;
       });
 
       return serviceData(
         messages.eng.user['get-user-statistic-success'],
         HttpStatus.OK,
-        articles,
+        {
+          summary: {
+            totalViews,
+            totalLikes,
+            totalComments,
+            totalBookmarks,
+          },
+          articles,
+        },
       );
     } catch (error) {
       return errorHandler(messages.eng.user['get-user-statistic-fail'], error);
