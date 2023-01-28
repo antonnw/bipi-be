@@ -426,7 +426,7 @@ export class ArticlesService {
           where: { id },
           data: {
             title: dto.title,
-            slug: dto.slug,
+            ...(dto.slug !== article.slug && { slug: dto.slug }),
             description: dto.description,
             content: dto.content,
             image: dto.image ? uploadedFileName : article.image,
