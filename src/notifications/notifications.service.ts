@@ -143,7 +143,7 @@ export class NotificationsService {
       await this.prisma.notification.updateMany({
         where: {
           isDeleted: false,
-          isRead: false,
+          isRead: true,
           userIdTo: user.id,
         },
         data: {

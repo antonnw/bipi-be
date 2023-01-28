@@ -3,12 +3,10 @@ import {
   IsOptional,
   IsString,
   IsEmail,
-  IsMimeType,
 } from 'class-validator';
 import { Express } from 'express';
 export class UpdateProfileDto {
   @IsOptional()
-  @IsMimeType()
   image: Express.Multer.File;
 
   @IsString()

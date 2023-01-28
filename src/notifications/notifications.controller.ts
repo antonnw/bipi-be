@@ -9,7 +9,7 @@ import {
   Param,
   Query,
 } from '@nestjs/common';
-import { query, Request, Response } from 'express';
+import { Request, Response } from 'express';
 import { User } from '@prisma/client';
 
 import { GetUser } from 'src/common/decorators';
@@ -20,7 +20,7 @@ import { LoggerService } from 'src/logger/logger.service';
 @Controller('notifications')
 export class NotificationsController {
   constructor(
-    private NotificationsService: NotificationsService,
+    private notificationsService: NotificationsService,
     private loggerService: LoggerService,
   ) {}
 
@@ -32,7 +32,7 @@ export class NotificationsController {
     @Query() query,
     @Res() response: Response,
   ) {
-    const serviceData = await this.NotificationsService.findAll(query, user);
+    const serviceData = await this.notificationsService.findAll(query, user);
 
     await this.loggerService.logToDatabase(
       request,
@@ -55,7 +55,7 @@ export class NotificationsController {
     @Res() response: Response,
     @Param() params: { id: string },
   ) {
-    const serviceData = await this.NotificationsService.readNotification(
+    const serviceData = await this.notificationsService.readNotification(
       params.id,
       user,
     );
@@ -80,7 +80,7 @@ export class NotificationsController {
     @Req() request: Request,
     @Res() response: Response,
   ) {
-    const serviceData = await this.NotificationsService.readAllNotifications(
+    const serviceData = await this.notificationsService.readAllNotifications(
       user,
     );
 
@@ -105,7 +105,7 @@ export class NotificationsController {
     @Res() response: Response,
     @Param() params: { id: string },
   ) {
-    const serviceData = await this.NotificationsService.remove(params.id, user);
+    const serviceData = await this.notificationsService.remove(params.id, user);
 
     await this.loggerService.logToDatabase(
       request,
@@ -127,7 +127,7 @@ export class NotificationsController {
     @Req() request: Request,
     @Res() response: Response,
   ) {
-    const serviceData = await this.NotificationsService.removeAllReaded(user);
+    const serviceData = await this.notificationsService.removeAllReaded(user);
 
     await this.loggerService.logToDatabase(
       request,
