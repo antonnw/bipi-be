@@ -214,16 +214,24 @@ export class UsersService {
     }
   }
 
-  async updateSettingProfile(dto: UpdateProfileDto, image, loggedInUser: User) {
+  async updateSettingProfile(dto: UpdateProfileDto, loggedInUser: User) {
     try {
       const traveler = await this.prisma.traveler.findFirst({
         where: { userId: loggedInUser.id },
       });
 
-      image &&
-        this.fileHandler.deleteAssetFile(
-          AssetsDirEnum.TRAVELER_IMAGE + traveler.image,
+      let uploadedFileName = '';
+      if (dto.image) {
+        const imagePath: string = AssetsDirEnum.TRAVELER_IMAGE;
+
+        this.fileHandler.deleteAssetFile(imagePath + traveler.image);
+
+        uploadedFileName = this.fileHandler.handleAssetUpload(
+          dto.image.base64,
+          imagePath,
+          dto.image.filename,
         );
+      }
 
       let updatedUser = await this.prisma.user.update({
         where: { id: loggedInUser.id },
@@ -236,7 +244,7 @@ export class UsersService {
               name: dto.name,
               birthDate: new Date(dto.birthDate),
               bio: dto.bio,
-              image: image ? image.filename : traveler.image,
+              image: dto.image ? uploadedFileName : traveler.image,
             },
           },
           updatedBy: loggedInUser.id,

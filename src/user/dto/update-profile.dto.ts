@@ -3,11 +3,12 @@ import {
   IsOptional,
   IsString,
   IsEmail,
+  IsObject,
 } from 'class-validator';
-import { Express } from 'express';
 export class UpdateProfileDto {
   @IsOptional()
-  image: Express.Multer.File;
+  @IsObject()
+  image: { filename: string; base64: string; imageCaption: string };
 
   @IsString()
   @IsNotEmpty()

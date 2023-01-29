@@ -112,25 +112,14 @@ export class UsersController {
   }
 
   @UseGuards(JwtGuard)
-  @UseInterceptors(
-    LocalFilesInterceptor({
-      fieldName: 'image',
-      path: AssetsDirEnum.TRAVELER_IMAGE,
-    }),
-  )
   @Patch('setting/profile')
   async updateSettingProfile(
     @GetUser() user: User,
     @Body() dto: UpdateProfileDto,
-    @UploadedFile() image: Express.Multer.File,
     @Req() request: Request,
     @Res() response: Response,
   ) {
-    const serviceData = await this.usersService.updateSettingProfile(
-      dto,
-      image,
-      user,
-    );
+    const serviceData = await this.usersService.updateSettingProfile(dto, user);
 
     await this.loggerService.logToDatabase(
       request,
