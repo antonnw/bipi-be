@@ -16,6 +16,10 @@ export class CreateArticleDto {
 
   @IsString()
   @IsNotEmpty()
+  province: string;
+
+  @IsString()
+  @IsNotEmpty()
   city: string;
 
   @IsString()

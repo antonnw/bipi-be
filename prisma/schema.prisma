@@ -36,12 +36,13 @@ model User {
   traveler          Traveler?
   merchant          Merchant[]
   reviews           Review[]
-  articleComments   ArticleComment[]
   wishlists         Wishlist[]
   articles          Article[]
+  articleComments   ArticleComment[]
   articleFavorites  ArticleFavorite[]
-  commentLikes      CommentLike[]
   articleBookmarks  ArticleBookmark[]
+  articleReads      ArticleRead[]
+  commentLikes      CommentLike[]
   notificationsFrom Notification[]    @relation("userFrom")
   notifications     Notification[]    @relation("userTo")
   apiLogs           ApiLog[]
@@ -54,9 +55,14 @@ model Traveler {
   id         String    @id @default(uuid()) @db.VarChar(50)
   user       User      @relation(fields: [userId], references: [id])
   userId     String    @unique @map("user_id") @db.VarChar(50)
+  country    Country?  @relation(fields: [countryId], references: [id])
+  countryId  String?   @map("country_id") @db.VarChar(50)
+  province   Province? @relation(fields: [provinceId], references: [id])
+  provinceId String?   @map("province_id") @db.VarChar(50)
   city       City?     @relation(fields: [cityId], references: [id])
   cityId     String?   @map("city_id") @db.VarChar(50)
   name       String    @db.VarChar(200)
+  gender     String?   @db.VarChar(200)
   phone      String    @db.VarChar(50)
   bio        String?   @db.VarChar(255)
   occupation String?   @db.VarChar(255)
@@ -98,20 +104,17 @@ model Country {
   deletedAt DateTime? @map("deleted_at")
   isDeleted Boolean   @default(false) @map("is_deleted")
 
+  travelers             Traveler[]
   articles              Article[]
-  cities                City[]
+  provinces             Province[]
   categoryCountryImages CategoryCountryImage[]
 
   @@map("bp_country")
 }
 
-model City {
-  id        String    @id @default(uuid())
-  country   Country   @relation(fields: [countryId], references: [id])
-  countryId String    @map("country_id") @db.VarChar(50)
+model Province {
+  id        String    @id @default(uuid()) @db.VarChar(50)
   name      String    @unique @db.VarChar(200)
-  latitude  String?   @db.VarChar(200)
-  longitude String?   @db.VarChar(200)
   createdBy String    @map("created_by") @db.VarChar(50)
   updatedBy String?   @map("updated_by") @db.VarChar(50)
   deletedBy String?   @map("deleted_by") @db.VarChar(50)
@@ -119,6 +122,30 @@ model City {
   updatedAt DateTime? @default(now()) @map("updated_at")
   deletedAt DateTime? @map("deleted_at")
   isDeleted Boolean   @default(false) @map("is_deleted")
+
+  travelers Traveler[]
+  articles  Article[]
+  cities    City[]
+  country   Country?   @relation(fields: [countryId], references: [id])
+  countryId String?    @db.VarChar(50)
+
+  @@map("bp_province")
+}
+
+model City {
+  id         String    @id @default(uuid())
+  province   Province  @relation(fields: [provinceId], references: [id])
+  provinceId String    @map("province_id") @db.VarChar(50)
+  name       String    @unique @db.VarChar(200)
+  latitude   String?   @db.VarChar(200)
+  longitude  String?   @db.VarChar(200)
+  createdBy  String    @map("created_by") @db.VarChar(50)
+  updatedBy  String?   @map("updated_by") @db.VarChar(50)
+  deletedBy  String?   @map("deleted_by") @db.VarChar(50)
+  createdAt  DateTime  @default(now()) @map("created_at")
+  updatedAt  DateTime? @default(now()) @map("updated_at")
+  deletedAt  DateTime? @map("deleted_at")
+  isDeleted  Boolean   @default(false) @map("is_deleted")
 
   travelers Traveler[]
   merchants Merchant[]
@@ -186,6 +213,8 @@ model Article {
   userId         String    @map("user_id") @db.VarChar(50)
   country        Country   @relation(fields: [countryId], references: [id])
   countryId      String    @map("country_id") @db.VarChar(50)
+  province       Province  @relation(fields: [provinceId], references: [id])
+  provinceId     String    @map("province_id") @db.VarChar(50)
   city           City      @relation(fields: [cityId], references: [id])
   cityId         String    @map("city_id") @db.VarChar(50)
   category       Category  @relation(fields: [categoryId], references: [id])
@@ -221,6 +250,7 @@ model Article {
   articleFavorites ArticleFavorite[]
   articleBookmarks ArticleBookmark[]
   articleGallery   ArticleGallery[]
+  articleRead      ArticleRead[]
 
   @@map("bp_article")
 }
@@ -243,35 +273,36 @@ model ArticleGallery {
 }
 
 model ArticleFavorite {
-  id        String    @id @default(uuid()) @db.VarChar(50)
-  user      User      @relation(fields: [userId], references: [id])
-  userId    String    @map("user_id") @db.VarChar(50)
-  article   Article   @relation(fields: [articleId], references: [id])
-  articleId String    @map("article_id") @db.VarChar(50)
-  createdBy String    @map("created_by") @db.VarChar(50)
-  updatedBy String?   @map("updated_by") @db.VarChar(50)
-  deletedBy String?   @map("deleted_by") @db.VarChar(50)
-  createdAt DateTime  @default(now()) @map("created_at")
-  updatedAt DateTime? @default(now()) @map("updated_at")
-  deletedAt DateTime? @map("deleted_at")
-  isDeleted Boolean   @default(false) @map("is_deleted")
+  id        String   @id @default(uuid()) @db.VarChar(50)
+  user      User     @relation(fields: [userId], references: [id])
+  userId    String   @map("user_id") @db.VarChar(50)
+  article   Article  @relation(fields: [articleId], references: [id])
+  articleId String   @map("article_id") @db.VarChar(50)
+  createdBy String   @map("created_by") @db.VarChar(50)
+  createdAt DateTime @default(now()) @map("created_at")
 
   @@map("bp_article_favorite")
 }
 
+model ArticleRead {
+  id        String   @id @default(uuid()) @db.VarChar(50)
+  article   Article  @relation(fields: [articleId], references: [id])
+  articleId String   @map("article_id") @db.VarChar(50)
+  user      User     @relation(fields: [userId], references: [id])
+  userId    String   @map("user_id") @db.VarChar(50)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("bp_article_read")
+}
+
 model ArticleBookmark {
-  id        String    @id @default(uuid()) @db.VarChar(50)
-  user      User      @relation(fields: [userId], references: [id])
-  userId    String    @map("user_id") @db.VarChar(50)
-  article   Article   @relation(fields: [articleId], references: [id])
-  articleId String    @map("article_id") @db.VarChar(50)
-  createdBy String    @map("created_by") @db.VarChar(50)
-  updatedBy String?   @map("updated_by") @db.VarChar(50)
-  deletedBy String?   @map("deleted_by") @db.VarChar(50)
-  createdAt DateTime  @default(now()) @map("created_at")
-  updatedAt DateTime? @default(now()) @map("updated_at")
-  deletedAt DateTime? @map("deleted_at")
-  isDeleted Boolean   @default(false) @map("is_deleted")
+  id        String   @id @default(uuid()) @db.VarChar(50)
+  user      User     @relation(fields: [userId], references: [id])
+  userId    String   @map("user_id") @db.VarChar(50)
+  article   Article  @relation(fields: [articleId], references: [id])
+  articleId String   @map("article_id") @db.VarChar(50)
+  createdBy String   @map("created_by") @db.VarChar(50)
+  createdAt DateTime @default(now()) @map("created_at")
 
   @@map("bp_article_bookmark")
 }

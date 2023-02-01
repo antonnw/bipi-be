@@ -2,6 +2,7 @@ import { NestFactory } from '@nestjs/core';
 import { ValidationPipe } from '@nestjs/common';
 import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
 import * as session from 'express-session';
+import * as bodyParser from 'body-parser';
 
 import { AppModule } from './app.module';
 import { convertTimeZone, getUtcDateTime } from './common/utils';
@@ -14,6 +15,8 @@ async function bootstrap() {
     }),
   );
 
+  app.use(bodyParser.json({ limit: '50mb' }));
+  app.use(bodyParser.urlencoded({ limit: '50mb', extended: true }));
   app.enableCors();
 
   app.use(

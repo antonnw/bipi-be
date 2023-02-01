@@ -39,59 +39,59 @@ export class TourismService {
         },
       });
 
-      const tourism: Merchant = await this.prisma.merchant.create({
-        data: {
-          name: dto.name,
-          phone1: dto.phone1,
-          phone2: dto.phone2,
-          phone3: dto.phone3,
-          image: uploadedFileName,
-          npwp: dto.npwp,
-          address: dto.address,
-          zipCode: dto.zipCode,
-          picName: dto.picName,
-          picPhone: dto.picPhone,
-          picEmail: dto.picEmail,
-          createdBy: user.id,
-          createdAt: getUtcDateTime(),
-          merchantTourism: {
-            create: {
-              avgRating: dto.avgRating,
-              createdBy: user.id,
-              createdAt: getUtcDateTime(),
-            },
-          },
-          merchantCategory: {
-            connect: { name: MerchantCategoryEnum.TOURISM },
-          },
-          user: {
-            connect: { email: user.email },
-          },
-          city: {
-            connectOrCreate: {
-              where: { name: dto.city },
-              create: {
-                name: dto.city,
-                createdBy: user.id,
-                createdAt: getUtcDateTime(),
-                country: {
-                  connect: { id: country.id },
-                },
-              },
-            },
-          },
-        },
-        include: {
-          merchantTourism: {
-            select: { avgRating: true },
-          },
-          city: {
-            select: { name: true },
-          },
-        },
-      });
+      // const tourism: Merchant = await this.prisma.merchant.create({
+      //   data: {
+      //     name: dto.name,
+      //     phone1: dto.phone1,
+      //     phone2: dto.phone2,
+      //     phone3: dto.phone3,
+      //     image: uploadedFileName,
+      //     npwp: dto.npwp,
+      //     address: dto.address,
+      //     zipCode: dto.zipCode,
+      //     picName: dto.picName,
+      //     picPhone: dto.picPhone,
+      //     picEmail: dto.picEmail,
+      //     createdBy: user.id,
+      //     createdAt: getUtcDateTime(),
+      //     merchantTourism: {
+      //       create: {
+      //         avgRating: dto.avgRating,
+      //         createdBy: user.id,
+      //         createdAt: getUtcDateTime(),
+      //       },
+      //     },
+      //     merchantCategory: {
+      //       connect: { name: MerchantCategoryEnum.TOURISM },
+      //     },
+      //     user: {
+      //       connect: { email: user.email },
+      //     },
+      //     city: {
+      //       connectOrCreate: {
+      //         where: { name: dto.city },
+      //         create: {
+      //           name: dto.city,
+      //           createdBy: user.id,
+      //           createdAt: getUtcDateTime(),
+      //           country: {
+      //             connect: { id: country.id },
+      //           },
+      //         },
+      //       },
+      //     },
+      //   },
+      //   include: {
+      //     merchantTourism: {
+      //       select: { avgRating: true },
+      //     },
+      //     city: {
+      //       select: { name: true },
+      //     },
+      //   },
+      // });
 
-      return serviceData('Create Tourism Success', HttpStatus.CREATED, tourism);
+      return serviceData('Create Tourism Success', HttpStatus.CREATED);
     } catch (error) {
       uploadedFileName &&
         this.fileHandler.deleteAssetFile(imagePath + uploadedFileName);
@@ -205,19 +205,19 @@ export class TourismService {
               updatedAt: getUtcDateTime(),
             },
           },
-          city: {
-            connectOrCreate: {
-              where: { name: dto.city },
-              create: {
-                name: dto.city,
-                createdBy: user.id,
-                createdAt: getUtcDateTime(),
-                country: {
-                  connect: { id: country.id },
-                },
-              },
-            },
-          },
+          // city: {
+          //   connectOrCreate: {
+          //     where: { name: dto.city },
+          //     create: {
+          //       name: dto.city,
+          //       createdBy: user.id,
+          //       createdAt: getUtcDateTime(),
+          //       country: {
+          //         connect: { id: country.id },
+          //       },
+          //     },
+          //   },
+          // },
         },
         include: {
           merchantTourism: {

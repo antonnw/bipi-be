@@ -8,7 +8,19 @@ import {
 export class UpdateProfileDto {
   @IsOptional()
   @IsObject()
-  image: { filename: string; base64: string; imageCaption: string };
+  image: { filename: string; base64: string };
+
+  @IsString()
+  @IsNotEmpty()
+  country: string;
+
+  @IsString()
+  @IsNotEmpty()
+  province: string;
+
+  @IsString()
+  @IsNotEmpty()
+  city: string;
 
   @IsString()
   @IsNotEmpty()
@@ -17,6 +29,10 @@ export class UpdateProfileDto {
   @IsEmail()
   @IsNotEmpty()
   email: string;
+
+  @IsString()
+  @IsNotEmpty()
+  gender: string;
 
   @IsString()
   @IsNotEmpty()

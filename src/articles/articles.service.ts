@@ -5,7 +5,7 @@ import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../prisma/prisma.service';
 import { NotificationsService } from 'src/notifications/notifications.service';
 import { FileHandlerService } from 'src/file-hander/file-handler.service';
-import { CreateArticleDto } from './dto';
+import { CreateArticleDto, ReadArticleDto } from './dto';
 import {
   NotificationType,
   ConfigEnum,
@@ -53,6 +53,20 @@ export class ArticlesService {
           },
         });
 
+        const province = await tx.province.upsert({
+          where: {
+            name: dto.province,
+          },
+          update: {},
+          create: {
+            name: dto.province,
+            createdBy: user.id,
+            country: { connect: { id: country.id } },
+            createdAt: getUtcDateTime(),
+            updatedAt: getUtcDateTime(),
+          },
+        });
+
         const mainArticle: any = await tx.article.create({
           data: {
             title: dto.title,
@@ -78,12 +92,13 @@ export class ArticlesService {
             },
             user: { connect: { id: user.id } },
             country: { connect: { id: country.id } },
+            province: { connect: { id: province.id } },
             city: {
               connectOrCreate: {
                 where: { name: dto.city },
                 create: {
                   name: dto.city,
-                  country: { connect: { id: country.id } },
+                  province: { connect: { id: province.id } },
                   createdBy: user.id,
                   createdAt: getUtcDateTime(),
                   updatedAt: getUtcDateTime(),
@@ -115,7 +130,7 @@ export class ArticlesService {
                   slug: subArticleDto.slug,
                   image: subArticleImage,
                   imageCaption: subArticleDto.image.imageCaption,
-                  publishStatus: dto.publishStatus,
+                  publishStatus: ArticleStatus.DRAFT,
                   isSubArticle: true,
                   mainArticleId: mainArticle.id,
                   createdBy: user.id,
@@ -128,6 +143,7 @@ export class ArticlesService {
                   },
                   user: { connect: { id: user.id } },
                   country: { connect: { id: country.id } },
+                  province: { connect: { name: dto.province } },
                   city: { connect: { name: dto.city } },
                   category: { connect: { name: dto.category } },
                 },
@@ -175,6 +191,27 @@ export class ArticlesService {
       });
     } catch (error) {
       return errorHandler(messages.eng.article['create-article-fail'], error);
+    }
+  }
+
+  async checkSlug(slug: string) {
+    try {
+      const article = await this.prisma.article.findUnique({
+        where: { slug },
+      });
+
+      const response = {
+        message: article ? 'Slug already exists' : 'Slug is available',
+        status: article ? false : true,
+      };
+
+      return serviceData(
+        messages.eng.article['check-slug-success'],
+        HttpStatus.OK,
+        response,
+      );
+    } catch (error) {
+      return errorHandler(messages.eng.article['check-slug-fail'], error);
     }
   }
 
@@ -361,17 +398,29 @@ export class ArticlesService {
     }
   }
 
-  async readArticle(id: string) {
+  async readArticle(id: string, dto: ReadArticleDto) {
     try {
-      await this.prisma.article.update({
-        where: { id },
-        data: { views: { increment: 1 } },
-      });
+      return await this.prisma.$transaction(async (tx) => {
+        await tx.article.update({
+          where: { id },
+          data: { views: { increment: 1 } },
+        });
 
-      return serviceData(
-        messages.eng.article['read-article-success'],
-        HttpStatus.OK,
-      );
+        if (dto.userId) {
+          await tx.articleRead.create({
+            data: {
+              articleId: id,
+              userId: dto.userId,
+              createdAt: getUtcDateTime(),
+            },
+          });
+        }
+
+        return serviceData(
+          messages.eng.article['read-article-success'],
+          HttpStatus.OK,
+        );
+      });
     } catch (error) {
       return errorHandler(messages.eng.article['read-article-fail'], error);
     }
@@ -422,6 +471,20 @@ export class ArticlesService {
           },
         });
 
+        const province = await tx.province.upsert({
+          where: {
+            name: dto.province,
+          },
+          update: {},
+          create: {
+            name: dto.province,
+            country: { connect: { id: country.id } },
+            createdBy: user.id,
+            createdAt: getUtcDateTime(),
+            updatedAt: getUtcDateTime(),
+          },
+        });
+
         const updatedArticle: any = await tx.article.update({
           where: { id },
           data: {
@@ -453,13 +516,16 @@ export class ArticlesService {
             country: {
               connect: { id: country.id },
             },
+            province: {
+              connect: { id: province.id },
+            },
             city: {
               connectOrCreate: {
                 where: { name: dto.city },
                 create: {
                   name: dto.city,
-                  country: {
-                    connect: { id: country.id },
+                  province: {
+                    connect: { id: province.id },
                   },
                   createdBy: user.id,
                   createdAt: getUtcDateTime(),
@@ -520,6 +586,7 @@ export class ArticlesService {
                   },
                   user: { connect: { id: user.id } },
                   country: { connect: { id: country.id } },
+                  province: { connect: { id: province.id } },
                   city: { connect: { name: dto.city } },
                   category: { connect: { name: dto.category } },
                 },
@@ -735,18 +802,40 @@ export class ArticlesService {
     }
   }
 
-  async getCities(query) {
+  async getProvinces(query) {
     try {
-      const country = query.country;
-      const cities = await this.prisma.city.findMany({
+      const country = query?.country;
+      const provinces = await this.prisma.province.findMany({
         where: {
           isDeleted: false,
           ...(country && { country: { name: country } }),
         },
         orderBy: { name: 'asc' },
         take: parseInt(query.limit),
+      });
+
+      return serviceData(
+        messages.eng.article['get-provinces-success'],
+        HttpStatus.OK,
+        provinces,
+      );
+    } catch (error) {
+      return errorHandler(messages.eng.article['get-provinces-success'], error);
+    }
+  }
+
+  async getCities(query) {
+    try {
+      const province = query?.province;
+      const cities = await this.prisma.city.findMany({
+        where: {
+          isDeleted: false,
+          ...(province && { province: { name: province } }),
+        },
+        orderBy: { name: 'asc' },
+        take: parseInt(query.limit),
         include: {
-          country: { select: { name: true } },
+          province: { select: { name: true } },
         },
       });
 

@@ -1,5 +1,5 @@
 import { Injectable, HttpStatus } from '@nestjs/common';
-import { User } from '@prisma/client';
+import { Traveler, User, UserSetting } from '@prisma/client';
 import { ConfigService } from '@nestjs/config';
 
 import { PrismaService } from '../prisma/prisma.service';
@@ -33,7 +33,13 @@ export class UsersService {
           ...(query.role == 'merchant' && { isMerchant: true }),
         },
         include: {
-          traveler: true,
+          traveler: {
+            include: {
+              country: { select: { name: true } },
+              province: { select: { name: true } },
+              city: { select: { name: true } },
+            },
+          },
           _count: {
             select: { articles: true },
           },
@@ -70,10 +76,16 @@ export class UsersService {
 
   async profile(username: string) {
     try {
-      let user = await this.prisma.user.findFirstOrThrow({
+      let user: any = await this.prisma.user.findFirstOrThrow({
         where: { username, isDeleted: false, isBlocked: false },
         include: {
-          traveler: true,
+          traveler: {
+            include: {
+              country: { select: { name: true } },
+              province: { select: { name: true } },
+              city: { select: { name: true } },
+            },
+          },
           articles: {
             where: { isDeleted: false },
             include: {
@@ -111,7 +123,13 @@ export class UsersService {
       let user: any = await this.prisma.user.findFirstOrThrow({
         where: { id: loggedInUser.id, isDeleted: false, isBlocked: false },
         include: {
-          traveler: true,
+          traveler: {
+            include: {
+              country: { select: { name: true } },
+              province: { select: { name: true } },
+              city: { select: { name: true } },
+            },
+          },
           articles: {
             where: { isDeleted: false },
             include: {
@@ -194,10 +212,16 @@ export class UsersService {
 
   async settingProfile(loggedInUser: User) {
     try {
-      let user = await this.prisma.user.findFirstOrThrow({
+      let user: any = await this.prisma.user.findFirstOrThrow({
         where: { id: loggedInUser.id, isDeleted: false, isBlocked: false },
         include: {
-          traveler: true,
+          traveler: {
+            include: {
+              country: { select: { name: true } },
+              province: { select: { name: true } },
+              city: { select: { name: true } },
+            },
+          },
           userSetting: true,
         },
       });
@@ -216,52 +240,102 @@ export class UsersService {
 
   async updateSettingProfile(dto: UpdateProfileDto, loggedInUser: User) {
     try {
-      const traveler = await this.prisma.traveler.findFirst({
-        where: { userId: loggedInUser.id },
-      });
+      return await this.prisma.$transaction(async (tx) => {
+        const traveler = await this.prisma.traveler.findFirst({
+          where: { userId: loggedInUser.id },
+        });
 
-      let uploadedFileName = '';
-      if (dto.image) {
-        const imagePath: string = AssetsDirEnum.TRAVELER_IMAGE;
+        let uploadedFileName = '';
+        if (dto.image) {
+          const imagePath: string = AssetsDirEnum.TRAVELER_IMAGE;
 
-        this.fileHandler.deleteAssetFile(imagePath + traveler.image);
+          this.fileHandler.deleteAssetFile(imagePath + traveler.image);
 
-        uploadedFileName = this.fileHandler.handleAssetUpload(
-          dto.image.base64,
-          imagePath,
-          dto.image.filename,
-        );
-      }
+          uploadedFileName = this.fileHandler.handleAssetUpload(
+            dto.image.base64,
+            imagePath,
+            dto.image.filename,
+          );
+        }
 
-      let updatedUser = await this.prisma.user.update({
-        where: { id: loggedInUser.id },
-        data: {
-          email: dto.email,
-          username: dto.username,
-          traveler: {
-            update: {
-              occupation: dto.occupation,
-              name: dto.name,
-              birthDate: new Date(dto.birthDate),
-              bio: dto.bio,
-              image: dto.image ? uploadedFileName : traveler.image,
+        const country = await tx.country.upsert({
+          where: {
+            name: dto.country,
+          },
+          update: {},
+          create: {
+            name: dto.country,
+            createdBy: loggedInUser.id,
+            createdAt: getUtcDateTime(),
+            updatedAt: getUtcDateTime(),
+          },
+        });
+
+        const province = await tx.province.upsert({
+          where: {
+            name: dto.province,
+          },
+          update: {},
+          create: {
+            name: dto.province,
+            country: { connect: { id: country.id } },
+            createdBy: loggedInUser.id,
+            createdAt: getUtcDateTime(),
+            updatedAt: getUtcDateTime(),
+          },
+        });
+
+        let updatedUser = await tx.user.update({
+          where: { id: loggedInUser.id },
+          data: {
+            email: dto.email,
+            username: dto.username,
+            traveler: {
+              update: {
+                occupation: dto.occupation,
+                name: dto.name,
+                birthDate: new Date(dto.birthDate),
+                bio: dto.bio,
+                gender: dto.gender,
+                image: dto.image ? uploadedFileName : traveler.image,
+                country: { connect: { id: country.id } },
+                province: { connect: { id: province.id } },
+                city: {
+                  connectOrCreate: {
+                    where: { name: dto.city },
+                    create: {
+                      name: dto.city,
+                      province: { connect: { id: province.id } },
+                      createdBy: loggedInUser.id,
+                      createdAt: getUtcDateTime(),
+                      updatedAt: getUtcDateTime(),
+                    },
+                  },
+                },
+              },
+            },
+            updatedBy: loggedInUser.id,
+            updatedAt: getUtcDateTime(),
+          },
+          include: {
+            traveler: {
+              include: {
+                country: { select: { name: true } },
+                province: { select: { name: true } },
+                city: { select: { name: true } },
+              },
             },
           },
-          updatedBy: loggedInUser.id,
-          updatedAt: getUtcDateTime(),
-        },
-        include: {
-          traveler: true,
-        },
+        });
+
+        updatedUser = this.deletePasswordAndGenerateImageUrl(updatedUser);
+
+        return serviceData(
+          messages.eng.user['update-profile-success'],
+          HttpStatus.OK,
+          updatedUser,
+        );
       });
-
-      updatedUser = this.deletePasswordAndGenerateImageUrl(updatedUser);
-
-      return serviceData(
-        messages.eng.user['update-profile-success'],
-        HttpStatus.OK,
-        updatedUser,
-      );
     } catch (error) {
       return errorHandler(messages.eng.user['update-profile-fail'], error);
     }
@@ -297,6 +371,7 @@ export class UsersService {
       let totalLikes = 0;
       let totalComments = 0;
       let totalBookmarks = 0;
+      let totalEngagement = 0;
 
       articles.forEach((article) => {
         article.readingTime = readingTime(article.content, {
@@ -307,6 +382,9 @@ export class UsersService {
         totalLikes += article.likes;
         totalComments += article.comments;
         totalBookmarks += article.bookmarks;
+
+        totalEngagement +=
+          totalViews + totalLikes + totalComments + totalBookmarks;
 
         article.image =
           this.config.get('APP_URL') +
@@ -323,6 +401,7 @@ export class UsersService {
             totalLikes,
             totalComments,
             totalBookmarks,
+            totalEngagement,
           },
           articles,
         },
@@ -334,7 +413,7 @@ export class UsersService {
 
   async articleStatistic(articleId: string, user: User) {
     try {
-      const article = await this.prisma.article.findFirstOrThrow({
+      const article: any = await this.prisma.article.findFirstOrThrow({
         where: { id: articleId, isDeleted: false },
       });
 
@@ -346,6 +425,9 @@ export class UsersService {
           { message: 'Unauthorized access to article' },
         );
       }
+
+      article.engagement =
+        article.views + article.likes + article.bookmarks + article.comments;
 
       return serviceData(
         messages.eng.user['get-user-statistic-success'],

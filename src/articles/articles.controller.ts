@@ -18,7 +18,7 @@ import { GetUser } from 'src/common/decorators';
 import { JwtGuard } from 'src/common/guards';
 import { LoggerService } from 'src/logger/logger.service';
 import { ArticlesService } from './articles.service';
-import { UpdateArticleDto, CreateArticleDto } from './dto';
+import { UpdateArticleDto, CreateArticleDto, ReadArticleDto } from './dto';
 import { ApiTags } from '@nestjs/swagger';
 
 @ApiTags('Articles')
@@ -47,6 +47,26 @@ export class ArticlesController {
       'create',
       serviceData['errorNotes'],
       user,
+    );
+
+    return response.status(serviceData.res.code).json(serviceData.res);
+  }
+
+  @Get('articles/checkSlug')
+  async checkSlug(
+    @Query('slug') slug: string,
+    @Req() request: Request,
+    @Res() response: Response,
+  ) {
+    const serviceData = await this.articlesService.checkSlug(slug);
+
+    await this.loggerService.logToDatabase(
+      request,
+      serviceData.res,
+      serviceData.activity,
+      'Article',
+      'checkSlug',
+      serviceData['errorNotes'],
     );
 
     return response.status(serviceData.res.code).json(serviceData.res);
@@ -96,9 +116,10 @@ export class ArticlesController {
   async readArticle(
     @Param('id') id: string,
     @Req() request: Request,
+    @Body() dto: ReadArticleDto,
     @Res() response: Response,
   ) {
-    const serviceData = await this.articlesService.readArticle(id);
+    const serviceData = await this.articlesService.readArticle(id, dto);
 
     await this.loggerService.logToDatabase(
       request,
@@ -213,6 +234,26 @@ export class ArticlesController {
       serviceData.activity,
       'Article',
       'getCountries',
+      serviceData['errorNotes'],
+    );
+
+    return response.status(serviceData.res.code).json(serviceData.res);
+  }
+
+  @Get('provinces')
+  async getProvinces(
+    @Req() request: Request,
+    @Query() query: any,
+    @Res() response: Response,
+  ) {
+    const serviceData = await this.articlesService.getProvinces(query);
+
+    await this.loggerService.logToDatabase(
+      request,
+      serviceData.res,
+      serviceData.activity,
+      'Article',
+      'getProvinces',
       serviceData['errorNotes'],
     );
 

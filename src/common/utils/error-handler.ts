@@ -30,6 +30,7 @@ export function errorHandler(activity: string, error: any) {
   }
 
   if (error instanceof PrismaClientValidationError) {
+    logToTextFile(error);
     return serviceData(activity, HttpStatus.BAD_REQUEST, null, error.message);
   }
 
