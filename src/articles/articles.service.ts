@@ -322,10 +322,11 @@ export class ArticlesService {
       const article = await this.prisma.article.findFirstOrThrow({
         where: { id, isDeleted: false },
         include: {
-          country: { select: { name: true } },
-          city: { select: { name: true } },
-          tags: { select: { name: true } },
-          category: { select: { name: true } },
+          country: { select: { id: true, name: true } },
+          province: { select: { id: true, name: true } },
+          city: { select: { id: true, name: true } },
+          tags: { select: { id: true, name: true } },
+          category: { select: { id: true, name: true } },
           articleBookmarks: { select: { id: true } },
           articleFavorites: { select: { id: true } },
           articleGallery: { where: { isDeleted: false } },
@@ -358,7 +359,10 @@ export class ArticlesService {
           wordsPerMinute: ConfigEnum.WPM_READING_TIME,
         });
 
-        subArticle.image = this.config.get('APP_URL') + subArticle.image;
+        subArticle.image =
+          this.config.get('APP_URL') +
+          AssetsDirEnum.ARTICLE_IMAGE +
+          subArticle.image;
       });
 
       article.image =
