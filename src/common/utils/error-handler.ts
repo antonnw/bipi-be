@@ -8,6 +8,7 @@ import * as fs from 'fs';
 import { serviceData, getUtcDateTime } from './';
 
 export function errorHandler(activity: string, error: any) {
+  console.log({ error });
   if (error instanceof PrismaClientKnownRequestError) {
     // error record  not found
     if (error.code === 'P2025') {

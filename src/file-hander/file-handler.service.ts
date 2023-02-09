@@ -16,7 +16,13 @@ export class FileHandlerService {
         moment().utc().format('YYYYMMDDHHmmss') + randomString(6, true);
 
       const storedName = `${timestamp}_${filename}`;
-      const buff = Buffer.from(base64, 'base64');
+
+      // modify string of "data:image/jpeg;base64,loremipsum" to loremipsum
+      let formattedBase64 = base64;
+      // remove characters from left until found coma
+      formattedBase64 = formattedBase64.replace(/^.*?,/, '');
+
+      const buff = Buffer.from(formattedBase64, 'base64');
 
       fs.writeFileSync(path + storedName, buff);
 
