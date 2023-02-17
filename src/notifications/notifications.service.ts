@@ -72,6 +72,11 @@ export class NotificationsService {
         notification.article = await this.prisma.article.findUnique({
           where: { id: notification.relationId },
         });
+
+        notification.article.image =
+          this.config.get('APP_URL') +
+          AssetsDirEnum.ARTICLE_IMAGE +
+          notification.article.image;
       });
 
       return serviceData(
