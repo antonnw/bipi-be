@@ -1,14 +1,16 @@
 import { Injectable, HttpStatus } from '@nestjs/common';
-import { Notification, User } from '@prisma/client';
+import { User } from '@prisma/client';
+import { ConfigService } from '@nestjs/config';
 
 import { PrismaService } from '../prisma/prisma.service';
 import { serviceData, getUtcDateTime, errorHandler } from 'src/common/utils';
 import { LoggerService } from 'src/logger/logger.service';
+import { AssetsDirEnum } from 'src/common/enum';
 import * as messages from 'src/common/messages.json';
 
 @Injectable()
 export class NotificationsService {
-  constructor(private prisma: PrismaService, private logger: LoggerService) {}
+  constructor(private prisma: PrismaService, private config: ConfigService) {}
 
   async createNotification(
     userFromId: string,
@@ -36,13 +38,13 @@ export class NotificationsService {
 
   async findAll(query, user: User) {
     try {
-      const notifications = await this.prisma.notification.findMany({
+      const notifications: any = await this.prisma.notification.findMany({
         where: {
           isDeleted: false,
           userIdTo: user.id,
           ...(query.type ? { type: query.type } : {}),
         },
-        include: { userFrom: true },
+        include: { userFrom: { include: { traveler: true } } },
         orderBy: {
           createdAt: 'desc',
         },
@@ -52,10 +54,24 @@ export class NotificationsService {
         take: parseInt(query.limit),
       });
 
-      notifications.forEach((notification) => {
+      notifications.forEach(async (notification) => {
         delete notification.userFrom.password;
         delete notification.userFrom.tokenResetPassword;
         delete notification.userFrom.tokenFcm;
+
+        if (
+          notification.userFrom.traveler?.image &&
+          !notification.userFrom.traveler?.image.startsWith('http')
+        ) {
+          notification.userFrom.traveler.image =
+            this.config.get('APP_URL') +
+            AssetsDirEnum.TRAVELER_IMAGE +
+            notification.userFrom.traveler.image;
+        }
+
+        notification.article = await this.prisma.article.findUnique({
+          where: { id: notification.relationId },
+        });
       });
 
       return serviceData(

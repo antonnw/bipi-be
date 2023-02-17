@@ -152,7 +152,7 @@ export class ArticleCommentsService {
             article.user.id,
             article.id,
             {
-              subject: `${user.username} Commented on your post`,
+              subject: `commented on your post`,
               description: dto.comment,
               type: NotificationType.COMMENT,
             },

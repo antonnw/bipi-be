@@ -365,6 +365,13 @@ export class ArticlesService {
           subArticle.image;
       });
 
+      article.articleGallery.forEach((gallery) => {
+        gallery.image =
+          this.config.get('APP_URL') +
+          AssetsDirEnum.ARTICLE_IMAGE +
+          gallery.image;
+      });
+
       article.image =
         this.config.get('APP_URL') +
         AssetsDirEnum.ARTICLE_IMAGE +
@@ -917,7 +924,7 @@ export class ArticlesService {
             article.user.id,
             article.id,
             {
-              subject: `${user.username} liked your post`,
+              subject: `liked your post`,
               description: article.title,
               type: NotificationType.LIKE,
             },

@@ -245,11 +245,20 @@ export class UsersService {
           where: { userId: loggedInUser.id },
         });
 
+        if (!traveler) {
+          return serviceData(
+            'Update profile',
+            HttpStatus.BAD_REQUEST,
+            'Traveler data not found',
+          );
+        }
+
         let uploadedFileName = '';
         if (dto.image) {
           const imagePath: string = AssetsDirEnum.TRAVELER_IMAGE;
 
-          this.fileHandler.deleteAssetFile(imagePath + traveler.image);
+          traveler.image &&
+            this.fileHandler.deleteAssetFile(imagePath + traveler.image);
 
           uploadedFileName = this.fileHandler.handleAssetUpload(
             dto.image.base64,
