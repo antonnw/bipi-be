@@ -29,15 +29,15 @@ export class TourismService {
         dto.image.filename,
       );
 
-      const country: Country = await this.prisma.country.upsert({
-        where: { name: dto.country },
-        update: {},
-        create: {
-          name: dto.country,
-          createdBy: user.id,
-          createdAt: getUtcDateTime(),
-        },
-      });
+      // const country: Country = await this.prisma.country.upsert({
+      //   where: { name: dto.country },
+      //   update: {},
+      //   create: {
+      //     name: dto.country,
+      //     createdBy: user.id,
+      //     createdAt: getUtcDateTime(),
+      //   },
+      // });
 
       // const tourism: Merchant = await this.prisma.merchant.create({
       //   data: {
@@ -161,15 +161,15 @@ export class TourismService {
         );
       }
 
-      const country: Country = await this.prisma.country.upsert({
-        where: { name: dto.country },
-        update: {},
-        create: {
-          name: dto.country,
-          createdBy: user.id,
-          createdAt: getUtcDateTime(),
-        },
-      });
+      // const country: Country = await this.prisma.country.upsert({
+      //   where: { name: dto.country },
+      //   update: {},
+      //   create: {
+      //     name: dto.country,
+      //     createdBy: user.id,
+      //     createdAt: getUtcDateTime(),
+      //   },
+      // });
 
       if (dto.userEmail) {
         await this.prisma.merchant.update({

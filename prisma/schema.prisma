@@ -95,7 +95,7 @@ model UserSetting {
 
 model Country {
   id        String    @id @default(uuid()) @db.VarChar(50)
-  name      String    @unique @db.VarChar(200)
+  name      String    @db.VarChar(200)
   latitude  Float?    @db.Float
   longitude Float?    @db.Float
   createdBy String    @map("created_by") @db.VarChar(50)
@@ -116,7 +116,7 @@ model Country {
 
 model Province {
   id        String    @id @default(uuid()) @db.VarChar(50)
-  name      String    @unique @db.VarChar(200)
+  name      String    @db.VarChar(200)
   latitude  Float?    @db.Float
   longitude Float?    @db.Float
   createdBy String    @map("created_by") @db.VarChar(50)
@@ -131,7 +131,7 @@ model Province {
   articles  Article[]
   cities    City[]
   country   Country?   @relation(fields: [countryId], references: [id])
-  countryId String?    @db.VarChar(50)
+  countryId String?    @map("country_id") @db.VarChar(50)
 
   @@map("bp_province")
 }
@@ -140,7 +140,7 @@ model City {
   id         String    @id @default(uuid())
   province   Province  @relation(fields: [provinceId], references: [id])
   provinceId String    @map("province_id") @db.VarChar(50)
-  name       String    @unique @db.VarChar(200)
+  name       String    @db.VarChar(200)
   latitude   String?   @db.VarChar(200)
   longitude  String?   @db.VarChar(200)
   createdBy  String    @map("created_by") @db.VarChar(50)

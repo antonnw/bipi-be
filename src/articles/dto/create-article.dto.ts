@@ -12,15 +12,15 @@ import {
 export class CreateArticleDto {
   @IsString()
   @IsNotEmpty()
-  country: string;
+  countryId: string;
 
   @IsString()
   @IsNotEmpty()
-  province: string;
+  provinceId: string;
 
   @IsString()
   @IsNotEmpty()
-  city: string;
+  cityId: string;
 
   @IsString()
   @IsNotEmpty()

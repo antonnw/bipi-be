@@ -29,6 +29,7 @@ export class ArticlesService {
     private notificationService: NotificationsService,
     private config: ConfigService,
   ) {}
+
   async create(dto: CreateArticleDto, user: User) {
     try {
       return await this.prisma.$transaction(async (tx) => {
@@ -39,33 +40,6 @@ export class ArticlesService {
           imagePath,
           dto.image.filename,
         );
-
-        const country = await tx.country.upsert({
-          where: {
-            name: dto.country,
-          },
-          update: {},
-          create: {
-            name: dto.country,
-            createdBy: user.id,
-            createdAt: getUtcDateTime(),
-            updatedAt: getUtcDateTime(),
-          },
-        });
-
-        const province = await tx.province.upsert({
-          where: {
-            name: dto.province,
-          },
-          update: {},
-          create: {
-            name: dto.province,
-            createdBy: user.id,
-            country: { connect: { id: country.id } },
-            createdAt: getUtcDateTime(),
-            updatedAt: getUtcDateTime(),
-          },
-        });
 
         const mainArticle: any = await tx.article.create({
           data: {
@@ -91,20 +65,9 @@ export class ArticlesService {
               })),
             },
             user: { connect: { id: user.id } },
-            country: { connect: { id: country.id } },
-            province: { connect: { id: province.id } },
-            city: {
-              connectOrCreate: {
-                where: { name: dto.city },
-                create: {
-                  name: dto.city,
-                  province: { connect: { id: province.id } },
-                  createdBy: user.id,
-                  createdAt: getUtcDateTime(),
-                  updatedAt: getUtcDateTime(),
-                },
-              },
-            },
+            country: { connect: { id: dto.countryId } },
+            province: { connect: { id: dto.provinceId } },
+            city: { connect: { id: dto.cityId } },
             category: { connect: { name: dto.category } },
           },
           include: {
@@ -142,9 +105,9 @@ export class ArticlesService {
                     })),
                   },
                   user: { connect: { id: user.id } },
-                  country: { connect: { id: country.id } },
-                  province: { connect: { name: dto.province } },
-                  city: { connect: { name: dto.city } },
+                  country: { connect: { id: dto.countryId } },
+                  province: { connect: { id: dto.provinceId } },
+                  city: { connect: { id: dto.cityId } },
                   category: { connect: { name: dto.category } },
                 },
                 include: {
@@ -469,33 +432,6 @@ export class ArticlesService {
           );
         }
 
-        const country = await tx.country.upsert({
-          where: {
-            name: dto.country,
-          },
-          update: {},
-          create: {
-            name: dto.country,
-            createdBy: user.id,
-            createdAt: getUtcDateTime(),
-            updatedAt: getUtcDateTime(),
-          },
-        });
-
-        const province = await tx.province.upsert({
-          where: {
-            name: dto.province,
-          },
-          update: {},
-          create: {
-            name: dto.province,
-            country: { connect: { id: country.id } },
-            createdBy: user.id,
-            createdAt: getUtcDateTime(),
-            updatedAt: getUtcDateTime(),
-          },
-        });
-
         const updatedArticle: any = await tx.article.update({
           where: { id },
           data: {
@@ -525,24 +461,13 @@ export class ArticlesService {
               connect: { id: user.id },
             },
             country: {
-              connect: { id: country.id },
+              connect: { id: dto.countryId },
             },
             province: {
-              connect: { id: province.id },
+              connect: { id: dto.provinceId },
             },
             city: {
-              connectOrCreate: {
-                where: { name: dto.city },
-                create: {
-                  name: dto.city,
-                  province: {
-                    connect: { id: province.id },
-                  },
-                  createdBy: user.id,
-                  createdAt: getUtcDateTime(),
-                  updatedAt: getUtcDateTime(),
-                },
-              },
+              connect: { id: dto.cityId },
             },
           },
           include: {
@@ -596,13 +521,15 @@ export class ArticlesService {
                     })),
                   },
                   user: { connect: { id: user.id } },
-                  country: { connect: { id: country.id } },
-                  province: { connect: { id: province.id } },
-                  city: { connect: { name: dto.city } },
+                  country: { connect: { id: dto.countryId } },
+                  province: { connect: { id: dto.provinceId } },
+                  city: { connect: { id: dto.cityId } },
                   category: { connect: { name: dto.category } },
                 },
                 include: {
-                  country: { select: { name: true } },
+                  country: { select: { id: true, name: true } },
+                  province: { select: { id: true, name: true } },
+                  city: { select: { id: true, name: true } },
                   tags: { select: { name: true } },
                 },
               });

@@ -29,15 +29,15 @@ export class HotelsService {
         dto.image.filename,
       );
 
-      const country: Country = await this.prisma.country.upsert({
-        where: { name: dto.country },
-        update: {},
-        create: {
-          name: dto.country,
-          createdBy: user.id,
-          createdAt: getUtcDateTime(),
-        },
-      });
+      // const country: Country = await this.prisma.country.upsert({
+      //   where: { name: dto.country },
+      //   update: {},
+      //   create: {
+      //     name: dto.country,
+      //     createdBy: user.id,
+      //     createdAt: getUtcDateTime(),
+      //   },
+      // });
 
       // ! NOTE: di remark karena penambahan province
       // const hotel: Merchant = await this.prisma.merchant.create({
@@ -169,15 +169,15 @@ export class HotelsService {
         );
       }
 
-      const country: Country = await this.prisma.country.upsert({
-        where: { name: dto.country },
-        update: {},
-        create: {
-          name: dto.country,
-          createdBy: user.id,
-          createdAt: getUtcDateTime(),
-        },
-      });
+      // const country: Country = await this.prisma.country.upsert({
+      //   where: { name: dto.country },
+      //   update: {},
+      //   create: {
+      //     name: dto.country,
+      //     createdBy: user.id,
+      //     createdAt: getUtcDateTime(),
+      //   },
+      // });
 
       if (dto.userEmail) {
         await this.prisma.merchant.update({

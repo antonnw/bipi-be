@@ -35,9 +35,9 @@ export class UsersService {
         include: {
           traveler: {
             include: {
-              country: { select: { name: true } },
-              province: { select: { name: true } },
-              city: { select: { name: true } },
+              country: { select: { id: true, name: true } },
+              province: { select: { id: true, name: true } },
+              city: { select: { id: true, name: true } },
             },
           },
           _count: {
@@ -81,18 +81,18 @@ export class UsersService {
         include: {
           traveler: {
             include: {
-              country: { select: { name: true } },
-              province: { select: { name: true } },
-              city: { select: { name: true } },
+              country: { select: { id: true, name: true } },
+              province: { select: { id: true, name: true } },
+              city: { select: { id: true, name: true } },
             },
           },
           articles: {
             where: { isDeleted: false },
             include: {
-              country: { select: { name: true } },
-              city: { select: { name: true } },
-              tags: { select: { name: true } },
-              category: { select: { name: true } },
+              country: { select: { id: true, name: true } },
+              city: { select: { id: true, name: true } },
+              tags: { select: { id: true, name: true } },
+              category: { select: { id: true, name: true } },
             },
           },
         },
@@ -125,18 +125,18 @@ export class UsersService {
         include: {
           traveler: {
             include: {
-              country: { select: { name: true } },
-              province: { select: { name: true } },
-              city: { select: { name: true } },
+              country: { select: { id: true, name: true } },
+              province: { select: { id: true, name: true } },
+              city: { select: { id: true, name: true } },
             },
           },
           articles: {
             where: { isDeleted: false },
             include: {
-              country: { select: { name: true } },
-              city: { select: { name: true } },
-              tags: { select: { name: true } },
-              category: { select: { name: true } },
+              country: { select: { id: true, name: true } },
+              city: { select: { id: true, name: true } },
+              tags: { select: { id: true, name: true } },
+              category: { select: { id: true, name: true } },
             },
           },
         },
@@ -217,9 +217,9 @@ export class UsersService {
         include: {
           traveler: {
             include: {
-              country: { select: { name: true } },
-              province: { select: { name: true } },
-              city: { select: { name: true } },
+              country: { select: { id: true, name: true } },
+              province: { select: { id: true, name: true } },
+              city: { select: { id: true, name: true } },
             },
           },
           userSetting: true,
@@ -267,33 +267,6 @@ export class UsersService {
           );
         }
 
-        const country = await tx.country.upsert({
-          where: {
-            name: dto.country,
-          },
-          update: {},
-          create: {
-            name: dto.country,
-            createdBy: loggedInUser.id,
-            createdAt: getUtcDateTime(),
-            updatedAt: getUtcDateTime(),
-          },
-        });
-
-        const province = await tx.province.upsert({
-          where: {
-            name: dto.province,
-          },
-          update: {},
-          create: {
-            name: dto.province,
-            country: { connect: { id: country.id } },
-            createdBy: loggedInUser.id,
-            createdAt: getUtcDateTime(),
-            updatedAt: getUtcDateTime(),
-          },
-        });
-
         let updatedUser = await tx.user.update({
           where: { id: loggedInUser.id },
           data: {
@@ -307,20 +280,9 @@ export class UsersService {
                 bio: dto.bio,
                 gender: dto.gender,
                 image: dto.image ? uploadedFileName : traveler.image,
-                country: { connect: { id: country.id } },
-                province: { connect: { id: province.id } },
-                city: {
-                  connectOrCreate: {
-                    where: { name: dto.city },
-                    create: {
-                      name: dto.city,
-                      province: { connect: { id: province.id } },
-                      createdBy: loggedInUser.id,
-                      createdAt: getUtcDateTime(),
-                      updatedAt: getUtcDateTime(),
-                    },
-                  },
-                },
+                country: { connect: { id: dto.countryId } },
+                province: { connect: { id: dto.provinceId } },
+                city: { connect: { id: dto.cityId } },
               },
             },
             updatedBy: loggedInUser.id,
@@ -329,9 +291,9 @@ export class UsersService {
           include: {
             traveler: {
               include: {
-                country: { select: { name: true } },
-                province: { select: { name: true } },
-                city: { select: { name: true } },
+                country: { select: { id: true, name: true } },
+                province: { select: { id: true, name: true } },
+                city: { select: { id: true, name: true } },
               },
             },
           },
