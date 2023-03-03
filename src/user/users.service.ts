@@ -388,6 +388,11 @@ export class UsersService {
         where: { id: articleId, isDeleted: false },
       });
 
+      article.image =
+        this.config.get('APP_URL') +
+        AssetsDirEnum.ARTICLE_IMAGE +
+        article.image;
+
       if (article.userId !== user.id) {
         return serviceData(
           messages.eng.user['get-user-statistic-fail'],
