@@ -202,9 +202,10 @@ export class ArticlesService {
           ...(query.createdByUser && {
             user: { username: query.createdByUser },
           }),
-          ...(query.createdByGroup === 'admin'
-            ? { user: { isAdmin: true } }
-            : { user: { isTraveler: true } }),
+          ...(query.createdByGroup === 'admin' && { user: { isAdmin: true } }),
+          ...(query.createdByGroup === 'traveler' && {
+            user: { isTraveler: true },
+          }),
           ...(query.category && { category: { name: query.category } }),
           ...(query.tag && { tags: { some: { name: query.tag } } }),
           ...(query.country && { country: { name: query.country } }),
@@ -728,6 +729,11 @@ export class ArticlesService {
         where: { isDeleted: false },
         orderBy: { name: 'asc' },
         take: parseInt(query.limit),
+        include: {
+          _count: {
+            select: { categoryCountryImages: true, articles: true },
+          },
+        },
       });
 
       return serviceData(
@@ -748,6 +754,9 @@ export class ArticlesService {
           isDeleted: false,
           ...(country && { country: { name: country } }),
         },
+        include: {
+          country: { select: { name: true } },
+        },
         orderBy: { name: 'asc' },
         take: parseInt(query.limit),
       });
@@ -765,14 +774,31 @@ export class ArticlesService {
   async getCities(query) {
     try {
       const province = query?.province;
+      const country = query?.country;
+
+      if (province && country) {
+        return serviceData(
+          messages.eng.article['get-cities-fail'],
+          HttpStatus.BAD_REQUEST,
+          {
+            message:
+              'Query province and country cannot be filled at the same time',
+          },
+        );
+      }
+
       const cities = await this.prisma.city.findMany({
         where: {
           isDeleted: false,
           ...(province && { province: { name: province } }),
+          ...(country && { province: { country: { name: country } } }),
         },
         orderBy: { name: 'asc' },
         take: parseInt(query.limit),
         include: {
+          _count: {
+            select: { articles: true },
+          },
           province: { select: { name: true } },
         },
       });
