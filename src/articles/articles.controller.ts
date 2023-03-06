@@ -240,26 +240,6 @@ export class ArticlesController {
     return response.status(serviceData.res.code).json(serviceData.res);
   }
 
-  @Get('provinces')
-  async getProvinces(
-    @Req() request: Request,
-    @Query() query: any,
-    @Res() response: Response,
-  ) {
-    const serviceData = await this.articlesService.getProvinces(query);
-
-    await this.loggerService.logToDatabase(
-      request,
-      serviceData.res,
-      serviceData.activity,
-      'Article',
-      'getProvinces',
-      serviceData['errorNotes'],
-    );
-
-    return response.status(serviceData.res.code).json(serviceData.res);
-  }
-
   @Get('cities')
   async getCities(
     @Req() request: Request,

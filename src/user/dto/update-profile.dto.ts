@@ -16,10 +16,6 @@ export class UpdateProfileDto {
 
   @IsString()
   @IsNotEmpty()
-  provinceId: string;
-
-  @IsString()
-  @IsNotEmpty()
   cityId: string;
 
   @IsString()

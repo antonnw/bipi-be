@@ -57,8 +57,6 @@ model Traveler {
   userId     String    @unique @map("user_id") @db.VarChar(50)
   country    Country?  @relation(fields: [countryId], references: [id])
   countryId  String?   @map("country_id") @db.VarChar(50)
-  province   Province? @relation(fields: [provinceId], references: [id])
-  provinceId String?   @map("province_id") @db.VarChar(50)
   city       City?     @relation(fields: [cityId], references: [id])
   cityId     String?   @map("city_id") @db.VarChar(50)
   name       String    @db.VarChar(200)
@@ -108,17 +106,19 @@ model Country {
 
   travelers             Traveler[]
   articles              Article[]
-  provinces             Province[]
+  cities                City[]
   categoryCountryImages CategoryCountryImage[]
 
   @@map("bp_country")
 }
 
-model Province {
-  id        String    @id @default(uuid()) @db.VarChar(50)
+model City {
+  id        String    @id @default(uuid())
+  country   Country   @relation(fields: [countryId], references: [id])
+  countryId String    @map("country_id") @db.VarChar(50)
   name      String    @db.VarChar(200)
-  latitude  Float?    @db.Float
-  longitude Float?    @db.Float
+  latitude  String?   @db.VarChar(200)
+  longitude String?   @db.VarChar(200)
   createdBy String    @map("created_by") @db.VarChar(50)
   updatedBy String?   @map("updated_by") @db.VarChar(50)
   deletedBy String?   @map("deleted_by") @db.VarChar(50)
@@ -126,30 +126,6 @@ model Province {
   updatedAt DateTime? @default(now()) @map("updated_at")
   deletedAt DateTime? @map("deleted_at")
   isDeleted Boolean   @default(false) @map("is_deleted")
-
-  travelers Traveler[]
-  articles  Article[]
-  cities    City[]
-  country   Country?   @relation(fields: [countryId], references: [id])
-  countryId String?    @map("country_id") @db.VarChar(50)
-
-  @@map("bp_province")
-}
-
-model City {
-  id         String    @id @default(uuid())
-  province   Province  @relation(fields: [provinceId], references: [id])
-  provinceId String    @map("province_id") @db.VarChar(50)
-  name       String    @db.VarChar(200)
-  latitude   String?   @db.VarChar(200)
-  longitude  String?   @db.VarChar(200)
-  createdBy  String    @map("created_by") @db.VarChar(50)
-  updatedBy  String?   @map("updated_by") @db.VarChar(50)
-  deletedBy  String?   @map("deleted_by") @db.VarChar(50)
-  createdAt  DateTime  @default(now()) @map("created_at")
-  updatedAt  DateTime? @default(now()) @map("updated_at")
-  deletedAt  DateTime? @map("deleted_at")
-  isDeleted  Boolean   @default(false) @map("is_deleted")
 
   travelers Traveler[]
   merchants Merchant[]
@@ -217,8 +193,6 @@ model Article {
   userId         String    @map("user_id") @db.VarChar(50)
   country        Country   @relation(fields: [countryId], references: [id])
   countryId      String    @map("country_id") @db.VarChar(50)
-  province       Province  @relation(fields: [provinceId], references: [id])
-  provinceId     String    @map("province_id") @db.VarChar(50)
   city           City      @relation(fields: [cityId], references: [id])
   cityId         String    @map("city_id") @db.VarChar(50)
   category       Category  @relation(fields: [categoryId], references: [id])

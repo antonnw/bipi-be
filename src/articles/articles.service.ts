@@ -1,6 +1,7 @@
 import { Injectable, HttpStatus } from '@nestjs/common';
 import { Article, User } from '@prisma/client';
 import { ConfigService } from '@nestjs/config';
+import * as fs from 'fs';
 
 import { PrismaService } from '../prisma/prisma.service';
 import { NotificationsService } from 'src/notifications/notifications.service';
@@ -66,7 +67,6 @@ export class ArticlesService {
             },
             user: { connect: { id: user.id } },
             country: { connect: { id: dto.countryId } },
-            province: { connect: { id: dto.provinceId } },
             city: { connect: { id: dto.cityId } },
             category: { connect: { name: dto.category } },
           },
@@ -106,7 +106,6 @@ export class ArticlesService {
                   },
                   user: { connect: { id: user.id } },
                   country: { connect: { id: dto.countryId } },
-                  province: { connect: { id: dto.provinceId } },
                   city: { connect: { id: dto.cityId } },
                   category: { connect: { name: dto.category } },
                 },
@@ -212,8 +211,8 @@ export class ArticlesService {
           ...(query.city && { city: { name: query.city } }),
         },
         include: {
-          country: { select: { name: true } },
-          city: { select: { name: true } },
+          country: { select: { id: true, name: true } },
+          city: { select: { id: true, name: true } },
           tags: { select: { name: true } },
           category: { select: { name: true } },
           user: {
@@ -287,7 +286,6 @@ export class ArticlesService {
         where: { id, isDeleted: false },
         include: {
           country: { select: { id: true, name: true } },
-          province: { select: { id: true, name: true } },
           city: { select: { id: true, name: true } },
           tags: { select: { id: true, name: true } },
           category: { select: { id: true, name: true } },
@@ -464,9 +462,6 @@ export class ArticlesService {
             country: {
               connect: { id: dto.countryId },
             },
-            province: {
-              connect: { id: dto.provinceId },
-            },
             city: {
               connect: { id: dto.cityId },
             },
@@ -523,13 +518,11 @@ export class ArticlesService {
                   },
                   user: { connect: { id: user.id } },
                   country: { connect: { id: dto.countryId } },
-                  province: { connect: { id: dto.provinceId } },
                   city: { connect: { id: dto.cityId } },
                   category: { connect: { name: dto.category } },
                 },
                 include: {
                   country: { select: { id: true, name: true } },
-                  province: { select: { id: true, name: true } },
                   city: { select: { id: true, name: true } },
                   tags: { select: { name: true } },
                 },
@@ -726,7 +719,10 @@ export class ArticlesService {
   async getCountries(query) {
     try {
       const countries = await this.prisma.country.findMany({
-        where: { isDeleted: false },
+        where: {
+          isDeleted: false,
+          ...(query?.search && { name: { contains: query?.search } }),
+        },
         orderBy: { name: 'asc' },
         take: parseInt(query.limit),
         include: {
@@ -746,52 +742,16 @@ export class ArticlesService {
     }
   }
 
-  async getProvinces(query) {
-    try {
-      const country = query?.country;
-      const provinces = await this.prisma.province.findMany({
-        where: {
-          isDeleted: false,
-          ...(country && { country: { name: country } }),
-        },
-        include: {
-          country: { select: { name: true } },
-        },
-        orderBy: { name: 'asc' },
-        take: parseInt(query.limit),
-      });
-
-      return serviceData(
-        messages.eng.article['get-provinces-success'],
-        HttpStatus.OK,
-        provinces,
-      );
-    } catch (error) {
-      return errorHandler(messages.eng.article['get-provinces-success'], error);
-    }
-  }
-
   async getCities(query) {
     try {
-      const province = query?.province;
-      const country = query?.country;
-
-      if (province && country) {
-        return serviceData(
-          messages.eng.article['get-cities-fail'],
-          HttpStatus.BAD_REQUEST,
-          {
-            message:
-              'Query province and country cannot be filled at the same time',
-          },
-        );
-      }
+      const countryId = query?.countryId;
+      const search = query?.search;
 
       const cities = await this.prisma.city.findMany({
         where: {
           isDeleted: false,
-          ...(province && { province: { name: province } }),
-          ...(country && { province: { country: { name: country } } }),
+          ...(countryId && { country: { id: countryId } }),
+          ...(search && { name: { contains: search } }),
         },
         orderBy: { name: 'asc' },
         take: parseInt(query.limit),
@@ -799,7 +759,7 @@ export class ArticlesService {
           _count: {
             select: { articles: true },
           },
-          province: { select: { name: true } },
+          country: { select: { id: true, name: true } },
         },
       });
 

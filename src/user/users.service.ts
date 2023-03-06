@@ -1,5 +1,5 @@
 import { Injectable, HttpStatus } from '@nestjs/common';
-import { Traveler, User, UserSetting } from '@prisma/client';
+import { User } from '@prisma/client';
 import { ConfigService } from '@nestjs/config';
 
 import { PrismaService } from '../prisma/prisma.service';
@@ -36,7 +36,6 @@ export class UsersService {
           traveler: {
             include: {
               country: { select: { id: true, name: true } },
-              province: { select: { id: true, name: true } },
               city: { select: { id: true, name: true } },
             },
           },
@@ -82,7 +81,6 @@ export class UsersService {
           traveler: {
             include: {
               country: { select: { id: true, name: true } },
-              province: { select: { id: true, name: true } },
               city: { select: { id: true, name: true } },
             },
           },
@@ -126,7 +124,6 @@ export class UsersService {
           traveler: {
             include: {
               country: { select: { id: true, name: true } },
-              province: { select: { id: true, name: true } },
               city: { select: { id: true, name: true } },
             },
           },
@@ -218,7 +215,6 @@ export class UsersService {
           traveler: {
             include: {
               country: { select: { id: true, name: true } },
-              province: { select: { id: true, name: true } },
               city: { select: { id: true, name: true } },
             },
           },
@@ -281,7 +277,6 @@ export class UsersService {
                 gender: dto.gender,
                 image: dto.image ? uploadedFileName : traveler.image,
                 country: { connect: { id: dto.countryId } },
-                province: { connect: { id: dto.provinceId } },
                 city: { connect: { id: dto.cityId } },
               },
             },
@@ -292,7 +287,6 @@ export class UsersService {
             traveler: {
               include: {
                 country: { select: { id: true, name: true } },
-                province: { select: { id: true, name: true } },
                 city: { select: { id: true, name: true } },
               },
             },
