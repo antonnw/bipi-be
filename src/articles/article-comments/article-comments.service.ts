@@ -29,10 +29,10 @@ export class ArticleCommentsService {
           user: {
             include: {
               traveler: true,
-              _count: {
-                select: { commentLikes: true },
-              },
             },
+          },
+          _count: {
+            select: { commentLikes: true },
           },
         },
       });
