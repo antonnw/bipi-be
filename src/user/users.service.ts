@@ -146,6 +146,11 @@ export class UsersService {
           wordsPerMinute: ConfigEnum.WPM_READING_TIME,
         });
 
+        article.image =
+          this.config.get('APP_URL') +
+          AssetsDirEnum.ARTICLE_IMAGE +
+          article.image;
+
         return article;
       });
 
@@ -175,6 +180,7 @@ export class UsersService {
               id: true,
               title: true,
               slug: true,
+              image: true,
             },
           },
         },
@@ -193,6 +199,11 @@ export class UsersService {
 
           comment.replyToUser = user;
         }
+
+        comment.article.image =
+          this.config.get('APP_URL') +
+          AssetsDirEnum.ARTICLE_IMAGE +
+          comment.article.image;
       }
 
       user.comments = comments;
