@@ -505,7 +505,7 @@ export class ArticlesService {
                   slug: subArticleDto.slug,
                   image: subArticleImage,
                   imageCaption: subArticleDto.image.imageCaption,
-                  publishStatus: dto.publishStatus,
+                  publishStatus: ArticleStatus.DRAFT,
                   isSubArticle: true,
                   mainArticleId: updatedArticle.id,
                   createdBy: user.id,
