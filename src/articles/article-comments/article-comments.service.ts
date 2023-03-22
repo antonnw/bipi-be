@@ -130,7 +130,7 @@ export class ArticleCommentsService {
             dto.replyTo,
             article.id,
             {
-              subject: `${user.username} replied to your comment on ${article.title}`,
+              subject: `replied to your comment on ${article.title}`,
               description: dto.comment,
               type: NotificationType.COMMENT,
             },
@@ -242,7 +242,7 @@ export class ArticleCommentsService {
             articleComment.user.id,
             articleComment.article.id,
             {
-              subject: `${user.username} Liked your comment on ${articleComment.article.title}`,
+              subject: `liked your comment on ${articleComment.article.title}`,
               description: articleComment.comment,
               type: NotificationType.COMMENT,
             },
