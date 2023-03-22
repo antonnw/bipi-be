@@ -141,6 +141,13 @@ export class UsersService {
 
       user = this.deletePasswordAndGenerateImageUrl(user);
 
+      // sort user.articles by createdAt DESC
+      user.articles = user.articles.sort((a, b) => {
+        return (
+          new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+        );
+      });
+
       user.articles = user.articles.map((article: any) => {
         article.readingTime = readingTime(article.content, {
           wordsPerMinute: ConfigEnum.WPM_READING_TIME,
