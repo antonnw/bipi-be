@@ -890,6 +890,21 @@ export class ArticlesService {
         article.readingTime = readingTime(article.content, {
           wordsPerMinute: ConfigEnum.WPM_READING_TIME,
         });
+
+        article.image =
+          this.config.get('APP_URL') +
+          AssetsDirEnum.ARTICLE_IMAGE +
+          article.image;
+
+        if (
+          article.user.traveler?.image &&
+          !article.user.traveler?.image.startsWith('http')
+        ) {
+          article.user.traveler.image =
+            this.config.get('APP_URL') +
+            AssetsDirEnum.TRAVELER_IMAGE +
+            article.user.traveler.image;
+        }
       });
 
       return serviceData(
@@ -1006,6 +1021,21 @@ export class ArticlesService {
         article.readingTime = readingTime(article.content, {
           wordsPerMinute: ConfigEnum.WPM_READING_TIME,
         });
+
+        article.image =
+          this.config.get('APP_URL') +
+          AssetsDirEnum.ARTICLE_IMAGE +
+          article.image;
+
+        if (
+          article.user.traveler?.image &&
+          !article.user.traveler?.image.startsWith('http')
+        ) {
+          article.user.traveler.image =
+            this.config.get('APP_URL') +
+            AssetsDirEnum.TRAVELER_IMAGE +
+            article.user.traveler.image;
+        }
       });
 
       return serviceData(
