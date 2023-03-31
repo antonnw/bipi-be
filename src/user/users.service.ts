@@ -98,10 +98,24 @@ export class UsersService {
 
       user = this.deletePasswordAndGenerateImageUrl(user);
 
+      let totalViews = 0;
+      let totalLikes = 0;
+      let totalComments = 0;
+      let totalBookmarks = 0;
+      let totalEngagement = 0;
+
       user.articles = user.articles.map((article: any) => {
         article.readingTime = readingTime(article.content, {
           wordsPerMinute: ConfigEnum.WPM_READING_TIME,
         });
+
+        totalViews += article.views;
+        totalLikes += article.likes;
+        totalComments += article.comments;
+        totalBookmarks += article.bookmarks;
+
+        totalEngagement +=
+          totalViews + totalLikes + totalComments + totalBookmarks;
 
         return article;
       });
@@ -109,7 +123,16 @@ export class UsersService {
       return serviceData(
         messages.eng.user['get-profile-success'],
         HttpStatus.OK,
-        user,
+        {
+          summary: {
+            totalViews,
+            totalLikes,
+            totalComments,
+            totalBookmarks,
+            totalEngagement,
+          },
+          user,
+        },
       );
     } catch (error) {
       return errorHandler(messages.eng.user['get-profile-fail'], error);
