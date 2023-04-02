@@ -283,7 +283,15 @@ export class ArticlesService {
   async findOne(id: string) {
     try {
       const article = await this.prisma.article.findFirstOrThrow({
-        where: { id, isDeleted: false },
+        where: {
+          OR: [
+            {
+              id,
+              slug: id,
+            },
+          ],
+          isDeleted: false,
+        },
         include: {
           country: { select: { id: true, name: true } },
           city: { select: { id: true, name: true } },
