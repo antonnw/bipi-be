@@ -282,14 +282,9 @@ export class ArticlesService {
 
   async findOne(id: string) {
     try {
-      const article = await this.prisma.article.findFirstOrThrow({
+      const article: any = await this.prisma.article.findFirstOrThrow({
         where: {
-          OR: [
-            {
-              id,
-              slug: id,
-            },
-          ],
+          OR: [{ id, slug: id }],
           isDeleted: false,
         },
         include: {
@@ -308,13 +303,20 @@ export class ArticlesService {
         },
       });
 
+      await this.prisma.article.update({
+        where: { id: article.id },
+        data: {
+          views: { increment: 1 },
+        },
+      });
+
       if (article.isSubArticle === true) {
         const mainArticle = await this.prisma.article.findFirstOrThrow({
           where: { id: article.mainArticleId, isDeleted: false },
           select: { id: true, title: true },
         });
 
-        article['mainArticle'] = mainArticle;
+        article.mainArticle = mainArticle;
       }
 
       const subArticles: any = await this.prisma.article.findMany({
@@ -382,20 +384,13 @@ export class ArticlesService {
   async readArticle(id: string, dto: ReadArticleDto) {
     try {
       return await this.prisma.$transaction(async (tx) => {
-        await tx.article.update({
-          where: { id },
-          data: { views: { increment: 1 } },
+        await tx.articleRead.create({
+          data: {
+            articleId: id,
+            userId: dto.userId,
+            createdAt: getUtcDateTime(),
+          },
         });
-
-        if (dto.userId) {
-          await tx.articleRead.create({
-            data: {
-              articleId: id,
-              userId: dto.userId,
-              createdAt: getUtcDateTime(),
-            },
-          });
-        }
 
         return serviceData(
           messages.eng.article['read-article-success'],
