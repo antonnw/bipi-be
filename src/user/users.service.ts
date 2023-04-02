@@ -23,6 +23,7 @@ export class UsersService {
     private config: ConfigService,
     private logger: LoggerService,
   ) {}
+
   async findAll(query) {
     try {
       const users = await this.prisma.user.findMany({
@@ -120,19 +121,18 @@ export class UsersService {
         return article;
       });
 
+      user.statistic = {
+        totalViews,
+        totalLikes,
+        totalComments,
+        totalBookmarks,
+        totalEngagement,
+      };
+
       return serviceData(
         messages.eng.user['get-profile-success'],
         HttpStatus.OK,
-        {
-          summary: {
-            totalViews,
-            totalLikes,
-            totalComments,
-            totalBookmarks,
-            totalEngagement,
-          },
-          user,
-        },
+        user,
       );
     } catch (error) {
       return errorHandler(messages.eng.user['get-profile-fail'], error);
@@ -203,7 +203,11 @@ export class UsersService {
       );
 
       const comments: any = await this.prisma.articleComment.findMany({
-        where: { userId: loggedInUser.id, isDeleted: false },
+        where: {
+          userId: loggedInUser.id,
+          isDeleted: false,
+          article: { isDeleted: false },
+        },
         include: {
           article: {
             select: {
