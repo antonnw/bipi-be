@@ -5,7 +5,7 @@ import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../prisma/prisma.service';
 import { NotificationsService } from 'src/notifications/notifications.service';
 import { FileHandlerService } from 'src/file-hander/file-handler.service';
-import { CreateArticleDto, ReadArticleDto } from './dto';
+import { CreateArticleDto } from './dto';
 import {
   NotificationType,
   ConfigEnum,
@@ -371,13 +371,13 @@ export class ArticlesService {
     }
   }
 
-  async readArticle(id: string, dto: ReadArticleDto) {
+  async readArticle(id: string, user: User) {
     try {
       return await this.prisma.$transaction(async (tx) => {
         await tx.articleRead.create({
           data: {
             articleId: id,
-            userId: dto.userId,
+            userId: user.id,
             createdAt: getUtcDateTime(),
           },
         });

@@ -18,7 +18,7 @@ import { GetUser } from 'src/common/decorators';
 import { JwtGuard } from 'src/common/guards';
 import { LoggerService } from 'src/logger/logger.service';
 import { ArticlesService } from './articles.service';
-import { UpdateArticleDto, CreateArticleDto, ReadArticleDto } from './dto';
+import { CreateArticleDto } from './dto';
 import { ApiTags } from '@nestjs/swagger';
 
 @ApiTags('Articles')
@@ -112,14 +112,15 @@ export class ArticlesController {
     return response.status(serviceData.res.code).json(serviceData.res);
   }
 
-  @Get('articles/:id/read')
+  @UseGuards(JwtGuard)
+  @Post('articles/:id/read')
   async readArticle(
+    @GetUser() user: User,
     @Param('id') id: string,
     @Req() request: Request,
-    @Body() dto: ReadArticleDto,
     @Res() response: Response,
   ) {
-    const serviceData = await this.articlesService.readArticle(id, dto);
+    const serviceData = await this.articlesService.readArticle(id, user);
 
     await this.loggerService.logToDatabase(
       request,
