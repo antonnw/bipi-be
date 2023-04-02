@@ -29,6 +29,10 @@ export class CreateArticleDto {
   @IsNotEmpty()
   title: string;
 
+  @IsBoolean()
+  @IsNotEmpty()
+  isSubArticle: boolean;
+
   @IsString()
   @IsNotEmpty()
   slug: string;
@@ -73,10 +77,8 @@ export class CreateArticleDto {
   @IsArray()
   @IsOptional()
   subArticles: {
-    title: string;
-    slug: string;
+    id: string;
     description: string;
-    image: { filename: string; base64: string; imageCaption: string };
   }[];
 
   @IsArray()

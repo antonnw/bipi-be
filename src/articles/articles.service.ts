@@ -1,7 +1,6 @@
 import { Injectable, HttpStatus } from '@nestjs/common';
 import { Article, User } from '@prisma/client';
 import { ConfigService } from '@nestjs/config';
-import * as fs from 'fs';
 
 import { PrismaService } from '../prisma/prisma.service';
 import { NotificationsService } from 'src/notifications/notifications.service';
@@ -34,6 +33,18 @@ export class ArticlesService {
   async create(dto: CreateArticleDto, user: User) {
     try {
       return await this.prisma.$transaction(async (tx) => {
+        const isSlugUsed = await tx.article.findUnique({
+          where: { slug: dto.slug },
+        });
+
+        if (isSlugUsed) {
+          return serviceData(
+            messages.eng.article['create-article-fail'],
+            HttpStatus.BAD_REQUEST,
+            { message: 'Slug is already used' },
+          );
+        }
+
         const imagePath: string = AssetsDirEnum.ARTICLE_IMAGE;
 
         const uploadedFileName: string = this.fileHandler.handleAssetUpload(
@@ -42,7 +53,7 @@ export class ArticlesService {
           dto.image.filename,
         );
 
-        const mainArticle: any = await tx.article.create({
+        const article: any = await tx.article.create({
           data: {
             title: dto.title,
             content: dto.content,
@@ -50,7 +61,13 @@ export class ArticlesService {
             image: uploadedFileName,
             imageCaption: dto.image.imageCaption,
             publishStatus: dto.publishStatus,
-            isSubArticle: false,
+            isSubArticle: dto.isSubArticle,
+            mainArticleId: null,
+            ...(dto.hasMap && { hasMap: dto.hasMap }),
+            ...(dto.placeName && { placeName: dto.placeName }),
+            ...(dto.placeAddress && { placeAddress: dto.placeAddress }),
+            ...(dto.placeLatitude && { placeLatitude: dto.placeLatitude }),
+            ...(dto.placeLongitude && { placeLongitude: dto.placeLongitude }),
             createdBy: user.id,
             createdAt: getUtcDateTime(),
             updatedAt: getUtcDateTime(),
@@ -77,47 +94,20 @@ export class ArticlesService {
         });
 
         if (dto.subArticles) {
-          const subArticles: Article[] = await Promise.all(
-            dto.subArticles.map(async (subArticleDto) => {
-              const subArticleImage = this.fileHandler.handleAssetUpload(
-                subArticleDto.image.base64,
-                imagePath,
-                subArticleDto.image.filename,
-              );
-
-              return await tx.article.create({
+          const subArticles = await Promise.all(
+            dto.subArticles.map(async (subArticle) => {
+              return await tx.article.update({
+                where: { id: subArticle.id },
                 data: {
-                  title: subArticleDto.title,
-                  content: '',
-                  description: subArticleDto.description,
-                  slug: subArticleDto.slug,
-                  image: subArticleImage,
-                  imageCaption: subArticleDto.image.imageCaption,
-                  publishStatus: ArticleStatus.DRAFT,
-                  isSubArticle: true,
-                  mainArticleId: mainArticle.id,
-                  createdBy: user.id,
-                  createdAt: getUtcDateTime(),
+                  mainArticleId: article.id,
+                  description: subArticle.description,
                   updatedAt: getUtcDateTime(),
-                  tags: {
-                    connect: dto.tags.map((tag) => ({
-                      name: tag,
-                    })),
-                  },
-                  user: { connect: { id: user.id } },
-                  country: { connect: { id: dto.countryId } },
-                  city: { connect: { id: dto.cityId } },
-                  category: { connect: { name: dto.category } },
-                },
-                include: {
-                  country: { select: { name: true } },
-                  tags: { select: { name: true } },
                 },
               });
             }),
           );
 
-          mainArticle.subArticles = subArticles;
+          article.subArticles = subArticles;
         }
 
         if (dto.gallery) {
@@ -133,7 +123,7 @@ export class ArticlesService {
                 data: {
                   image: galleryImageName,
                   imageCaption: galleryImage.imageCaption,
-                  article: { connect: { id: mainArticle.id } },
+                  article: { connect: { id: article.id } },
                   createdBy: user.id,
                   createdAt: getUtcDateTime(),
                   updatedAt: getUtcDateTime(),
@@ -142,13 +132,13 @@ export class ArticlesService {
             }),
           );
 
-          mainArticle.gallery = galleryImages;
+          article.gallery = galleryImages;
         }
 
         return serviceData(
           messages.eng.article['create-article-success'],
           HttpStatus.CREATED,
-          mainArticle,
+          article,
         );
       });
     } catch (error) {
@@ -163,7 +153,7 @@ export class ArticlesService {
       });
 
       const response = {
-        message: article ? 'Slug already exists' : 'Slug is available',
+        message: article ? 'Slug already used' : 'Slug is available',
         status: article ? false : true,
       };
 
@@ -408,12 +398,20 @@ export class ArticlesService {
 
     try {
       return await this.prisma.$transaction(async (tx) => {
+        const isSlugUsed = await tx.article.findUnique({
+          where: { slug: dto.slug },
+        });
+
+        if (isSlugUsed) {
+          return serviceData('Update Article Failed', HttpStatus.BAD_REQUEST, {
+            message: 'Slug is already used',
+          });
+        }
+
         const article = await tx.article.findFirstOrThrow({
           where: { id, isDeleted: false },
           include: {
-            tags: {
-              select: { id: true },
-            },
+            tags: { select: { id: true } },
           },
         });
 
@@ -446,6 +444,11 @@ export class ArticlesService {
               ? dto.image.imageCaption
               : article.imageCaption,
             publishStatus: dto.publishStatus,
+            ...(dto.hasMap && { hasMap: dto.hasMap }),
+            ...(dto.placeName && { placeName: dto.placeName }),
+            ...(dto.placeAddress && { placeAddress: dto.placeAddress }),
+            ...(dto.placeLatitude && { placeLatitude: dto.placeLatitude }),
+            ...(dto.placeLongitude && { placeLongitude: dto.placeLongitude }),
             updatedBy: user.id,
             updatedAt: getUtcDateTime(),
             tags: {
@@ -480,54 +483,19 @@ export class ArticlesService {
         });
 
         if (dto.subArticles) {
-          let subArticles = await tx.article.findMany({
+          await tx.article.updateMany({
             where: { mainArticleId: id },
+            data: { mainArticleId: null },
           });
 
-          subArticles.forEach((subArticle) => {
-            this.fileHandler.deleteAssetFile(imagePath + subArticle.image);
-          });
-
-          await tx.article.deleteMany({
-            where: { mainArticleId: id },
-          });
-
-          subArticles = await Promise.all(
-            dto.subArticles.map(async (subArticleDto) => {
-              const subArticleImage = this.fileHandler.handleAssetUpload(
-                subArticleDto.image.base64,
-                imagePath,
-                subArticleDto.image.filename,
-              );
-
-              return await tx.article.create({
+          const subArticles = await Promise.all(
+            dto.subArticles.map(async (subArticle) => {
+              return await tx.article.update({
+                where: { id: subArticle.id },
                 data: {
-                  title: subArticleDto.title,
-                  content: '',
-                  description: subArticleDto.description,
-                  slug: subArticleDto.slug,
-                  image: subArticleImage,
-                  imageCaption: subArticleDto.image.imageCaption,
-                  publishStatus: ArticleStatus.DRAFT,
-                  isSubArticle: true,
-                  mainArticleId: updatedArticle.id,
-                  createdBy: user.id,
-                  createdAt: getUtcDateTime(),
+                  mainArticleId: id,
+                  description: subArticle.description,
                   updatedAt: getUtcDateTime(),
-                  tags: {
-                    connect: dto.tags.map((tag) => ({
-                      name: tag,
-                    })),
-                  },
-                  user: { connect: { id: user.id } },
-                  country: { connect: { id: dto.countryId } },
-                  city: { connect: { id: dto.cityId } },
-                  category: { connect: { name: dto.category } },
-                },
-                include: {
-                  country: { select: { id: true, name: true } },
-                  city: { select: { id: true, name: true } },
-                  tags: { select: { name: true } },
                 },
               });
             }),
@@ -616,20 +584,10 @@ export class ArticlesService {
         this.fileHandler.moveAssetFile(imagePath, gallery.image, true);
       });
 
-      const subArticles = await this.prisma.article.findMany({
-        where: { mainArticleId: id },
-      });
-
-      subArticles.forEach((subArticle) => {
-        this.fileHandler.moveAssetFile(imagePath, subArticle.image, true);
-      });
-
       await this.prisma.article.updateMany({
         where: { mainArticleId: id },
         data: {
-          isDeleted: true,
-          deletedAt: getUtcDateTime(),
-          deletedBy: user.id,
+          mainArticleId: null,
         },
       });
 
