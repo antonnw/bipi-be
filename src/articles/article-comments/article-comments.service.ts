@@ -27,9 +27,7 @@ export class ArticleCommentsService {
         },
         include: {
           user: {
-            include: {
-              traveler: true,
-            },
+            include: { traveler: true },
           },
           _count: {
             select: { commentLikes: true },
@@ -37,53 +35,7 @@ export class ArticleCommentsService {
         },
       });
 
-      comments.forEach((comment) => {
-        delete comment.user.password;
-        delete comment.user.tokenResetPassword;
-        delete comment.user.tokenFcm;
-
-        if (
-          comment.user.traveler?.image &&
-          !comment.user.traveler?.image.startsWith('http')
-        ) {
-          comment.user.traveler.image =
-            this.config.get('APP_URL') +
-            AssetsDirEnum.TRAVELER_IMAGE +
-            comment.user.traveler.image;
-        }
-      });
-
-      const parentComments = comments.filter(
-        (comment) => !comment.isSubComment,
-      );
-
-      const subComments = comments.filter((comment) => comment.isSubComment);
-
-      for (const subComment of subComments) {
-        if (subComment.replyTo) {
-          const user = await this.prisma.user.findFirst({
-            where: { id: subComment.replyTo },
-            include: { traveler: true },
-          });
-
-          delete user.password;
-          delete user.tokenResetPassword;
-          delete user.tokenFcm;
-
-          subComment.replyToUser = user;
-        }
-      }
-
-      const transformedComments = parentComments.map((parentComment) => {
-        const subCommentsOfParent = subComments.filter(
-          (subComment) => subComment.mainCommentId == parentComment.id,
-        );
-
-        return {
-          ...parentComment,
-          subComments: subCommentsOfParent,
-        };
-      });
+      const transformedComments = await this.transformArticleComments(comments);
 
       return serviceData(
         messages.eng.article['get-comments-success'],
@@ -93,6 +45,56 @@ export class ArticleCommentsService {
     } catch (error) {
       return errorHandler(messages.eng.article['get-comments-fail'], error);
     }
+  }
+
+  async transformArticleComments(comments: any) {
+    comments.forEach((comment) => {
+      delete comment.user.password;
+      delete comment.user.tokenResetPassword;
+      delete comment.user.tokenFcm;
+
+      if (
+        comment.user.traveler?.image &&
+        !comment.user.traveler?.image.startsWith('http')
+      ) {
+        comment.user.traveler.image =
+          this.config.get('APP_URL') +
+          AssetsDirEnum.TRAVELER_IMAGE +
+          comment.user.traveler.image;
+      }
+    });
+
+    const parentComments = comments.filter((comment) => !comment.isSubComment);
+
+    const subComments = comments.filter((comment) => comment.isSubComment);
+
+    for (const subComment of subComments) {
+      if (subComment.replyTo) {
+        const user = await this.prisma.user.findFirst({
+          where: { id: subComment.replyTo },
+          include: { traveler: true },
+        });
+
+        delete user.password;
+        delete user.tokenResetPassword;
+        delete user.tokenFcm;
+
+        subComment.replyToUser = user;
+      }
+    }
+
+    const transformedComments = parentComments.map((parentComment) => {
+      const subCommentsOfParent = subComments.filter(
+        (subComment) => subComment.mainCommentId == parentComment.id,
+      );
+
+      return {
+        ...parentComment,
+        subComments: subCommentsOfParent,
+      };
+    });
+
+    return transformedComments;
   }
 
   async commentArticle(articleId: string, user: User, dto: CommentArticleDto) {
@@ -159,10 +161,29 @@ export class ArticleCommentsService {
           );
         }
 
+        const comments: any = await this.prisma.articleComment.findMany({
+          where: {
+            isDeleted: false,
+            articleId,
+          },
+          include: {
+            user: {
+              include: { traveler: true },
+            },
+            _count: {
+              select: { commentLikes: true },
+            },
+          },
+        });
+
+        const transformedComments = await this.transformArticleComments(
+          comments,
+        );
+
         return serviceData(
           messages.eng.article['create-comment-success'],
           HttpStatus.OK,
-          comment,
+          { comment, transformedComments },
         );
       });
     } catch (error) {
