@@ -274,7 +274,7 @@ export class ArticlesService {
     try {
       const article: any = await this.prisma.article.findFirstOrThrow({
         where: {
-          OR: [{ id, slug: id }],
+          OR: [{ id: id }, { slug: id }],
           isDeleted: false,
         },
         include: {
@@ -300,7 +300,7 @@ export class ArticlesService {
         },
       });
 
-      if (article.isSubArticle === true) {
+      if (article.isSubArticle && article.mainArticleId) {
         const mainArticle = await this.prisma.article.findFirstOrThrow({
           where: { id: article.mainArticleId, isDeleted: false },
           select: { id: true, title: true },
@@ -764,9 +764,14 @@ export class ArticlesService {
             },
           });
 
+          const articleLikes = await tx.articleFavorite.count({
+            where: { articleId: id },
+          });
+
           return serviceData(
             messages.eng.article['article-already-liked'],
             HttpStatus.OK,
+            { isLike: false, articleLikes },
           );
         }
 
@@ -805,9 +810,14 @@ export class ArticlesService {
           );
         }
 
+        const articleLikes = await tx.articleFavorite.count({
+          where: { articleId: id },
+        });
+
         return serviceData(
           messages.eng.article['like-article-success'],
           HttpStatus.OK,
+          { isLike: true, articleLikes },
         );
       });
     } catch (error) {

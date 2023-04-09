@@ -99,7 +99,7 @@ export class ArticleCommentsService {
 
   async commentArticle(articleId: string, user: User, dto: CommentArticleDto) {
     try {
-      return await this.prisma.$transaction(async (tx) => {
+      const comment = await this.prisma.$transaction(async (tx) => {
         const article = await tx.article.findFirstOrThrow({
           where: { id: articleId, isDeleted: false },
           include: {
@@ -161,31 +161,31 @@ export class ArticleCommentsService {
           );
         }
 
-        const comments: any = await this.prisma.articleComment.findMany({
-          where: {
-            isDeleted: false,
-            articleId,
-          },
-          include: {
-            user: {
-              include: { traveler: true },
-            },
-            _count: {
-              select: { commentLikes: true },
-            },
-          },
-        });
-
-        const transformedComments = await this.transformArticleComments(
-          comments,
-        );
-
-        return serviceData(
-          messages.eng.article['create-comment-success'],
-          HttpStatus.OK,
-          { comment, transformedComments },
-        );
+        return comment;
       });
+
+      const comments: any = await this.prisma.articleComment.findMany({
+        where: {
+          isDeleted: false,
+          articleId,
+        },
+        include: {
+          user: {
+            include: { traveler: true },
+          },
+          _count: {
+            select: { commentLikes: true },
+          },
+        },
+      });
+
+      const allComments = await this.transformArticleComments(comments);
+
+      return serviceData(
+        messages.eng.article['create-comment-success'],
+        HttpStatus.OK,
+        { comment, allComments },
+      );
     } catch (error) {
       return errorHandler(messages.eng.article['create-comment-fail'], error);
     }
@@ -193,11 +193,14 @@ export class ArticleCommentsService {
 
   async updateComment(commentId: string, dto: CommentArticleDto, user: User) {
     try {
-      await this.prisma.articleComment.findFirstOrThrow({
+      const comment = await this.prisma.articleComment.findFirstOrThrow({
         where: { id: commentId },
+        include: {
+          article: { select: { id: true } },
+        },
       });
 
-      const comment = await this.prisma.articleComment.update({
+      const updatedComment = await this.prisma.articleComment.update({
         where: { id: commentId },
         data: {
           comment: dto.comment,
@@ -206,10 +209,27 @@ export class ArticleCommentsService {
         },
       });
 
+      const comments: any = await this.prisma.articleComment.findMany({
+        where: {
+          isDeleted: false,
+          articleId: comment.article.id,
+        },
+        include: {
+          user: {
+            include: { traveler: true },
+          },
+          _count: {
+            select: { commentLikes: true },
+          },
+        },
+      });
+
+      const allComments = await this.transformArticleComments(comments);
+
       return serviceData(
         messages.eng.article['update-comment-success'],
         HttpStatus.OK,
-        comment,
+        { comment: updatedComment, allComments },
       );
     } catch (error) {
       return errorHandler(messages.eng.article['update-comment-fail'], error);
@@ -238,9 +258,18 @@ export class ArticleCommentsService {
             where: { id: isLiked.id },
           });
 
+          // get num of likes
+          const commentLikes = await tx.commentLike.count({
+            where: { commentId: id },
+          });
+
           return serviceData(
             messages.eng.article['comment-already-liked'],
             HttpStatus.OK,
+            {
+              isLike: false,
+              commentLikes,
+            },
           );
         }
 
@@ -270,9 +299,17 @@ export class ArticleCommentsService {
           );
         }
 
+        const commentLikes = await tx.commentLike.count({
+          where: { commentId: id },
+        });
+
         return serviceData(
           messages.eng.article['like-comment-success'],
           HttpStatus.OK,
+          {
+            isLike: true,
+            commentLikes,
+          },
         );
       });
     } catch (error) {
@@ -282,9 +319,10 @@ export class ArticleCommentsService {
 
   async deleteComment(commentId: string, user: User) {
     try {
-      return await this.prisma.$transaction(async (tx) => {
+      const comment = await this.prisma.$transaction(async (tx) => {
         const comment = await tx.articleComment.findFirstOrThrow({
           where: { id: commentId },
+          include: { article: { select: { id: true } } },
         });
 
         await tx.articleComment.update({
@@ -316,11 +354,31 @@ export class ArticleCommentsService {
           },
         });
 
-        return serviceData(
-          messages.eng.article['delete-comment-success'],
-          HttpStatus.OK,
-        );
+        return comment;
       });
+
+      const comments: any = await this.prisma.articleComment.findMany({
+        where: {
+          isDeleted: false,
+          articleId: comment.article.id,
+        },
+        include: {
+          user: {
+            include: { traveler: true },
+          },
+          _count: {
+            select: { commentLikes: true },
+          },
+        },
+      });
+
+      const allComments = await this.transformArticleComments(comments);
+
+      return serviceData(
+        messages.eng.article['delete-comment-success'],
+        HttpStatus.OK,
+        { allComments },
+      );
     } catch (error) {
       return errorHandler(messages.eng.article['delete-comment-fail'], error);
     }
