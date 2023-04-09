@@ -398,16 +398,6 @@ export class ArticlesService {
 
     try {
       return await this.prisma.$transaction(async (tx) => {
-        const isSlugUsed = await tx.article.findUnique({
-          where: { slug: dto.slug },
-        });
-
-        if (isSlugUsed) {
-          return serviceData('Update Article Failed', HttpStatus.BAD_REQUEST, {
-            message: 'Slug is already used',
-          });
-        }
-
         const article = await tx.article.findFirstOrThrow({
           where: { id, isDeleted: false },
           include: {
