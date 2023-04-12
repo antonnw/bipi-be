@@ -11,15 +11,15 @@ import {
 
 export class CreateArticleDto {
   @IsString()
-  @IsNotEmpty()
+  @IsOptional()
   countryId: string;
 
   @IsString()
-  @IsNotEmpty()
+  @IsOptional()
   cityId: string;
 
   @IsString()
-  @IsNotEmpty()
+  @IsOptional()
   category: string;
 
   @IsArray()

@@ -83,9 +83,15 @@ export class ArticlesService {
               })),
             },
             user: { connect: { id: user.id } },
-            country: { connect: { id: dto.countryId } },
-            city: { connect: { id: dto.cityId } },
-            category: { connect: { name: dto.category } },
+            ...(dto.countryId && {
+              country: { connect: { id: dto.countryId } },
+            }),
+            ...(dto.cityId && {
+              city: { connect: { id: dto.cityId } },
+            }),
+            ...(dto.category && {
+              category: { connect: { name: dto.category } },
+            }),
           },
           include: {
             country: { select: { name: true } },
@@ -455,12 +461,15 @@ export class ArticlesService {
             user: {
               connect: { id: user.id },
             },
-            country: {
-              connect: { id: dto.countryId },
-            },
-            city: {
-              connect: { id: dto.cityId },
-            },
+            ...(dto.countryId && {
+              country: { connect: { id: dto.countryId } },
+            }),
+            ...(dto.cityId && {
+              city: { connect: { id: dto.cityId } },
+            }),
+            ...(dto.category && {
+              category: { connect: { name: dto.category } },
+            }),
           },
           include: {
             country: {

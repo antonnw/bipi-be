@@ -69,8 +69,8 @@ export class NotificationsService {
             notification.userFrom.traveler.image;
         }
 
-        notification.article = await this.prisma.article.findUnique({
-          where: { id: notification.relationId },
+        notification.article = await this.prisma.article.findFirst({
+          where: { id: notification.relationId, isDeleted: false },
         });
 
         notification.article.image =
@@ -79,10 +79,14 @@ export class NotificationsService {
           notification.article.image;
       });
 
+      const filteredNotifications = notifications.filter(
+        (notification) => notification.article,
+      );
+
       return serviceData(
         messages.eng.notification['get-notifications-success'],
         HttpStatus.OK,
-        notifications,
+        filteredNotifications,
       );
     } catch (error) {
       return errorHandler(
