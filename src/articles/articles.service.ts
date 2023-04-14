@@ -1,5 +1,5 @@
 import { Injectable, HttpStatus } from '@nestjs/common';
-import { Article, User } from '@prisma/client';
+import { Article, Tag, User } from '@prisma/client';
 import { ConfigService } from '@nestjs/config';
 
 import { PrismaService } from '../prisma/prisma.service';
@@ -653,17 +653,30 @@ export class ArticlesService {
 
   async getTags(query) {
     try {
-      const tags = await this.prisma.tag.findMany({
+      let tags: any = await this.prisma.tag.findMany({
         where: {
           isDeleted: false,
           ...(query.search && { name: { contains: query.search } }),
         },
         orderBy: { name: 'asc' },
         take: parseInt(query.limit),
+        include: {
+          articles: { select: { id: true } },
+        },
       });
 
       if (query.random == 'true') {
         tags.sort(() => Math.random() - Math.random());
+      }
+
+      if (query.onlyHaveActiveArticle == 'true') {
+        tags.forEach((tag) => {
+          tag.articles = tag.articles.filter(
+            (article: Article) => !article.isDeleted,
+          );
+        });
+
+        tags = tags.filter((tag) => tag.articles.length > 0);
       }
 
       return serviceData(
