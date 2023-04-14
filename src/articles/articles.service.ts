@@ -672,7 +672,9 @@ export class ArticlesService {
       if (query.onlyHaveActiveArticle == 'true') {
         tags.forEach((tag) => {
           tag.articles = tag.articles.filter(
-            (article: Article) => !article.isDeleted,
+            (article: Article) =>
+              !article.isDeleted &&
+              article.publishStatus == ArticleStatus.PUBLISHED,
           );
         });
 
