@@ -32,6 +32,9 @@ export class LoggerService {
       },
     });
 
+    const requestPayload = JSON.stringify(request.body).substring(0, 999999);
+    const responsePayload = JSON.stringify(response).substring(0, 999999);
+
     await this.prisma.apiLog.create({
       data: {
         activity,
@@ -40,8 +43,8 @@ export class LoggerService {
         ip: request?.ip ?? '',
         endpoint: request.headers.host + request.url,
         headerRequest: JSON.stringify(request.headers),
-        requestPayload: JSON.stringify(request.body),
-        responsePayload: JSON.stringify(response),
+        requestPayload,
+        responsePayload,
         notes: JSON.stringify(error),
         createdAt: getUtcDateTime(),
         createdBy: user ? user.id : publicUserUuid,

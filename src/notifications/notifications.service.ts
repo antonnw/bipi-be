@@ -73,10 +73,12 @@ export class NotificationsService {
           where: { id: notification.relationId, isDeleted: false },
         });
 
+		if (notification.article) {
         notification.article.image =
           this.config.get('APP_URL') +
           AssetsDirEnum.ARTICLE_IMAGE +
           notification.article.image;
+		}
       });
 
       const filteredNotifications = notifications.filter(

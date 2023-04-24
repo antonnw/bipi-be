@@ -22,12 +22,12 @@ export class AppConfigService {
       });
 
       return serviceData(
-        messages.eng.notification['get-configs-success'],
+        messages.eng.appConfig['get-configs-success'],
         HttpStatus.OK,
         configs,
       );
     } catch (error) {
-      return errorHandler(messages.eng.notification['get-configs-fail'], error);
+      return errorHandler(messages.eng.appConfig['get-configs-fail'], error);
     }
   }
 }

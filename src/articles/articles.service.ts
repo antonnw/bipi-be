@@ -418,7 +418,7 @@ export class ArticlesService {
           },
         });
 
-        if (dto.image) {
+        if (dto.image?.filename !== article.image) {
           this.fileHandler.deleteAssetFile(imagePath + article.image);
 
           uploadedFileName = this.fileHandler.handleAssetUpload(
@@ -601,7 +601,7 @@ export class ArticlesService {
 
   async getCategories(query) {
     try {
-      const categories = await this.prisma.category.findMany({
+      const categories: any = await this.prisma.category.findMany({
         where: {
           isDeleted: false,
           NOT: { name: 'news' },
@@ -618,6 +618,15 @@ export class ArticlesService {
         },
         orderBy: { order: 'asc' },
         take: parseInt(query.limit),
+      });
+
+      categories.forEach((category) => {
+        if (category.image) {
+          category.image =
+            this.config.get('APP_URL') +
+            AssetsDirEnum.CATEGORY_IMAGE +
+            category.image;
+        }
       });
 
       // if query.country is not empty then filter only categories.categoryCountryImages.country.name == query.country

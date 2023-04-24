@@ -77,8 +77,8 @@
       "get-user-statistic-fail": "Get user statistic failed"
     },
     "appConfig": {
-      "get-config-success": "Get config success",
-      "get-config-fail": "Get config failed"
+      "get-configs-success": "Get config success",
+      "get-configs-fail": "Get config failed"
     }
   }
 }
