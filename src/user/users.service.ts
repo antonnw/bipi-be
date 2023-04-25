@@ -295,7 +295,7 @@ export class UsersService {
         }
 
         let uploadedFileName = '';
-        if (dto.image) {
+        if (dto.image?.filename !== traveler.image) {
           const imagePath: string = AssetsDirEnum.TRAVELER_IMAGE;
 
           traveler.image &&
@@ -444,14 +444,99 @@ export class UsersService {
       article.engagement =
         article.views + article.likes + article.bookmarks + article.comments;
 
+      // get summary of articleRead, articleBookmark, articleFavorite groub by year
+      const articleReads = await this.prisma.articleRead.findMany({
+        where: { articleId },
+        select: {
+          createdAt: true,
+        },
+      });
+
+      const articleBookmarks = await this.prisma.articleBookmark.findMany({
+        where: { articleId },
+        select: {
+          createdAt: true,
+        },
+      });
+
+      const articleFavorites = await this.prisma.articleFavorite.findMany({
+        where: { articleId },
+        select: {
+          createdAt: true,
+        },
+      });
+
+      const articleReadsSummary = await this.getSummaryByYear(articleReads);
+
+      const articleBookmarksSummary = await this.getSummaryByYear(
+        articleBookmarks,
+      );
+
+      const articleFavoritesSummary = await this.getSummaryByYear(
+        articleFavorites,
+      );
+
+      const articleReadsSum: any = await this.prisma.articleRead.findMany({
+        where: { articleId },
+        include: {
+          user: {
+            include: {
+              traveler: { include: { city: true } },
+            },
+          },
+        },
+      });
+
+      console.log( articleReadsSum[0].user.traveler.city);
+
+      let males = 0;
+      let females = 0;
+      articleReadsSum.forEach((item) => {
+        if (item.user.traveler.gender === 'Male') {
+          males += 1;
+        }
+
+        if (item.user.traveler.gender === 'Female') {
+          females += 1;
+        }
+      });
+
+      article.summary = {
+        articleReadsSummary,
+        articleBookmarksSummary,
+        articleFavoritesSummary,
+        articleGenderSummary: { males, females },
+      };
+
       return serviceData(
         messages.eng.user['get-user-statistic-success'],
         HttpStatus.OK,
-        article,
+        { article },
       );
     } catch (error) {
       return errorHandler(messages.eng.user['get-user-statistic-fail'], error);
     }
+  }
+
+  async getSummaryByYear(data: any) {
+    const summary = [];
+
+    data.forEach((item) => {
+      const year = new Date(item.createdAt).getFullYear();
+
+      const index = summary.findIndex((item) => item.year === year);
+
+      if (index === -1) {
+        summary.push({
+          year,
+          count: 1,
+        });
+      } else {
+        summary[index].count += 1;
+      }
+    });
+
+    return summary;
   }
 
   deletePasswordAndGenerateImageUrl(user) {
