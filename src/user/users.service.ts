@@ -487,7 +487,7 @@ export class UsersService {
         },
       });
 
-      console.log( articleReadsSum[0].user.traveler.city);
+      console.log(articleReadsSum[0].user.traveler.city);
 
       let males = 0;
       let females = 0;
@@ -518,21 +518,33 @@ export class UsersService {
     }
   }
 
+  getWeekNumber(date) {
+    const firstDayOfMonth = new Date(date.getFullYear(), date.getMonth(), 1);
+    return Math.ceil((date.getDate() + firstDayOfMonth.getDay()) / 7);
+  }
+
   async getSummaryByYear(data: any) {
-    const summary = [];
+    const summary: any = {
+      years: {},
+    };
 
     data.forEach((item) => {
-      const year = new Date(item.createdAt).getFullYear();
+      const date = new Date(item.createdAt);
+      const year = date.getFullYear();
 
-      const index = summary.findIndex((item) => item.year === year);
+      const month = date.getMonth();
+      const week = this.getWeekNumber(date);
 
-      if (index === -1) {
-        summary.push({
-          year,
-          count: 1,
-        });
+      if (!summary.years[year]) {
+        summary.years[year] = {
+          month: {},
+        };
       } else {
-        summary[index].count += 1;
+        if (!summary.years[year].month[month]) {
+          summary.years[year].month[month] = 1;
+        } else {
+          summary.years[year].month[month] += 1;
+        }
       }
     });
 
