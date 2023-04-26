@@ -255,6 +255,13 @@ export class ArticlesService {
           AssetsDirEnum.ARTICLE_IMAGE +
           article.image;
 
+        if (article.category.image) {
+          article.category.image =
+            this.config.get('APP_URL') +
+            AssetsDirEnum.CATEGORY_ICON +
+            article.category.image;
+        }
+
         if (
           article.user.traveler?.image &&
           !article.user.traveler?.image.startsWith('http')
@@ -344,6 +351,13 @@ export class ArticlesService {
         this.config.get('APP_URL') +
         AssetsDirEnum.ARTICLE_IMAGE +
         article.image;
+
+      if (article.category.image) {
+          article.category.image =
+            this.config.get('APP_URL') +
+            AssetsDirEnum.CATEGORY_ICON +
+            article.category.image;
+        }
 
       if (
         article.user.traveler?.image &&
@@ -624,7 +638,7 @@ export class ArticlesService {
         if (category.image) {
           category.image =
             this.config.get('APP_URL') +
-            AssetsDirEnum.CATEGORY_IMAGE +
+            AssetsDirEnum.CATEGORY_ICON +
             category.image;
         }
       });
