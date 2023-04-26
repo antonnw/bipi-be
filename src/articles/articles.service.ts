@@ -209,8 +209,8 @@ export class ArticlesService {
         include: {
           country: { select: { id: true, name: true } },
           city: { select: { id: true, name: true } },
-          tags: { select: { name: true } },
-          category: { select: { name: true } },
+          tags: { select: { id: true, name: true } },
+          category: { select: { id: true, name: true, image: true } },
           user: {
             include: {
               traveler: {
@@ -294,7 +294,7 @@ export class ArticlesService {
           country: { select: { id: true, name: true } },
           city: { select: { id: true, name: true } },
           tags: { select: { id: true, name: true } },
-          category: { select: { id: true, name: true } },
+          category: { select: { id: true, name: true, image: true } },
           articleBookmarks: { select: { id: true } },
           articleFavorites: { select: { id: true } },
           articleGallery: { where: { isDeleted: false } },
@@ -353,11 +353,11 @@ export class ArticlesService {
         article.image;
 
       if (article.category.image) {
-          article.category.image =
-            this.config.get('APP_URL') +
-            AssetsDirEnum.CATEGORY_ICON +
-            article.category.image;
-        }
+        article.category.image =
+          this.config.get('APP_URL') +
+          AssetsDirEnum.CATEGORY_ICON +
+          article.category.image;
+      }
 
       if (
         article.user.traveler?.image &&
