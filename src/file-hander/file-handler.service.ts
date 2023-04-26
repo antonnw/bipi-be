@@ -15,7 +15,10 @@ export class FileHandlerService {
       const timestamp =
         moment().utc().format('YYYYMMDDHHmmss') + randomString(6, true);
 
-      const storedName = `${timestamp}_${filename}`;
+      let storedName = `${timestamp}_${filename}`;
+
+      // remove space from storedName
+      storedName = storedName.replace(/\s/g, '');
 
       // modify string of "data:image/jpeg;base64,loremipsum" to loremipsum
       let formattedBase64 = base64;
