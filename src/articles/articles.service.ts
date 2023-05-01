@@ -255,7 +255,7 @@ export class ArticlesService {
           AssetsDirEnum.ARTICLE_IMAGE +
           article.image;
 
-        if (article.category.image) {
+        if (article.category?.image) {
           article.category.image =
             this.config.get('APP_URL') +
             AssetsDirEnum.CATEGORY_ICON +
@@ -352,7 +352,7 @@ export class ArticlesService {
         AssetsDirEnum.ARTICLE_IMAGE +
         article.image;
 
-      if (article.category.image) {
+      if (article.category?.image) {
         article.category.image =
           this.config.get('APP_URL') +
           AssetsDirEnum.CATEGORY_ICON +

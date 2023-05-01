@@ -15,7 +15,10 @@ export class FileHandlerService {
       const timestamp =
         moment().utc().format('YYYYMMDDHHmmss') + randomString(6, true);
 
-      let storedName = `${timestamp}_${filename}`;
+      // if filename is already include timestamp then remove it
+      filename = filename.replace(/\d{20}____/, '');
+
+      let storedName = `${timestamp}____${filename}`;
 
       // remove space from storedName
       storedName = storedName.replace(/\s/g, '');
