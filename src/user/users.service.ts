@@ -408,6 +408,49 @@ export class UsersService {
       let totalBookmarks = 0;
       let totalEngagement = 0;
 
+      const articleReads = await this.prisma.articleRead.findMany({
+        where: { article: { userId: user.id, isDeleted: false } },
+        select: {
+          createdAt: true,
+        },
+      });
+
+      const articleBookmarks = await this.prisma.articleBookmark.findMany({
+        where: { article: { userId: user.id, isDeleted: false } },
+        select: {
+          createdAt: true,
+        },
+      });
+
+      const articleFavorites = await this.prisma.articleFavorite.findMany({
+        where: { article: { userId: user.id, isDeleted: false } },
+        select: {
+          createdAt: true,
+        },
+      });
+
+      const articleComments = await this.prisma.articleComment.findMany({
+        where: {
+          article: { userId: user.id, isDeleted: false },
+          isDeleted: false,
+        },
+        select: {
+          createdAt: true,
+        },
+      });
+
+      const articleReadsSummary = await this.getSummaryByYear(articleReads);
+
+      const articleBookmarksSummary = await this.getSummaryByYear(
+        articleBookmarks,
+      );
+      const articleFavoritesSummary = await this.getSummaryByYear(
+        articleFavorites,
+      );
+      const articleCommentsSummary = await this.getSummaryByYear(
+        articleComments,
+      );
+
       articles.forEach((article) => {
         article.readingTime = readingTime(article.content, {
           wordsPerMinute: ConfigEnum.WPM_READING_TIME,
@@ -437,6 +480,10 @@ export class UsersService {
             totalComments,
             totalBookmarks,
             totalEngagement,
+            articleReadsSummary,
+            articleBookmarksSummary,
+            articleFavoritesSummary,
+            articleCommentsSummary,
           },
           articles,
         },
