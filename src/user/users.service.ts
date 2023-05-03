@@ -26,7 +26,7 @@ export class UsersService {
 
   async findAll(query) {
     try {
-      const users = await this.prisma.user.findMany({
+      const users: any = await this.prisma.user.findMany({
         where: {
           isDeleted: false,
           ...(query.role == 'admin' && { isAdmin: true }),
@@ -39,9 +39,6 @@ export class UsersService {
               country: { select: { id: true, name: true } },
               city: { select: { id: true, name: true } },
             },
-          },
-          _count: {
-            select: { articles: true },
           },
         },
         orderBy: {
@@ -56,8 +53,36 @@ export class UsersService {
         take: parseInt(query.limit),
       });
 
-      users.forEach((user) => {
-        this.deletePasswordAndGenerateImageUrl(user);
+      users.forEach(async (user) => {
+        let articleLikes = 0;
+        user = this.deletePasswordAndGenerateImageUrl(user);
+
+        user.articles = await this.prisma.article.findMany({
+          where: { userId: user.id, isDeleted: false },
+          include: {
+            country: { select: { id: true, name: true } },
+            city: { select: { id: true, name: true } },
+            tags: { select: { id: true, name: true } },
+            category: { select: { id: true, name: true } },
+          },
+          orderBy: { views: 'desc' },
+          take: parseInt(query.limitTopArticle ?? 3),
+        });
+
+        if (user.articles) {
+          user.articles.forEach((article) => {
+            article.image =
+              this.config.get('APP_URL') +
+              AssetsDirEnum.ARTICLE_IMAGE +
+              article.image;
+          });
+          articleLikes = user.articles.reduce(
+            (acc, article) => acc + article.likes,
+            0,
+          );
+        }
+
+        user.articleLikes = articleLikes;
       });
 
       if (query.random == 'true') {
