@@ -40,6 +40,9 @@ export class UsersService {
               city: { select: { id: true, name: true } },
             },
           },
+          _count: {
+            select: { articles: true },
+          },
         },
         orderBy: {
           ...(query.orderBy && { [query.orderBy]: query.order }),
