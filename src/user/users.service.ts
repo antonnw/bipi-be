@@ -562,7 +562,74 @@ export class UsersService {
         },
       });
 
-      console.log(articleReadsSum[0].user.traveler.city);
+      // run raw sql query
+      let articleReadsByCity: any = await this.prisma.$queryRaw`
+        SELECT
+          city.name as name,
+          COUNT(a.id) as pv
+        FROM bp_article_read a
+        JOIN bp_article article ON article.id = a.article_id AND article.is_deleted = 0
+        JOIN bp_user user ON user.id = a.user_id AND user.is_deleted = 0 AND user.is_blocked = 0
+        JOIN bp_traveler traveler ON traveler.user_id = user.id AND traveler.is_deleted = 0
+        JOIN bp_city city ON city.id = traveler.city_id AND city.is_deleted = 0
+        WHERE article.id = ${articleId}
+        GROUP BY city.id
+      `;
+
+      articleReadsByCity = articleReadsByCity.map((item) => {
+        item.pv = this.bigIntToInt(item.pv);
+        return item;
+      });
+
+      let articleReadsByAge: any = await this.prisma.$queryRaw`
+        SELECT
+          CASE
+            WHEN DATE_FORMAT(FROM_DAYS(DATEDIFF(NOW(),traveler.birth_date)), '%Y') + 0 BETWEEN 0 AND 17 THEN '0-17'
+            WHEN DATE_FORMAT(FROM_DAYS(DATEDIFF(NOW(),traveler.birth_date)), '%Y') + 0 BETWEEN 18 AND 24 THEN '18-24'
+            WHEN DATE_FORMAT(FROM_DAYS(DATEDIFF(NOW(),traveler.birth_date)), '%Y') + 0 BETWEEN 25 AND 34 THEN '25-34'
+            WHEN DATE_FORMAT(FROM_DAYS(DATEDIFF(NOW(),traveler.birth_date)), '%Y') + 0 BETWEEN 35 AND 44 THEN '35-44'
+            WHEN DATE_FORMAT(FROM_DAYS(DATEDIFF(NOW(),traveler.birth_date)), '%Y') + 0 BETWEEN 45 AND 54 THEN '45-54'
+            WHEN DATE_FORMAT(FROM_DAYS(DATEDIFF(NOW(),traveler.birth_date)), '%Y') + 0 BETWEEN 55 AND 64 THEN '55-64'
+            WHEN DATE_FORMAT(FROM_DAYS(DATEDIFF(NOW(),traveler.birth_date)), '%Y') + 0  >= 65 THEN '65+'
+          END AS name,
+          COUNT(a.id) as pv
+        FROM bp_article_read a
+        JOIN bp_article article ON article.id = a.article_id AND article.is_deleted = 0
+        JOIN bp_user user ON user.id = a.user_id AND user.is_deleted = 0 AND user.is_blocked = 0
+        JOIN bp_traveler traveler ON traveler.user_id = user.id AND traveler.is_deleted = 0
+        WHERE article.id = ${articleId}
+        GROUP BY name
+      `;
+
+      articleReadsByAge = articleReadsByAge.map((item) => {
+        item.pv = this.bigIntToInt(item.pv);
+        return item;
+      });
+
+      let articleReadsSummaryGroupByMonthYear: any = await this.prisma
+        .$queryRaw`
+        SELECT
+          DATE_FORMAT(a.created_at, '%M-%Y') as monthYear,
+          COUNT(a.id) as views,
+          SUM(article.bookmarks) as bookmarks,
+          SUM(article.likes) as likes,
+          SUM(article.comments) as comments
+        FROM bp_article_read a
+        JOIN bp_article article ON article.id = a.article_id AND article.is_deleted = 0
+        JOIN bp_user user ON user.id = a.user_id AND user.is_deleted = 0 AND user.is_blocked = 0
+        WHERE article.id = ${articleId}
+        GROUP BY monthYear
+      `;
+
+      articleReadsSummaryGroupByMonthYear =
+        articleReadsSummaryGroupByMonthYear.map((item) => {
+          item.views = this.bigIntToInt(item.views);
+          item.bookmarks = this.bigIntToInt(item.bookmarks);
+          item.likes = this.bigIntToInt(item.likes);
+          item.comments = this.bigIntToInt(item.comments);
+
+          return item;
+        });
 
       let males = 0;
       let females = 0;
@@ -577,10 +644,13 @@ export class UsersService {
       });
 
       article.summary = {
+        articleReadsSummaryGroupByMonthYear,
         articleReadsSummary,
         articleBookmarksSummary,
         articleFavoritesSummary,
         articleGenderSummary: { males, females },
+        articleReadsByCity,
+        articleReadsByAge,
       };
 
       return serviceData(
@@ -624,6 +694,10 @@ export class UsersService {
     });
 
     return summary;
+  }
+
+  bigIntToInt(number) {
+    return parseFloat(number.toString());
   }
 
   deletePasswordAndGenerateImageUrl(user) {
