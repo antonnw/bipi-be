@@ -411,48 +411,29 @@ export class UsersService {
       let totalBookmarks = 0;
       let totalEngagement = 0;
 
-      const articleReads = await this.prisma.articleRead.findMany({
-        where: { article: { userId: user.id, isDeleted: false } },
-        select: {
-          createdAt: true,
-        },
-      });
+      let articlesReadsSummaryGroupByMonthYear: any = await this.prisma
+        .$queryRaw`
+        SELECT
+          DATE_FORMAT(a.created_at, '%M-%Y') as monthYear,
+          COUNT(a.id) as views,
+          SUM(article.bookmarks) as bookmarks,
+          SUM(article.likes) as likes,
+          SUM(article.comments) as comments
+        FROM bp_article_read a
+        JOIN bp_article article ON article.id = a.article_id AND article.is_deleted = 0
+        JOIN bp_user user ON user.id = a.user_id AND user.is_deleted = 0 AND user.is_blocked = 0
+        GROUP BY monthYear
+      `;
 
-      const articleBookmarks = await this.prisma.articleBookmark.findMany({
-        where: { article: { userId: user.id, isDeleted: false } },
-        select: {
-          createdAt: true,
-        },
-      });
+      articlesReadsSummaryGroupByMonthYear =
+        articlesReadsSummaryGroupByMonthYear.map((item) => {
+          item.views = this.bigIntToInt(item.views);
+          item.bookmarks = this.bigIntToInt(item.bookmarks);
+          item.likes = this.bigIntToInt(item.likes);
+          item.comments = this.bigIntToInt(item.comments);
 
-      const articleFavorites = await this.prisma.articleFavorite.findMany({
-        where: { article: { userId: user.id, isDeleted: false } },
-        select: {
-          createdAt: true,
-        },
-      });
-
-      const articleComments = await this.prisma.articleComment.findMany({
-        where: {
-          article: { userId: user.id, isDeleted: false },
-          isDeleted: false,
-        },
-        select: {
-          createdAt: true,
-        },
-      });
-
-      const articleReadsSummary = await this.getSummaryByYear(articleReads);
-
-      const articleBookmarksSummary = await this.getSummaryByYear(
-        articleBookmarks,
-      );
-      const articleFavoritesSummary = await this.getSummaryByYear(
-        articleFavorites,
-      );
-      const articleCommentsSummary = await this.getSummaryByYear(
-        articleComments,
-      );
+          return item;
+        });
 
       articles.forEach((article) => {
         article.readingTime = readingTime(article.content, {
@@ -477,18 +458,15 @@ export class UsersService {
         messages.eng.user['get-user-statistic-success'],
         HttpStatus.OK,
         {
+          articles,
           summary: {
             totalViews,
             totalLikes,
             totalComments,
             totalBookmarks,
             totalEngagement,
-            articleReadsSummary,
-            articleBookmarksSummary,
-            articleFavoritesSummary,
-            articleCommentsSummary,
+            articlesReadsSummaryGroupByMonthYear,
           },
-          articles,
         },
       );
     } catch (error) {
@@ -520,49 +498,30 @@ export class UsersService {
         article.views + article.likes + article.bookmarks + article.comments;
 
       // get summary of articleRead, articleBookmark, articleFavorite groub by year
-      const articleReads = await this.prisma.articleRead.findMany({
-        where: { articleId },
-        select: {
-          createdAt: true,
-        },
+      // const articleReads = await this.prisma.articleRead.findMany({
+      //   where: { articleId },
+      //   select: {
+      //     createdAt: true,
+      //   },
+      // });
+
+      let articleReadsByGender: any = await this.prisma.$queryRaw`
+        SELECT
+          traveler.gender as gender,
+          COUNT(a.id) as pv
+        FROM bp_article_read a
+        JOIN bp_article article ON article.id = a.article_id AND article.is_deleted = 0
+        JOIN bp_user user ON user.id = a.user_id AND user.is_deleted = 0 AND user.is_blocked = 0
+        JOIN bp_traveler traveler ON traveler.user_id = user.id AND traveler.is_deleted = 0
+        WHERE article.id = ${articleId}
+        GROUP BY traveler.gender
+      `;
+
+      articleReadsByGender = articleReadsByGender.map((item) => {
+        item.pv = this.bigIntToInt(item.pv);
+        return item;
       });
 
-      const articleBookmarks = await this.prisma.articleBookmark.findMany({
-        where: { articleId },
-        select: {
-          createdAt: true,
-        },
-      });
-
-      const articleFavorites = await this.prisma.articleFavorite.findMany({
-        where: { articleId },
-        select: {
-          createdAt: true,
-        },
-      });
-
-      const articleReadsSummary = await this.getSummaryByYear(articleReads);
-
-      const articleBookmarksSummary = await this.getSummaryByYear(
-        articleBookmarks,
-      );
-
-      const articleFavoritesSummary = await this.getSummaryByYear(
-        articleFavorites,
-      );
-
-      const articleReadsSum: any = await this.prisma.articleRead.findMany({
-        where: { articleId },
-        include: {
-          user: {
-            include: {
-              traveler: { include: { city: true } },
-            },
-          },
-        },
-      });
-
-      // run raw sql query
       let articleReadsByCity: any = await this.prisma.$queryRaw`
         SELECT
           city.name as name,
@@ -591,14 +550,14 @@ export class UsersService {
             WHEN DATE_FORMAT(FROM_DAYS(DATEDIFF(NOW(),traveler.birth_date)), '%Y') + 0 BETWEEN 45 AND 54 THEN '45-54'
             WHEN DATE_FORMAT(FROM_DAYS(DATEDIFF(NOW(),traveler.birth_date)), '%Y') + 0 BETWEEN 55 AND 64 THEN '55-64'
             WHEN DATE_FORMAT(FROM_DAYS(DATEDIFF(NOW(),traveler.birth_date)), '%Y') + 0  >= 65 THEN '65+'
-          END AS name,
+          END AS age,
           COUNT(a.id) as pv
         FROM bp_article_read a
         JOIN bp_article article ON article.id = a.article_id AND article.is_deleted = 0
         JOIN bp_user user ON user.id = a.user_id AND user.is_deleted = 0 AND user.is_blocked = 0
         JOIN bp_traveler traveler ON traveler.user_id = user.id AND traveler.is_deleted = 0
         WHERE article.id = ${articleId}
-        GROUP BY name
+        GROUP BY age
       `;
 
       articleReadsByAge = articleReadsByAge.map((item) => {
@@ -631,24 +590,10 @@ export class UsersService {
           return item;
         });
 
-      let males = 0;
-      let females = 0;
-      articleReadsSum.forEach((item) => {
-        if (item.user.traveler.gender === 'Male') {
-          males += 1;
-        }
-
-        if (item.user.traveler.gender === 'Female') {
-          females += 1;
-        }
-      });
-
       article.summary = {
         articleReadsSummaryGroupByMonthYear,
-        articleReadsSummary,
-        articleBookmarksSummary,
-        articleFavoritesSummary,
-        articleGenderSummary: { males, females },
+        // articleReadsSummary,
+        articleReadsByGender,
         articleReadsByCity,
         articleReadsByAge,
       };

@@ -684,7 +684,7 @@ export class ArticlesService {
         orderBy: { name: 'asc' },
         take: parseInt(query.limit),
         include: {
-          articles: { select: { id: true } },
+          articles: { select: { id: true, publishStatus: true } },
         },
       });
 
