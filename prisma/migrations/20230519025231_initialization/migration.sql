@@ -40,7 +40,7 @@ CREATE TABLE `bp_traveler` (
     `address` TEXT NULL,
     `zip_code` VARCHAR(50) NULL,
     `birth_date` DATE NULL,
-    `image` VARCHAR(255) NOT NULL,
+    `image` TEXT NOT NULL,
     `created_by` VARCHAR(50) NOT NULL,
     `updated_by` VARCHAR(50) NULL,
     `deleted_by` VARCHAR(50) NULL,
@@ -105,6 +105,7 @@ CREATE TABLE `bp_city` (
 CREATE TABLE `bp_category` (
     `id` VARCHAR(50) NOT NULL,
     `name` VARCHAR(200) NOT NULL,
+    `image` TEXT NULL,
     `notes` TEXT NULL,
     `order` INTEGER NULL,
     `created_by` VARCHAR(50) NOT NULL,
@@ -124,7 +125,7 @@ CREATE TABLE `bp_category_country` (
     `id` VARCHAR(50) NOT NULL,
     `category_id` VARCHAR(50) NOT NULL,
     `country_id` VARCHAR(50) NOT NULL,
-    `image` VARCHAR(255) NOT NULL,
+    `image` TEXT NOT NULL,
     `created_by` VARCHAR(50) NOT NULL,
     `updated_by` VARCHAR(50) NULL,
     `deleted_by` VARCHAR(50) NULL,
@@ -156,16 +157,16 @@ CREATE TABLE `bp_tag` (
 CREATE TABLE `bp_article` (
     `id` VARCHAR(50) NOT NULL,
     `user_id` VARCHAR(50) NOT NULL,
-    `country_id` VARCHAR(50) NOT NULL,
-    `city_id` VARCHAR(50) NOT NULL,
-    `category_id` VARCHAR(50) NOT NULL,
+    `country_id` VARCHAR(50) NULL,
+    `city_id` VARCHAR(50) NULL,
+    `category_id` VARCHAR(50) NULL,
     `is_sub_article` BOOLEAN NOT NULL DEFAULT false,
     `main_article_id` VARCHAR(50) NULL,
     `title` VARCHAR(200) NOT NULL,
     `slug` VARCHAR(200) NOT NULL,
     `content` LONGTEXT NOT NULL,
     `description` LONGTEXT NULL,
-    `image` VARCHAR(50) NOT NULL,
+    `image` TEXT NOT NULL,
     `imageCaption` TEXT NOT NULL,
     `has_map` BOOLEAN NOT NULL DEFAULT false,
     `placeName` VARCHAR(200) NULL,
@@ -193,7 +194,7 @@ CREATE TABLE `bp_article` (
 CREATE TABLE `bp_article_gallery` (
     `id` VARCHAR(50) NOT NULL,
     `article_id` VARCHAR(50) NOT NULL,
-    `image` VARCHAR(50) NOT NULL,
+    `image` TEXT NOT NULL,
     `image_caption` TEXT NOT NULL,
     `created_by` VARCHAR(50) NOT NULL,
     `updated_by` VARCHAR(50) NULL,
@@ -263,7 +264,7 @@ CREATE TABLE `bp_notification` (
 CREATE TABLE `bp_merchant_category` (
     `id` VARCHAR(50) NOT NULL,
     `name` VARCHAR(200) NOT NULL,
-    `image` VARCHAR(50) NOT NULL,
+    `image` TEXT NOT NULL,
     `notes` TEXT NULL,
     `created_by` VARCHAR(50) NOT NULL,
     `updated_by` VARCHAR(50) NULL,
@@ -290,7 +291,7 @@ CREATE TABLE `bp_merchant` (
     `npwp` VARCHAR(50) NOT NULL,
     `address` TEXT NULL,
     `zipCode` VARCHAR(50) NULL,
-    `image` VARCHAR(50) NOT NULL,
+    `image` TEXT NOT NULL,
     `pic_name` VARCHAR(200) NOT NULL,
     `pic_phone` VARCHAR(50) NOT NULL,
     `pic_email` VARCHAR(50) NOT NULL,
@@ -510,13 +511,13 @@ ALTER TABLE `bp_category_country` ADD CONSTRAINT `bp_category_country_country_id
 ALTER TABLE `bp_article` ADD CONSTRAINT `bp_article_user_id_fkey` FOREIGN KEY (`user_id`) REFERENCES `bp_user`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE `bp_article` ADD CONSTRAINT `bp_article_country_id_fkey` FOREIGN KEY (`country_id`) REFERENCES `bp_country`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE `bp_article` ADD CONSTRAINT `bp_article_country_id_fkey` FOREIGN KEY (`country_id`) REFERENCES `bp_country`(`id`) ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE `bp_article` ADD CONSTRAINT `bp_article_city_id_fkey` FOREIGN KEY (`city_id`) REFERENCES `bp_city`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE `bp_article` ADD CONSTRAINT `bp_article_city_id_fkey` FOREIGN KEY (`city_id`) REFERENCES `bp_city`(`id`) ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE `bp_article` ADD CONSTRAINT `bp_article_category_id_fkey` FOREIGN KEY (`category_id`) REFERENCES `bp_category`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE `bp_article` ADD CONSTRAINT `bp_article_category_id_fkey` FOREIGN KEY (`category_id`) REFERENCES `bp_category`(`id`) ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE `bp_article_gallery` ADD CONSTRAINT `bp_article_gallery_article_id_fkey` FOREIGN KEY (`article_id`) REFERENCES `bp_article`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
