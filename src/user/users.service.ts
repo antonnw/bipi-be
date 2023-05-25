@@ -415,14 +415,13 @@ export class UsersService {
         .$queryRaw`
         SELECT
           DATE_FORMAT(a.created_at, '%M-%Y') as monthYear,
-          COUNT(a.id) as views,
-          SUM(article.bookmarks) as bookmarks,
-          SUM(article.likes) as likes,
-          SUM(article.comments) as comments
-        FROM bp_article_read a
-        JOIN bp_article article ON article.id = a.article_id AND article.is_deleted = 0
-        JOIN bp_user user ON user.id = a.user_id AND user.is_deleted = 0 AND user.is_blocked = 0
+          SUM(a.views) as views,
+          SUM(a.bookmarks) as bookmarks,
+          SUM(a.likes) as likes,
+          SUM(a.comments) as comments
+        FROM bp_article_statistic a
         GROUP BY monthYear
+        ORDER BY monthYear ASC
       `;
 
       articlesReadsSummaryGroupByMonthYear =
@@ -497,19 +496,11 @@ export class UsersService {
       article.engagement =
         article.views + article.likes + article.bookmarks + article.comments;
 
-      // get summary of articleRead, articleBookmark, articleFavorite groub by year
-      // const articleReads = await this.prisma.articleRead.findMany({
-      //   where: { articleId },
-      //   select: {
-      //     createdAt: true,
-      //   },
-      // });
-
       let articleReadsByGender: any = await this.prisma.$queryRaw`
         SELECT
           traveler.gender as gender,
-          COUNT(a.id) as pv
-        FROM bp_article_read a
+          SUM(a.views) as pv
+        FROM bp_article_statistic a
         JOIN bp_article article ON article.id = a.article_id AND article.is_deleted = 0
         JOIN bp_user user ON user.id = a.user_id AND user.is_deleted = 0 AND user.is_blocked = 0
         JOIN bp_traveler traveler ON traveler.user_id = user.id AND traveler.is_deleted = 0
@@ -525,8 +516,8 @@ export class UsersService {
       let articleReadsByCity: any = await this.prisma.$queryRaw`
         SELECT
           city.name as name,
-          COUNT(a.id) as pv
-        FROM bp_article_read a
+          SUM(a.views) as pv
+        FROM bp_article_statistic a
         JOIN bp_article article ON article.id = a.article_id AND article.is_deleted = 0
         JOIN bp_user user ON user.id = a.user_id AND user.is_deleted = 0 AND user.is_blocked = 0
         JOIN bp_traveler traveler ON traveler.user_id = user.id AND traveler.is_deleted = 0
@@ -551,8 +542,8 @@ export class UsersService {
             WHEN DATE_FORMAT(FROM_DAYS(DATEDIFF(NOW(),traveler.birth_date)), '%Y') + 0 BETWEEN 55 AND 64 THEN '55-64'
             WHEN DATE_FORMAT(FROM_DAYS(DATEDIFF(NOW(),traveler.birth_date)), '%Y') + 0  >= 65 THEN '65+'
           END AS age,
-          COUNT(a.id) as pv
-        FROM bp_article_read a
+          SUM(a.views) as pv
+        FROM bp_article_statistic a
         JOIN bp_article article ON article.id = a.article_id AND article.is_deleted = 0
         JOIN bp_user user ON user.id = a.user_id AND user.is_deleted = 0 AND user.is_blocked = 0
         JOIN bp_traveler traveler ON traveler.user_id = user.id AND traveler.is_deleted = 0
@@ -569,14 +560,12 @@ export class UsersService {
         .$queryRaw`
         SELECT
           DATE_FORMAT(a.created_at, '%M-%Y') as monthYear,
-          COUNT(a.id) as views,
-          SUM(article.bookmarks) as bookmarks,
-          SUM(article.likes) as likes,
-          SUM(article.comments) as comments
+          SUM(a.views) as views,
+          SUM(a.bookmarks) as bookmarks,
+          SUM(a.likes) as likes,
+          SUM(a.comments) as comments
         FROM bp_article_read a
-        JOIN bp_article article ON article.id = a.article_id AND article.is_deleted = 0
-        JOIN bp_user user ON user.id = a.user_id AND user.is_deleted = 0 AND user.is_blocked = 0
-        WHERE article.id = ${articleId}
+        WHERE a.article_id = ${articleId}
         GROUP BY monthYear
       `;
 
@@ -592,7 +581,6 @@ export class UsersService {
 
       article.summary = {
         articleReadsSummaryGroupByMonthYear,
-        // articleReadsSummary,
         articleReadsByGender,
         articleReadsByCity,
         articleReadsByAge,

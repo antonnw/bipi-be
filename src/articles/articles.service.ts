@@ -394,10 +394,11 @@ export class ArticlesService {
   async readArticle(id: string, user: User) {
     try {
       return await this.prisma.$transaction(async (tx) => {
-        await tx.articleRead.create({
+        await tx.articleStatistic.create({
           data: {
             articleId: id,
             userId: user.id,
+            views: 1,
             createdAt: getUtcDateTime(),
           },
         });
@@ -604,6 +605,10 @@ export class ArticlesService {
         },
       });
 
+      await this.prisma.articleStatistic.deleteMany({
+        where: { articleId: id },
+      });
+
       return serviceData(
         messages.eng.article['delete-article-success'],
         HttpStatus.OK,
@@ -792,6 +797,15 @@ export class ArticlesService {
             where: { id: isLiked.id },
           });
 
+          await tx.articleStatistic.create({
+            data: {
+              articleId: id,
+              userId: user.id,
+              likes: -1,
+              createdAt: getUtcDateTime(),
+            },
+          });
+
           await tx.article.update({
             where: { id: article.id },
             data: {
@@ -822,6 +836,15 @@ export class ArticlesService {
             },
             createdAt: getUtcDateTime(),
             createdBy: user.id,
+          },
+        });
+
+        await tx.articleStatistic.create({
+          data: {
+            articleId: id,
+            userId: user.id,
+            likes: 1,
+            createdAt: getUtcDateTime(),
           },
         });
 
@@ -946,6 +969,15 @@ export class ArticlesService {
             where: { id: isBookmarked.id },
           });
 
+          await tx.articleStatistic.create({
+            data: {
+              articleId: id,
+              userId: user.id,
+              bookmarks: -1,
+              createdAt: getUtcDateTime(),
+            },
+          });
+
           await tx.article.update({
             where: { id: article.id },
             data: {
@@ -971,6 +1003,15 @@ export class ArticlesService {
             },
             createdAt: getUtcDateTime(),
             createdBy: user.id,
+          },
+        });
+
+        await tx.articleStatistic.create({
+          data: {
+            articleId: id,
+            userId: user.id,
+            bookmarks: 1,
+            createdAt: getUtcDateTime(),
           },
         });
 

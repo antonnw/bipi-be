@@ -148,6 +148,16 @@ export class ArticleCommentsService {
           },
         });
 
+        await tx.articleStatistic.create({
+          data: {
+            articleId,
+            userId: user.id,
+            referenceId: comment.id,
+            comments: 1,
+            createdAt: getUtcDateTime(),
+          },
+        });
+
         if (user.id !== article.user.id) {
           await this.notificationService.createNotification(
             user.id,
@@ -335,7 +345,7 @@ export class ArticleCommentsService {
           },
         });
 
-        const subComments = await tx.articleComment.updateMany({
+        const subComments: any = await tx.articleComment.updateMany({
           where: { mainCommentId: commentId },
           data: {
             deletedAt: getUtcDateTime(),
@@ -345,11 +355,28 @@ export class ArticleCommentsService {
           },
         });
 
+        await tx.articleStatistic.create({
+          data: {
+            articleId: comment.article.id,
+            userId: user.id,
+            comments: -(subComments.count || 0),
+            createdAt: getUtcDateTime(),
+          },
+        });
+
+        await tx.articleStatistic.deleteMany({
+          where: {
+            articleId: comment.article.id,
+            userId: user.id,
+            referenceId: comment.id,
+          },
+        });
+
         await tx.article.update({
           where: { id: comment.articleId },
           data: {
             comments: {
-              decrement: 1 - subComments.count,
+              decrement: 1 + subComments.count,
             },
           },
         });
