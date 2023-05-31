@@ -393,21 +393,26 @@ export class ArticlesService {
 
   async readArticle(id: string, user: User) {
     try {
-      return await this.prisma.$transaction(async (tx) => {
-        await tx.articleStatistic.create({
-          data: {
-            articleId: id,
-            userId: user.id,
-            views: 1,
-            createdAt: getUtcDateTime(),
-          },
-        });
-
-        return serviceData(
-          messages.eng.article['read-article-success'],
-          HttpStatus.OK,
-        );
+      const article = await this.prisma.article.findFirstOrThrow({
+        where: {
+          OR: [{ id: id }, { slug: id }],
+          isDeleted: false,
+        },
       });
+
+      await this.prisma.articleStatistic.create({
+        data: {
+          articleId: article.id,
+          userId: user.id,
+          views: 1,
+          createdAt: getUtcDateTime(),
+        },
+      });
+
+      return serviceData(
+        messages.eng.article['read-article-success'],
+        HttpStatus.OK,
+      );
     } catch (error) {
       return errorHandler(messages.eng.article['read-article-fail'], error);
     }

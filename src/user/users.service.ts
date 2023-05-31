@@ -564,7 +564,7 @@ export class UsersService {
           SUM(a.bookmarks) as bookmarks,
           SUM(a.likes) as likes,
           SUM(a.comments) as comments
-        FROM bp_article_read a
+        FROM bp_article_statistic a
         WHERE a.article_id = ${articleId}
         GROUP BY monthYear
       `;
