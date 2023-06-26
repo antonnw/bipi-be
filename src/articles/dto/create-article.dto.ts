@@ -11,15 +11,15 @@ import {
 
 export class CreateArticleDto {
   @IsString()
-  @IsNotEmpty()
-  country: string;
+  @IsOptional()
+  countryId: string;
 
   @IsString()
-  @IsNotEmpty()
-  city: string;
+  @IsOptional()
+  cityId: string;
 
   @IsString()
-  @IsNotEmpty()
+  @IsOptional()
   category: string;
 
   @IsArray()
@@ -28,6 +28,10 @@ export class CreateArticleDto {
   @IsString()
   @IsNotEmpty()
   title: string;
+
+  @IsBoolean()
+  @IsNotEmpty()
+  isSubArticle: boolean;
 
   @IsString()
   @IsNotEmpty()
@@ -73,10 +77,8 @@ export class CreateArticleDto {
   @IsArray()
   @IsOptional()
   subArticles: {
-    title: string;
-    slug: string;
+    id: string;
     description: string;
-    image: { filename: string; base64: string; imageCaption: string };
   }[];
 
   @IsArray()

@@ -62,6 +62,7 @@ export class AuthService {
             email: dto.email,
             username: dto.email.split('@')[0] + '-' + randomString(8),
             password,
+            isTraveler: true,
             createdAt: getUtcDateTime(),
           },
         });

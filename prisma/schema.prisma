@@ -36,14 +36,15 @@ model User {
   traveler          Traveler?
   merchant          Merchant[]
   reviews           Review[]
-  articleComments   ArticleComment[]
   wishlists         Wishlist[]
   articles          Article[]
+  articleComments   ArticleComment[]
   articleFavorites  ArticleFavorite[]
-  commentLikes      CommentLike[]
   articleBookmarks  ArticleBookmark[]
-  notificationsFrom Notification[]    @relation("userFrom")
-  notifications     Notification[]    @relation("userTo")
+  articleStatistics ArticleStatistic[]
+  commentLikes      CommentLike[]
+  notificationsFrom Notification[]     @relation("userFrom")
+  notifications     Notification[]     @relation("userTo")
   apiLogs           ApiLog[]
   userSetting       UserSetting?
 
@@ -54,16 +55,19 @@ model Traveler {
   id         String    @id @default(uuid()) @db.VarChar(50)
   user       User      @relation(fields: [userId], references: [id])
   userId     String    @unique @map("user_id") @db.VarChar(50)
+  country    Country?  @relation(fields: [countryId], references: [id])
+  countryId  String?   @map("country_id") @db.VarChar(50)
   city       City?     @relation(fields: [cityId], references: [id])
   cityId     String?   @map("city_id") @db.VarChar(50)
   name       String    @db.VarChar(200)
+  gender     String?   @db.VarChar(200)
   phone      String    @db.VarChar(50)
   bio        String?   @db.VarChar(255)
   occupation String?   @db.VarChar(255)
   address    String?   @db.Text
   zip_code   String?   @db.VarChar(50)
   birthDate  DateTime? @map("birth_date") @db.Date
-  image      String    @db.VarChar(255)
+  image      String    @db.Text
   createdBy  String    @map("created_by") @db.VarChar(50)
   updatedBy  String?   @map("updated_by") @db.VarChar(50)
   deletedBy  String?   @map("deleted_by") @db.VarChar(50)
@@ -89,7 +93,9 @@ model UserSetting {
 
 model Country {
   id        String    @id @default(uuid()) @db.VarChar(50)
-  name      String    @unique @db.VarChar(200)
+  name      String    @db.VarChar(200)
+  latitude  Float?    @db.Float
+  longitude Float?    @db.Float
   createdBy String    @map("created_by") @db.VarChar(50)
   updatedBy String?   @map("updated_by") @db.VarChar(50)
   deletedBy String?   @map("deleted_by") @db.VarChar(50)
@@ -98,6 +104,7 @@ model Country {
   deletedAt DateTime? @map("deleted_at")
   isDeleted Boolean   @default(false) @map("is_deleted")
 
+  travelers             Traveler[]
   articles              Article[]
   cities                City[]
   categoryCountryImages CategoryCountryImage[]
@@ -109,7 +116,7 @@ model City {
   id        String    @id @default(uuid())
   country   Country   @relation(fields: [countryId], references: [id])
   countryId String    @map("country_id") @db.VarChar(50)
-  name      String    @unique @db.VarChar(200)
+  name      String    @db.VarChar(200)
   latitude  String?   @db.VarChar(200)
   longitude String?   @db.VarChar(200)
   createdBy String    @map("created_by") @db.VarChar(50)
@@ -130,6 +137,7 @@ model City {
 model Category {
   id        String    @id @default(uuid()) @db.VarChar(50)
   name      String    @unique @db.VarChar(200)
+  image     String?   @db.Text
   notes     String?   @db.Text
   order     Int?      @db.Int
   createdBy String    @map("created_by") @db.VarChar(50)
@@ -152,7 +160,7 @@ model CategoryCountryImage {
   categoryId String    @map("category_id") @db.VarChar(50)
   country    Country   @relation(fields: [countryId], references: [id])
   countryId  String    @map("country_id") @db.VarChar(50)
-  image      String    @db.VarChar(255)
+  image      String    @db.Text
   createdBy  String    @map("created_by") @db.VarChar(50)
   updatedBy  String?   @map("updated_by") @db.VarChar(50)
   deletedBy  String?   @map("deleted_by") @db.VarChar(50)
@@ -184,19 +192,19 @@ model Article {
   id             String    @id @default(uuid()) @db.VarChar(50)
   user           User      @relation(fields: [userId], references: [id])
   userId         String    @map("user_id") @db.VarChar(50)
-  country        Country   @relation(fields: [countryId], references: [id])
-  countryId      String    @map("country_id") @db.VarChar(50)
-  city           City      @relation(fields: [cityId], references: [id])
-  cityId         String    @map("city_id") @db.VarChar(50)
-  category       Category  @relation(fields: [categoryId], references: [id])
-  categoryId     String    @map("category_id") @db.VarChar(50)
+  country        Country?  @relation(fields: [countryId], references: [id])
+  countryId      String?   @map("country_id") @db.VarChar(50)
+  city           City?     @relation(fields: [cityId], references: [id])
+  cityId         String?   @map("city_id") @db.VarChar(50)
+  category       Category? @relation(fields: [categoryId], references: [id])
+  categoryId     String?   @map("category_id") @db.VarChar(50)
   isSubArticle   Boolean   @default(false) @map("is_sub_article")
   mainArticleId  String?   @map("main_article_id") @db.VarChar(50)
   title          String    @db.VarChar(200)
   slug           String    @unique @db.VarChar(200)
   content        String    @db.LongText
   description    String?   @db.LongText
-  image          String    @db.VarChar(50)
+  image          String    @db.Text
   imageCaption   String    @db.Text
   hasMap         Boolean   @default(false) @map("has_map")
   placeName      String?   @db.VarChar(200)
@@ -216,11 +224,12 @@ model Article {
   deletedAt      DateTime? @map("deleted_at")
   isDeleted      Boolean   @default(false) @map("is_deleted")
 
-  tags             Tag[]
-  articleComments  ArticleComment[]
-  articleFavorites ArticleFavorite[]
-  articleBookmarks ArticleBookmark[]
-  articleGallery   ArticleGallery[]
+  tags              Tag[]
+  articleComments   ArticleComment[]
+  articleFavorites  ArticleFavorite[]
+  articleBookmarks  ArticleBookmark[]
+  articleGallery    ArticleGallery[]
+  articleStatistics ArticleStatistic[]
 
   @@map("bp_article")
 }
@@ -229,7 +238,7 @@ model ArticleGallery {
   id           String    @id @default(uuid()) @db.VarChar(50)
   article      Article   @relation(fields: [articleId], references: [id])
   articleId    String    @map("article_id") @db.VarChar(50)
-  image        String    @db.VarChar(50)
+  image        String    @db.Text
   imageCaption String    @map("image_caption") @db.Text
   createdBy    String    @map("created_by") @db.VarChar(50)
   updatedBy    String?   @map("updated_by") @db.VarChar(50)
@@ -243,35 +252,41 @@ model ArticleGallery {
 }
 
 model ArticleFavorite {
-  id        String    @id @default(uuid()) @db.VarChar(50)
-  user      User      @relation(fields: [userId], references: [id])
-  userId    String    @map("user_id") @db.VarChar(50)
-  article   Article   @relation(fields: [articleId], references: [id])
-  articleId String    @map("article_id") @db.VarChar(50)
-  createdBy String    @map("created_by") @db.VarChar(50)
-  updatedBy String?   @map("updated_by") @db.VarChar(50)
-  deletedBy String?   @map("deleted_by") @db.VarChar(50)
-  createdAt DateTime  @default(now()) @map("created_at")
-  updatedAt DateTime? @default(now()) @map("updated_at")
-  deletedAt DateTime? @map("deleted_at")
-  isDeleted Boolean   @default(false) @map("is_deleted")
+  id        String   @id @default(uuid()) @db.VarChar(50)
+  user      User     @relation(fields: [userId], references: [id])
+  userId    String   @map("user_id") @db.VarChar(50)
+  article   Article  @relation(fields: [articleId], references: [id])
+  articleId String   @map("article_id") @db.VarChar(50)
+  createdBy String   @map("created_by") @db.VarChar(50)
+  createdAt DateTime @default(now()) @map("created_at")
 
   @@map("bp_article_favorite")
 }
 
+model ArticleStatistic {
+  id          String   @id @default(uuid()) @db.VarChar(50)
+  article     Article  @relation(fields: [articleId], references: [id])
+  articleId   String   @map("article_id") @db.VarChar(50)
+  user        User     @relation(fields: [userId], references: [id])
+  userId      String   @map("user_id") @db.VarChar(50)
+  referenceId String?  @map("reference_id") @db.VarChar(50)
+  likes       Int?     @default(0)
+  bookmarks   Int?     @default(0)
+  views       Int?     @default(0)
+  comments    Int?     @default(0)
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  @@map("bp_article_statistic")
+}
+
 model ArticleBookmark {
-  id        String    @id @default(uuid()) @db.VarChar(50)
-  user      User      @relation(fields: [userId], references: [id])
-  userId    String    @map("user_id") @db.VarChar(50)
-  article   Article   @relation(fields: [articleId], references: [id])
-  articleId String    @map("article_id") @db.VarChar(50)
-  createdBy String    @map("created_by") @db.VarChar(50)
-  updatedBy String?   @map("updated_by") @db.VarChar(50)
-  deletedBy String?   @map("deleted_by") @db.VarChar(50)
-  createdAt DateTime  @default(now()) @map("created_at")
-  updatedAt DateTime? @default(now()) @map("updated_at")
-  deletedAt DateTime? @map("deleted_at")
-  isDeleted Boolean   @default(false) @map("is_deleted")
+  id        String   @id @default(uuid()) @db.VarChar(50)
+  user      User     @relation(fields: [userId], references: [id])
+  userId    String   @map("user_id") @db.VarChar(50)
+  article   Article  @relation(fields: [articleId], references: [id])
+  articleId String   @map("article_id") @db.VarChar(50)
+  createdBy String   @map("created_by") @db.VarChar(50)
+  createdAt DateTime @default(now()) @map("created_at")
 
   @@map("bp_article_bookmark")
 }
@@ -301,7 +316,7 @@ model Notification {
 model MerchantCategory {
   id        String    @id @default(uuid()) @db.VarChar(50)
   name      String    @unique @db.VarChar(200)
-  image     String    @db.VarChar(50)
+  image     String    @db.Text
   notes     String?   @db.Text
   createdBy String    @map("created_by") @db.VarChar(50)
   updatedBy String?   @map("updated_by") @db.VarChar(50)
@@ -331,7 +346,7 @@ model Merchant {
   npwp               String           @db.VarChar(50)
   address            String?          @db.Text
   zipCode            String?          @db.VarChar(50)
-  image              String           @db.VarChar(50)
+  image              String           @db.Text
   picName            String           @map("pic_name") @db.VarChar(200)
   picPhone           String           @map("pic_phone") @db.VarChar(50)
   picEmail           String           @map("pic_email") @db.VarChar(50)

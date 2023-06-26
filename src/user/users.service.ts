@@ -23,9 +23,10 @@ export class UsersService {
     private config: ConfigService,
     private logger: LoggerService,
   ) {}
+
   async findAll(query) {
     try {
-      const users = await this.prisma.user.findMany({
+      const users: any = await this.prisma.user.findMany({
         where: {
           isDeleted: false,
           ...(query.role == 'admin' && { isAdmin: true }),
@@ -33,7 +34,12 @@ export class UsersService {
           ...(query.role == 'merchant' && { isMerchant: true }),
         },
         include: {
-          traveler: true,
+          traveler: {
+            include: {
+              country: { select: { id: true, name: true } },
+              city: { select: { id: true, name: true } },
+            },
+          },
           _count: {
             select: { articles: true },
           },
@@ -50,9 +56,41 @@ export class UsersService {
         take: parseInt(query.limit),
       });
 
-      users.forEach((user) => {
-        this.deletePasswordAndGenerateImageUrl(user);
+      users.forEach(async (user) => {
+        let articleLikes = 0;
+        user = this.deletePasswordAndGenerateImageUrl(user);
+
+        user.articles = await this.prisma.article.findMany({
+          where: { userId: user.id, isDeleted: false },
+          include: {
+            country: { select: { id: true, name: true } },
+            city: { select: { id: true, name: true } },
+            tags: { select: { id: true, name: true } },
+            category: { select: { id: true, name: true } },
+          },
+          orderBy: { views: 'desc' },
+          take: parseInt(query.limitTopArticle ?? 3),
+        });
+
+        if (user.articles) {
+          user.articles.forEach((article) => {
+            article.image =
+              this.config.get('APP_URL') +
+              AssetsDirEnum.ARTICLE_IMAGE +
+              article.image;
+          });
+          articleLikes = user.articles.reduce(
+            (acc, article) => acc + article.likes,
+            0,
+          );
+        }
+
+        user.articleLikes = articleLikes;
       });
+
+      if (query.random == 'true') {
+        users.sort(() => Math.random() - Math.random());
+      }
 
       return serviceData(
         messages.eng.user['get-users-success'],
@@ -66,17 +104,22 @@ export class UsersService {
 
   async profile(username: string) {
     try {
-      let user = await this.prisma.user.findFirstOrThrow({
+      let user: any = await this.prisma.user.findFirstOrThrow({
         where: { username, isDeleted: false, isBlocked: false },
         include: {
-          traveler: true,
+          traveler: {
+            include: {
+              country: { select: { id: true, name: true } },
+              city: { select: { id: true, name: true } },
+            },
+          },
           articles: {
             where: { isDeleted: false },
             include: {
-              country: { select: { name: true } },
-              city: { select: { name: true } },
-              tags: { select: { name: true } },
-              category: { select: { name: true } },
+              country: { select: { id: true, name: true } },
+              city: { select: { id: true, name: true } },
+              tags: { select: { id: true, name: true } },
+              category: { select: { id: true, name: true } },
             },
           },
         },
@@ -84,13 +127,35 @@ export class UsersService {
 
       user = this.deletePasswordAndGenerateImageUrl(user);
 
+      let totalViews = 0;
+      let totalLikes = 0;
+      let totalComments = 0;
+      let totalBookmarks = 0;
+      let totalEngagement = 0;
+
       user.articles = user.articles.map((article: any) => {
         article.readingTime = readingTime(article.content, {
           wordsPerMinute: ConfigEnum.WPM_READING_TIME,
         });
 
+        totalViews += article.views;
+        totalLikes += article.likes;
+        totalComments += article.comments;
+        totalBookmarks += article.bookmarks;
+
+        totalEngagement +=
+          totalViews + totalLikes + totalComments + totalBookmarks;
+
         return article;
       });
+
+      user.statistic = {
+        totalViews,
+        totalLikes,
+        totalComments,
+        totalBookmarks,
+        totalEngagement,
+      };
 
       return serviceData(
         messages.eng.user['get-profile-success'],
@@ -107,14 +172,19 @@ export class UsersService {
       let user: any = await this.prisma.user.findFirstOrThrow({
         where: { id: loggedInUser.id, isDeleted: false, isBlocked: false },
         include: {
-          traveler: true,
+          traveler: {
+            include: {
+              country: { select: { id: true, name: true } },
+              city: { select: { id: true, name: true } },
+            },
+          },
           articles: {
             where: { isDeleted: false },
             include: {
-              country: { select: { name: true } },
-              city: { select: { name: true } },
-              tags: { select: { name: true } },
-              category: { select: { name: true } },
+              country: { select: { id: true, name: true } },
+              city: { select: { id: true, name: true } },
+              tags: { select: { id: true, name: true } },
+              category: { select: { id: true, name: true } },
             },
           },
         },
@@ -122,10 +192,22 @@ export class UsersService {
 
       user = this.deletePasswordAndGenerateImageUrl(user);
 
+      // sort user.articles by createdAt DESC
+      user.articles = user.articles.sort((a, b) => {
+        return (
+          new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+        );
+      });
+
       user.articles = user.articles.map((article: any) => {
         article.readingTime = readingTime(article.content, {
           wordsPerMinute: ConfigEnum.WPM_READING_TIME,
         });
+
+        article.image =
+          this.config.get('APP_URL') +
+          AssetsDirEnum.ARTICLE_IMAGE +
+          article.image;
 
         return article;
       });
@@ -149,13 +231,18 @@ export class UsersService {
       );
 
       const comments: any = await this.prisma.articleComment.findMany({
-        where: { userId: loggedInUser.id, isDeleted: false },
+        where: {
+          userId: loggedInUser.id,
+          isDeleted: false,
+          article: { isDeleted: false },
+        },
         include: {
           article: {
             select: {
               id: true,
               title: true,
               slug: true,
+              image: true,
             },
           },
         },
@@ -174,6 +261,11 @@ export class UsersService {
 
           comment.replyToUser = user;
         }
+
+        comment.article.image =
+          this.config.get('APP_URL') +
+          AssetsDirEnum.ARTICLE_IMAGE +
+          comment.article.image;
       }
 
       user.comments = comments;
@@ -190,10 +282,15 @@ export class UsersService {
 
   async settingProfile(loggedInUser: User) {
     try {
-      let user = await this.prisma.user.findFirstOrThrow({
+      let user: any = await this.prisma.user.findFirstOrThrow({
         where: { id: loggedInUser.id, isDeleted: false, isBlocked: false },
         include: {
-          traveler: true,
+          traveler: {
+            include: {
+              country: { select: { id: true, name: true } },
+              city: { select: { id: true, name: true } },
+            },
+          },
           userSetting: true,
         },
       });
@@ -210,46 +307,73 @@ export class UsersService {
     }
   }
 
-  async updateSettingProfile(dto: UpdateProfileDto, image, loggedInUser: User) {
+  async updateSettingProfile(dto: UpdateProfileDto, loggedInUser: User) {
     try {
-      const traveler = await this.prisma.traveler.findFirst({
-        where: { userId: loggedInUser.id },
-      });
+      return await this.prisma.$transaction(async (tx) => {
+        const traveler = await this.prisma.traveler.findFirst({
+          where: { userId: loggedInUser.id },
+        });
 
-      image &&
-        this.fileHandler.deleteAssetFile(
-          AssetsDirEnum.TRAVELER_IMAGE + traveler.image,
-        );
+        if (!traveler) {
+          return serviceData(
+            'Update profile',
+            HttpStatus.BAD_REQUEST,
+            'Traveler data not found',
+          );
+        }
 
-      let updatedUser = await this.prisma.user.update({
-        where: { id: loggedInUser.id },
-        data: {
-          email: dto.email,
-          username: dto.username,
-          traveler: {
-            update: {
-              occupation: dto.occupation,
-              name: dto.name,
-              birthDate: new Date(dto.birthDate),
-              bio: dto.bio,
-              image: image ? image.filename : traveler.image,
+        let uploadedFileName = '';
+        if (dto.image?.filename !== traveler.image) {
+          const imagePath: string = AssetsDirEnum.TRAVELER_IMAGE;
+
+          traveler.image &&
+            this.fileHandler.deleteAssetFile(imagePath + traveler.image);
+
+          uploadedFileName = this.fileHandler.handleAssetUpload(
+            dto.image.base64,
+            imagePath,
+            dto.image.filename,
+          );
+        }
+
+        let updatedUser = await tx.user.update({
+          where: { id: loggedInUser.id },
+          data: {
+            email: dto.email,
+            username: dto.username,
+            traveler: {
+              update: {
+                occupation: dto.occupation,
+                name: dto.name,
+                birthDate: new Date(dto.birthDate),
+                bio: dto.bio,
+                gender: dto.gender,
+                image: dto.image ? uploadedFileName : traveler.image,
+                country: { connect: { id: dto.countryId } },
+                city: { connect: { id: dto.cityId } },
+              },
+            },
+            updatedBy: loggedInUser.id,
+            updatedAt: getUtcDateTime(),
+          },
+          include: {
+            traveler: {
+              include: {
+                country: { select: { id: true, name: true } },
+                city: { select: { id: true, name: true } },
+              },
             },
           },
-          updatedBy: loggedInUser.id,
-          updatedAt: getUtcDateTime(),
-        },
-        include: {
-          traveler: true,
-        },
+        });
+
+        updatedUser = this.deletePasswordAndGenerateImageUrl(updatedUser);
+
+        return serviceData(
+          messages.eng.user['update-profile-success'],
+          HttpStatus.OK,
+          updatedUser,
+        );
       });
-
-      updatedUser = this.deletePasswordAndGenerateImageUrl(updatedUser);
-
-      return serviceData(
-        messages.eng.user['update-profile-success'],
-        HttpStatus.OK,
-        updatedUser,
-      );
     } catch (error) {
       return errorHandler(messages.eng.user['update-profile-fail'], error);
     }
@@ -277,14 +401,72 @@ export class UsersService {
 
   async articlesStatistic(user: User) {
     try {
-      const articles = await this.prisma.article.findMany({
+      const articles: any = await this.prisma.article.findMany({
         where: { userId: user.id, isDeleted: false },
+      });
+
+      let totalViews = 0;
+      let totalLikes = 0;
+      let totalComments = 0;
+      let totalBookmarks = 0;
+      let totalEngagement = 0;
+
+      let articlesReadsSummaryGroupByMonthYear: any = await this.prisma
+        .$queryRaw`
+        SELECT
+          DATE_FORMAT(a.created_at, '%M-%Y') as monthYear,
+          SUM(a.views) as views,
+          SUM(a.bookmarks) as bookmarks,
+          SUM(a.likes) as likes,
+          SUM(a.comments) as comments
+        FROM bp_article_statistic a
+        GROUP BY monthYear
+        ORDER BY monthYear ASC
+      `;
+
+      articlesReadsSummaryGroupByMonthYear =
+        articlesReadsSummaryGroupByMonthYear.map((item) => {
+          item.views = this.bigIntToInt(item.views);
+          item.bookmarks = this.bigIntToInt(item.bookmarks);
+          item.likes = this.bigIntToInt(item.likes);
+          item.comments = this.bigIntToInt(item.comments);
+
+          return item;
+        });
+
+      articles.forEach((article) => {
+        article.readingTime = readingTime(article.content, {
+          wordsPerMinute: ConfigEnum.WPM_READING_TIME,
+        });
+
+        totalViews += article.views;
+        totalLikes += article.likes;
+        totalComments += article.comments;
+        totalBookmarks += article.bookmarks;
+
+        totalEngagement +=
+          totalViews + totalLikes + totalComments + totalBookmarks;
+
+        article.image =
+          this.config.get('APP_URL') +
+          AssetsDirEnum.ARTICLE_IMAGE +
+          article.image;
       });
 
       return serviceData(
         messages.eng.user['get-user-statistic-success'],
         HttpStatus.OK,
-        articles,
+        {
+          articles,
+          summary: {
+            totalViews,
+            totalLikes,
+            totalComments,
+            totalBookmarks,
+            totalEngagement,
+            articlesReadsSummaryGroupByMonthYear,
+          },
+        },
       );
     } catch (error) {
       return errorHandler(messages.eng.user['get-user-statistic-fail'], error);
@@ -293,9 +475,14 @@ export class UsersService {
 
   async articleStatistic(articleId: string, user: User) {
     try {
-      const article = await this.prisma.article.findFirstOrThrow({
+      const article: any = await this.prisma.article.findFirstOrThrow({
         where: { id: articleId, isDeleted: false },
       });
+
+      article.image =
+        this.config.get('APP_URL') +
+        AssetsDirEnum.ARTICLE_IMAGE +
+        article.image;
 
       if (article.userId !== user.id) {
         return serviceData(
@@ -306,14 +493,144 @@ export class UsersService {
         );
       }
 
+      article.engagement =
+        article.views + article.likes + article.bookmarks + article.comments;
+
+      let articleReadsByGender: any = await this.prisma.$queryRaw`
+        SELECT
+          traveler.gender as gender,
+          SUM(a.views) as pv
+        FROM bp_article_statistic a
+        JOIN bp_article article ON article.id = a.article_id AND article.is_deleted = 0
+        JOIN bp_user user ON user.id = a.user_id AND user.is_deleted = 0 AND user.is_blocked = 0
+        JOIN bp_traveler traveler ON traveler.user_id = user.id AND traveler.is_deleted = 0
+        WHERE article.id = ${articleId}
+        GROUP BY traveler.gender
+      `;
+
+      articleReadsByGender = articleReadsByGender.map((item) => {
+        item.pv = this.bigIntToInt(item.pv);
+        return item;
+      });
+
+      let articleReadsByCity: any = await this.prisma.$queryRaw`
+        SELECT
+          city.name as name,
+          SUM(a.views) as pv
+        FROM bp_article_statistic a
+        JOIN bp_article article ON article.id = a.article_id AND article.is_deleted = 0
+        JOIN bp_user user ON user.id = a.user_id AND user.is_deleted = 0 AND user.is_blocked = 0
+        JOIN bp_traveler traveler ON traveler.user_id = user.id AND traveler.is_deleted = 0
+        JOIN bp_city city ON city.id = traveler.city_id AND city.is_deleted = 0
+        WHERE article.id = ${articleId}
+        GROUP BY city.id
+      `;
+
+      articleReadsByCity = articleReadsByCity.map((item) => {
+        item.pv = this.bigIntToInt(item.pv);
+        return item;
+      });
+
+      let articleReadsByAge: any = await this.prisma.$queryRaw`
+        SELECT
+          CASE
+            WHEN DATE_FORMAT(FROM_DAYS(DATEDIFF(NOW(),traveler.birth_date)), '%Y') + 0 BETWEEN 0 AND 17 THEN '0-17'
+            WHEN DATE_FORMAT(FROM_DAYS(DATEDIFF(NOW(),traveler.birth_date)), '%Y') + 0 BETWEEN 18 AND 24 THEN '18-24'
+            WHEN DATE_FORMAT(FROM_DAYS(DATEDIFF(NOW(),traveler.birth_date)), '%Y') + 0 BETWEEN 25 AND 34 THEN '25-34'
+            WHEN DATE_FORMAT(FROM_DAYS(DATEDIFF(NOW(),traveler.birth_date)), '%Y') + 0 BETWEEN 35 AND 44 THEN '35-44'
+            WHEN DATE_FORMAT(FROM_DAYS(DATEDIFF(NOW(),traveler.birth_date)), '%Y') + 0 BETWEEN 45 AND 54 THEN '45-54'
+            WHEN DATE_FORMAT(FROM_DAYS(DATEDIFF(NOW(),traveler.birth_date)), '%Y') + 0 BETWEEN 55 AND 64 THEN '55-64'
+            WHEN DATE_FORMAT(FROM_DAYS(DATEDIFF(NOW(),traveler.birth_date)), '%Y') + 0  >= 65 THEN '65+'
+          END AS age,
+          SUM(a.views) as pv
+        FROM bp_article_statistic a
+        JOIN bp_article article ON article.id = a.article_id AND article.is_deleted = 0
+        JOIN bp_user user ON user.id = a.user_id AND user.is_deleted = 0 AND user.is_blocked = 0
+        JOIN bp_traveler traveler ON traveler.user_id = user.id AND traveler.is_deleted = 0
+        WHERE article.id = ${articleId}
+        GROUP BY age
+      `;
+
+      articleReadsByAge = articleReadsByAge.map((item) => {
+        item.pv = this.bigIntToInt(item.pv);
+        return item;
+      });
+
+      let articleReadsSummaryGroupByMonthYear: any = await this.prisma
+        .$queryRaw`
+        SELECT
+          DATE_FORMAT(a.created_at, '%M-%Y') as monthYear,
+          SUM(a.views) as views,
+          SUM(a.bookmarks) as bookmarks,
+          SUM(a.likes) as likes,
+          SUM(a.comments) as comments
+        FROM bp_article_statistic a
+        WHERE a.article_id = ${articleId}
+        GROUP BY monthYear
+      `;
+
+      articleReadsSummaryGroupByMonthYear =
+        articleReadsSummaryGroupByMonthYear.map((item) => {
+          item.views = this.bigIntToInt(item.views);
+          item.bookmarks = this.bigIntToInt(item.bookmarks);
+          item.likes = this.bigIntToInt(item.likes);
+          item.comments = this.bigIntToInt(item.comments);
+
+          return item;
+        });
+
+      article.summary = {
+        articleReadsSummaryGroupByMonthYear,
+        articleReadsByGender,
+        articleReadsByCity,
+        articleReadsByAge,
+      };
+
       return serviceData(
         messages.eng.user['get-user-statistic-success'],
         HttpStatus.OK,
-        article,
+        { article },
       );
     } catch (error) {
       return errorHandler(messages.eng.user['get-user-statistic-fail'], error);
     }
+  }
+
+  getWeekNumber(date) {
+    const firstDayOfMonth = new Date(date.getFullYear(), date.getMonth(), 1);
+    return Math.ceil((date.getDate() + firstDayOfMonth.getDay()) / 7);
+  }
+
+  async getSummaryByYear(data: any) {
+    const summary: any = {
+      years: {},
+    };
+
+    data.forEach((item) => {
+      const date = new Date(item.createdAt);
+      const year = date.getFullYear();
+
+      const month = date.getMonth();
+      const week = this.getWeekNumber(date);
+
+      if (!summary.years[year]) {
+        summary.years[year] = {
+          month: {},
+        };
+      } else {
+        if (!summary.years[year].month[month]) {
+          summary.years[year].month[month] = 1;
+        } else {
+          summary.years[year].month[month] += 1;
+        }
+      }
+    });
+
+    return summary;
+  }
+
+  bigIntToInt(number) {
+    return parseFloat(number.toString());
   }
 
   deletePasswordAndGenerateImageUrl(user) {

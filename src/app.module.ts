@@ -15,6 +15,7 @@ import { ArticlesModule } from 'src/articles/articles.module';
 import { HotelsModule } from 'src/hotels/hotels.module';
 import { TourismModule } from 'src/tourism/tourism.module';
 import { UsersModule } from './user/user.module';
+import { AppConfigModule } from 'src/app-config/app-config.module';
 import { NotificationsModule } from 'src/notifications/notifications.module';
 import { envValidationSchema } from './common/utils';
 import { LimitListMiddleware, LogsMiddleware } from './common/middlewares';
@@ -36,6 +37,7 @@ import { LimitListMiddleware, LogsMiddleware } from './common/middlewares';
     ArticlesModule,
     // HotelsModule,
     // TourismModule,
+    AppConfigModule,
     NotificationsModule,
     UsersModule,
   ],
@@ -55,6 +57,7 @@ export class AppModule implements NestModule {
         { path: 'tags', method: RequestMethod.GET },
         { path: 'users', method: RequestMethod.GET },
         { path: 'notifications', method: RequestMethod.GET },
+        { path: 'configs', method: RequestMethod.GET },
       );
   }
 }

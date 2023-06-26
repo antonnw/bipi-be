@@ -1,14 +1,16 @@
 import { Injectable, HttpStatus } from '@nestjs/common';
 import { User } from '@prisma/client';
+import { ConfigService } from '@nestjs/config';
 
 import { PrismaService } from '../prisma/prisma.service';
 import { serviceData, getUtcDateTime, errorHandler } from 'src/common/utils';
 import { LoggerService } from 'src/logger/logger.service';
+import { AssetsDirEnum } from 'src/common/enum';
 import * as messages from 'src/common/messages.json';
 
 @Injectable()
 export class NotificationsService {
-  constructor(private prisma: PrismaService, private logger: LoggerService) {}
+  constructor(private prisma: PrismaService, private config: ConfigService) {}
 
   async createNotification(
     userFromId: string,
@@ -21,6 +23,7 @@ export class NotificationsService {
         subject: data.subject,
         description: data.description,
         type: data.type,
+        relationId,
         userTo: {
           connect: { id: userToId },
         },
@@ -35,13 +38,13 @@ export class NotificationsService {
 
   async findAll(query, user: User) {
     try {
-      const notifications = await this.prisma.notification.findMany({
+      const notifications: any = await this.prisma.notification.findMany({
         where: {
           isDeleted: false,
           userIdTo: user.id,
           ...(query.type ? { type: query.type } : {}),
         },
-        include: { userFrom: true },
+        include: { userFrom: { include: { traveler: true } } },
         orderBy: {
           createdAt: 'desc',
         },
@@ -51,16 +54,41 @@ export class NotificationsService {
         take: parseInt(query.limit),
       });
 
-      notifications.forEach((notification) => {
+      notifications.forEach(async (notification) => {
         delete notification.userFrom.password;
         delete notification.userFrom.tokenResetPassword;
         delete notification.userFrom.tokenFcm;
+
+        if (
+          notification.userFrom.traveler?.image &&
+          !notification.userFrom.traveler?.image.startsWith('http')
+        ) {
+          notification.userFrom.traveler.image =
+            this.config.get('APP_URL') +
+            AssetsDirEnum.TRAVELER_IMAGE +
+            notification.userFrom.traveler.image;
+        }
+
+        notification.article = await this.prisma.article.findFirst({
+          where: { id: notification.relationId, isDeleted: false },
+        });
+
+		if (notification.article) {
+        notification.article.image =
+          this.config.get('APP_URL') +
+          AssetsDirEnum.ARTICLE_IMAGE +
+          notification.article.image;
+		}
       });
+
+      const filteredNotifications = notifications.filter(
+        (notification) => notification.article,
+      );
 
       return serviceData(
         messages.eng.notification['get-notifications-success'],
         HttpStatus.OK,
-        notifications,
+        filteredNotifications,
       );
     } catch (error) {
       return errorHandler(
@@ -75,6 +103,31 @@ export class NotificationsService {
       await this.prisma.notification.update({
         where: { id },
         data: { isRead: true, updatedAt: getUtcDateTime(), updatedBy: user.id },
+      });
+
+      return serviceData(
+        messages.eng.notification['read-notification-success'],
+        HttpStatus.OK,
+      );
+    } catch (error) {
+      return errorHandler(
+        messages.eng.notification['read-notification-fail'],
+        error,
+      );
+    }
+  }
+
+  async readAllNotifications(user: User) {
+    try {
+      await this.prisma.notification.updateMany({
+        where: {
+          userIdTo: user.id,
+        },
+        data: {
+          isRead: true,
+          updatedAt: getUtcDateTime(),
+          updatedBy: user.id,
+        },
       });
 
       return serviceData(
@@ -114,16 +167,18 @@ export class NotificationsService {
 
   async removeAllReaded(user: User) {
     try {
-      await this.prisma.$executeRaw`
-        UPDATE bp_notification
-        SET 
-          is_deleted = ${true},
-          deleted_at = ${getUtcDateTime()},
-          deleted_by = ${user.id}
-        WHERE 
-          is_read = ${true}
-          AND user_id_to = ${user.id};
-      `;
+      await this.prisma.notification.updateMany({
+        where: {
+          isDeleted: false,
+          isRead: true,
+          userIdTo: user.id,
+        },
+        data: {
+          isDeleted: true,
+          deletedAt: getUtcDateTime(),
+          deletedBy: user.id,
+        },
+      });
 
       return serviceData(
         messages.eng.notification['delete-notification-success'],

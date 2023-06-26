@@ -3,13 +3,20 @@ import {
   IsOptional,
   IsString,
   IsEmail,
-  IsMimeType,
+  IsObject,
 } from 'class-validator';
-import { Express } from 'express';
 export class UpdateProfileDto {
   @IsOptional()
-  @IsMimeType()
-  image: Express.Multer.File;
+  @IsObject()
+  image: { filename: string; base64: string };
+
+  @IsString()
+  @IsNotEmpty()
+  countryId: string;
+
+  @IsString()
+  @IsNotEmpty()
+  cityId: string;
 
   @IsString()
   @IsNotEmpty()
@@ -18,6 +25,10 @@ export class UpdateProfileDto {
   @IsEmail()
   @IsNotEmpty()
   email: string;
+
+  @IsString()
+  @IsNotEmpty()
+  gender: string;
 
   @IsString()
   @IsNotEmpty()

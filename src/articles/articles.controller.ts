@@ -18,7 +18,7 @@ import { GetUser } from 'src/common/decorators';
 import { JwtGuard } from 'src/common/guards';
 import { LoggerService } from 'src/logger/logger.service';
 import { ArticlesService } from './articles.service';
-import { UpdateArticleDto, CreateArticleDto } from './dto';
+import { CreateArticleDto } from './dto';
 import { ApiTags } from '@nestjs/swagger';
 
 @ApiTags('Articles')
@@ -47,6 +47,26 @@ export class ArticlesController {
       'create',
       serviceData['errorNotes'],
       user,
+    );
+
+    return response.status(serviceData.res.code).json(serviceData.res);
+  }
+
+  @Get('articles/checkSlug')
+  async checkSlug(
+    @Query('slug') slug: string,
+    @Req() request: Request,
+    @Res() response: Response,
+  ) {
+    const serviceData = await this.articlesService.checkSlug(slug);
+
+    await this.loggerService.logToDatabase(
+      request,
+      serviceData.res,
+      serviceData.activity,
+      'Article',
+      'checkSlug',
+      serviceData['errorNotes'],
     );
 
     return response.status(serviceData.res.code).json(serviceData.res);
@@ -92,13 +112,15 @@ export class ArticlesController {
     return response.status(serviceData.res.code).json(serviceData.res);
   }
 
-  @Get('articles/:id/read')
+  @UseGuards(JwtGuard)
+  @Post('articles/:id/read')
   async readArticle(
+    @GetUser() user: User,
     @Param('id') id: string,
     @Req() request: Request,
     @Res() response: Response,
   ) {
-    const serviceData = await this.articlesService.readArticle(id);
+    const serviceData = await this.articlesService.readArticle(id, user);
 
     await this.loggerService.logToDatabase(
       request,

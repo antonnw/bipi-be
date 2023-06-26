@@ -1,5 +1,5 @@
 import { Injectable, HttpStatus } from '@nestjs/common';
-import { Article, User } from '@prisma/client';
+import { Article, Tag, User } from '@prisma/client';
 import { ConfigService } from '@nestjs/config';
 
 import { PrismaService } from '../prisma/prisma.service';
@@ -29,9 +29,22 @@ export class ArticlesService {
     private notificationService: NotificationsService,
     private config: ConfigService,
   ) {}
+
   async create(dto: CreateArticleDto, user: User) {
     try {
       return await this.prisma.$transaction(async (tx) => {
+        const isSlugUsed = await tx.article.findUnique({
+          where: { slug: dto.slug },
+        });
+
+        if (isSlugUsed) {
+          return serviceData(
+            messages.eng.article['create-article-fail'],
+            HttpStatus.BAD_REQUEST,
+            { message: 'Slug is already used' },
+          );
+        }
+
         const imagePath: string = AssetsDirEnum.ARTICLE_IMAGE;
 
         const uploadedFileName: string = this.fileHandler.handleAssetUpload(
@@ -40,20 +53,7 @@ export class ArticlesService {
           dto.image.filename,
         );
 
-        const country = await tx.country.upsert({
-          where: {
-            name: dto.country,
-          },
-          update: {},
-          create: {
-            name: dto.country,
-            createdBy: user.id,
-            createdAt: getUtcDateTime(),
-            updatedAt: getUtcDateTime(),
-          },
-        });
-
-        const mainArticle: any = await tx.article.create({
+        const article: any = await tx.article.create({
           data: {
             title: dto.title,
             content: dto.content,
@@ -61,7 +61,13 @@ export class ArticlesService {
             image: uploadedFileName,
             imageCaption: dto.image.imageCaption,
             publishStatus: dto.publishStatus,
-            isSubArticle: false,
+            isSubArticle: dto.isSubArticle,
+            mainArticleId: null,
+            ...(dto.hasMap && { hasMap: dto.hasMap }),
+            ...(dto.placeName && { placeName: dto.placeName }),
+            ...(dto.placeAddress && { placeAddress: dto.placeAddress }),
+            ...(dto.placeLatitude && { placeLatitude: dto.placeLatitude }),
+            ...(dto.placeLongitude && { placeLongitude: dto.placeLongitude }),
             createdBy: user.id,
             createdAt: getUtcDateTime(),
             updatedAt: getUtcDateTime(),
@@ -77,20 +83,15 @@ export class ArticlesService {
               })),
             },
             user: { connect: { id: user.id } },
-            country: { connect: { id: country.id } },
-            city: {
-              connectOrCreate: {
-                where: { name: dto.city },
-                create: {
-                  name: dto.city,
-                  country: { connect: { id: country.id } },
-                  createdBy: user.id,
-                  createdAt: getUtcDateTime(),
-                  updatedAt: getUtcDateTime(),
-                },
-              },
-            },
-            category: { connect: { name: dto.category } },
+            ...(dto.countryId && {
+              country: { connect: { id: dto.countryId } },
+            }),
+            ...(dto.cityId && {
+              city: { connect: { id: dto.cityId } },
+            }),
+            ...(dto.category && {
+              category: { connect: { name: dto.category } },
+            }),
           },
           include: {
             country: { select: { name: true } },
@@ -99,47 +100,20 @@ export class ArticlesService {
         });
 
         if (dto.subArticles) {
-          const subArticles: Article[] = await Promise.all(
-            dto.subArticles.map(async (subArticleDto) => {
-              const subArticleImage = this.fileHandler.handleAssetUpload(
-                subArticleDto.image.base64,
-                imagePath,
-                subArticleDto.image.filename,
-              );
-
-              return await tx.article.create({
+          const subArticles = await Promise.all(
+            dto.subArticles.map(async (subArticle) => {
+              return await tx.article.update({
+                where: { id: subArticle.id },
                 data: {
-                  title: subArticleDto.title,
-                  content: '',
-                  description: subArticleDto.description,
-                  slug: subArticleDto.slug,
-                  image: subArticleImage,
-                  imageCaption: subArticleDto.image.imageCaption,
-                  publishStatus: dto.publishStatus,
-                  isSubArticle: true,
-                  mainArticleId: mainArticle.id,
-                  createdBy: user.id,
-                  createdAt: getUtcDateTime(),
+                  mainArticleId: article.id,
+                  description: subArticle.description,
                   updatedAt: getUtcDateTime(),
-                  tags: {
-                    connect: dto.tags.map((tag) => ({
-                      name: tag,
-                    })),
-                  },
-                  user: { connect: { id: user.id } },
-                  country: { connect: { id: country.id } },
-                  city: { connect: { name: dto.city } },
-                  category: { connect: { name: dto.category } },
-                },
-                include: {
-                  country: { select: { name: true } },
-                  tags: { select: { name: true } },
                 },
               });
             }),
           );
 
-          mainArticle.subArticles = subArticles;
+          article.subArticles = subArticles;
         }
 
         if (dto.gallery) {
@@ -155,7 +129,7 @@ export class ArticlesService {
                 data: {
                   image: galleryImageName,
                   imageCaption: galleryImage.imageCaption,
-                  article: { connect: { id: mainArticle.id } },
+                  article: { connect: { id: article.id } },
                   createdBy: user.id,
                   createdAt: getUtcDateTime(),
                   updatedAt: getUtcDateTime(),
@@ -164,17 +138,38 @@ export class ArticlesService {
             }),
           );
 
-          mainArticle.gallery = galleryImages;
+          article.gallery = galleryImages;
         }
 
         return serviceData(
           messages.eng.article['create-article-success'],
           HttpStatus.CREATED,
-          mainArticle,
+          article,
         );
       });
     } catch (error) {
       return errorHandler(messages.eng.article['create-article-fail'], error);
+    }
+  }
+
+  async checkSlug(slug: string) {
+    try {
+      const article = await this.prisma.article.findUnique({
+        where: { slug },
+      });
+
+      const response = {
+        message: article ? 'Slug already used' : 'Slug is available',
+        status: article ? false : true,
+      };
+
+      return serviceData(
+        messages.eng.article['check-slug-success'],
+        HttpStatus.OK,
+        response,
+      );
+    } catch (error) {
+      return errorHandler(messages.eng.article['check-slug-fail'], error);
     }
   }
 
@@ -202,19 +197,20 @@ export class ArticlesService {
           ...(query.createdByUser && {
             user: { username: query.createdByUser },
           }),
-          ...(query.createdByGroup === 'admin'
-            ? { user: { isAdmin: true } }
-            : { user: { isTraveler: true } }),
+          ...(query.createdByGroup === 'admin' && { user: { isAdmin: true } }),
+          ...(query.createdByGroup === 'traveler' && {
+            user: { isTraveler: true },
+          }),
           ...(query.category && { category: { name: query.category } }),
           ...(query.tag && { tags: { some: { name: query.tag } } }),
           ...(query.country && { country: { name: query.country } }),
           ...(query.city && { city: { name: query.city } }),
         },
         include: {
-          country: { select: { name: true } },
-          city: { select: { name: true } },
-          tags: { select: { name: true } },
-          category: { select: { name: true } },
+          country: { select: { id: true, name: true } },
+          city: { select: { id: true, name: true } },
+          tags: { select: { id: true, name: true } },
+          category: { select: { id: true, name: true, image: true } },
           user: {
             include: {
               traveler: {
@@ -241,6 +237,10 @@ export class ArticlesService {
         );
       }
 
+      if (query.random == 'true') {
+        articles.sort(() => Math.random() - Math.random());
+      }
+
       articles.forEach((article) => {
         delete article.user.password;
         delete article.user.tokenResetPassword;
@@ -254,6 +254,13 @@ export class ArticlesService {
           this.config.get('APP_URL') +
           AssetsDirEnum.ARTICLE_IMAGE +
           article.image;
+
+        if (article.category?.image) {
+          article.category.image =
+            this.config.get('APP_URL') +
+            AssetsDirEnum.CATEGORY_ICON +
+            article.category.image;
+        }
 
         if (
           article.user.traveler?.image &&
@@ -278,13 +285,16 @@ export class ArticlesService {
 
   async findOne(id: string) {
     try {
-      const article = await this.prisma.article.findFirstOrThrow({
-        where: { id, isDeleted: false },
+      const article: any = await this.prisma.article.findFirstOrThrow({
+        where: {
+          OR: [{ id: id }, { slug: id }],
+          isDeleted: false,
+        },
         include: {
-          country: { select: { name: true } },
-          city: { select: { name: true } },
-          tags: { select: { name: true } },
-          category: { select: { name: true } },
+          country: { select: { id: true, name: true } },
+          city: { select: { id: true, name: true } },
+          tags: { select: { id: true, name: true } },
+          category: { select: { id: true, name: true, image: true } },
           articleBookmarks: { select: { id: true } },
           articleFavorites: { select: { id: true } },
           articleGallery: { where: { isDeleted: false } },
@@ -296,13 +306,20 @@ export class ArticlesService {
         },
       });
 
-      if (article.isSubArticle === true) {
+      await this.prisma.article.update({
+        where: { id: article.id },
+        data: {
+          views: { increment: 1 },
+        },
+      });
+
+      if (article.isSubArticle && article.mainArticleId) {
         const mainArticle = await this.prisma.article.findFirstOrThrow({
           where: { id: article.mainArticleId, isDeleted: false },
           select: { id: true, title: true },
         });
 
-        article['mainArticle'] = mainArticle;
+        article.mainArticle = mainArticle;
       }
 
       const subArticles: any = await this.prisma.article.findMany({
@@ -317,13 +334,30 @@ export class ArticlesService {
           wordsPerMinute: ConfigEnum.WPM_READING_TIME,
         });
 
-        subArticle.image = this.config.get('APP_URL') + subArticle.image;
+        subArticle.image =
+          this.config.get('APP_URL') +
+          AssetsDirEnum.ARTICLE_IMAGE +
+          subArticle.image;
+      });
+
+      article.articleGallery.forEach((gallery) => {
+        gallery.image =
+          this.config.get('APP_URL') +
+          AssetsDirEnum.ARTICLE_IMAGE +
+          gallery.image;
       });
 
       article.image =
         this.config.get('APP_URL') +
         AssetsDirEnum.ARTICLE_IMAGE +
         article.image;
+
+      if (article.category?.image) {
+        article.category.image =
+          this.config.get('APP_URL') +
+          AssetsDirEnum.CATEGORY_ICON +
+          article.category.image;
+      }
 
       if (
         article.user.traveler?.image &&
@@ -357,11 +391,22 @@ export class ArticlesService {
     }
   }
 
-  async readArticle(id: string) {
+  async readArticle(id: string, user: User) {
     try {
-      await this.prisma.article.update({
-        where: { id },
-        data: { views: { increment: 1 } },
+      const article = await this.prisma.article.findFirstOrThrow({
+        where: {
+          OR: [{ id: id }, { slug: id }],
+          isDeleted: false,
+        },
+      });
+
+      await this.prisma.articleStatistic.create({
+        data: {
+          articleId: article.id,
+          userId: user.id,
+          views: 1,
+          createdAt: getUtcDateTime(),
+        },
       });
 
       return serviceData(
@@ -382,9 +427,7 @@ export class ArticlesService {
         const article = await tx.article.findFirstOrThrow({
           where: { id, isDeleted: false },
           include: {
-            tags: {
-              select: { id: true },
-            },
+            tags: { select: { id: true } },
           },
         });
 
@@ -395,7 +438,7 @@ export class ArticlesService {
           },
         });
 
-        if (dto.image) {
+        if (dto.image?.filename !== article.image) {
           this.fileHandler.deleteAssetFile(imagePath + article.image);
 
           uploadedFileName = this.fileHandler.handleAssetUpload(
@@ -405,24 +448,11 @@ export class ArticlesService {
           );
         }
 
-        const country = await tx.country.upsert({
-          where: {
-            name: dto.country,
-          },
-          update: {},
-          create: {
-            name: dto.country,
-            createdBy: user.id,
-            createdAt: getUtcDateTime(),
-            updatedAt: getUtcDateTime(),
-          },
-        });
-
         const updatedArticle: any = await tx.article.update({
           where: { id },
           data: {
             title: dto.title,
-            slug: dto.slug,
+            ...(dto.slug !== article.slug && { slug: dto.slug }),
             description: dto.description,
             content: dto.content,
             image: dto.image ? uploadedFileName : article.image,
@@ -430,6 +460,11 @@ export class ArticlesService {
               ? dto.image.imageCaption
               : article.imageCaption,
             publishStatus: dto.publishStatus,
+            ...(dto.hasMap && { hasMap: dto.hasMap }),
+            ...(dto.placeName && { placeName: dto.placeName }),
+            ...(dto.placeAddress && { placeAddress: dto.placeAddress }),
+            ...(dto.placeLatitude && { placeLatitude: dto.placeLatitude }),
+            ...(dto.placeLongitude && { placeLongitude: dto.placeLongitude }),
             updatedBy: user.id,
             updatedAt: getUtcDateTime(),
             tags: {
@@ -446,23 +481,15 @@ export class ArticlesService {
             user: {
               connect: { id: user.id },
             },
-            country: {
-              connect: { id: country.id },
-            },
-            city: {
-              connectOrCreate: {
-                where: { name: dto.city },
-                create: {
-                  name: dto.city,
-                  country: {
-                    connect: { id: country.id },
-                  },
-                  createdBy: user.id,
-                  createdAt: getUtcDateTime(),
-                  updatedAt: getUtcDateTime(),
-                },
-              },
-            },
+            ...(dto.countryId && {
+              country: { connect: { id: dto.countryId } },
+            }),
+            ...(dto.cityId && {
+              city: { connect: { id: dto.cityId } },
+            }),
+            ...(dto.category && {
+              category: { connect: { name: dto.category } },
+            }),
           },
           include: {
             country: {
@@ -475,53 +502,19 @@ export class ArticlesService {
         });
 
         if (dto.subArticles) {
-          let subArticles = await tx.article.findMany({
+          await tx.article.updateMany({
             where: { mainArticleId: id },
+            data: { mainArticleId: null },
           });
 
-          subArticles.forEach((subArticle) => {
-            this.fileHandler.deleteAssetFile(imagePath + subArticle.image);
-          });
-
-          await tx.article.deleteMany({
-            where: { mainArticleId: id },
-          });
-
-          subArticles = await Promise.all(
-            dto.subArticles.map(async (subArticleDto) => {
-              const subArticleImage = this.fileHandler.handleAssetUpload(
-                subArticleDto.image.base64,
-                imagePath,
-                subArticleDto.image.filename,
-              );
-
-              return await tx.article.create({
+          const subArticles = await Promise.all(
+            dto.subArticles.map(async (subArticle) => {
+              return await tx.article.update({
+                where: { id: subArticle.id },
                 data: {
-                  title: subArticleDto.title,
-                  content: '',
-                  description: subArticleDto.description,
-                  slug: subArticleDto.slug,
-                  image: subArticleImage,
-                  imageCaption: subArticleDto.image.imageCaption,
-                  publishStatus: dto.publishStatus,
-                  isSubArticle: true,
-                  mainArticleId: updatedArticle.id,
-                  createdBy: user.id,
-                  createdAt: getUtcDateTime(),
+                  mainArticleId: id,
+                  description: subArticle.description,
                   updatedAt: getUtcDateTime(),
-                  tags: {
-                    connect: dto.tags.map((tag) => ({
-                      name: tag,
-                    })),
-                  },
-                  user: { connect: { id: user.id } },
-                  country: { connect: { id: country.id } },
-                  city: { connect: { name: dto.city } },
-                  category: { connect: { name: dto.category } },
-                },
-                include: {
-                  country: { select: { name: true } },
-                  tags: { select: { name: true } },
                 },
               });
             }),
@@ -610,21 +603,15 @@ export class ArticlesService {
         this.fileHandler.moveAssetFile(imagePath, gallery.image, true);
       });
 
-      const subArticles = await this.prisma.article.findMany({
-        where: { mainArticleId: id },
-      });
-
-      subArticles.forEach((subArticle) => {
-        this.fileHandler.moveAssetFile(imagePath, subArticle.image, true);
-      });
-
       await this.prisma.article.updateMany({
         where: { mainArticleId: id },
         data: {
-          isDeleted: true,
-          deletedAt: getUtcDateTime(),
-          deletedBy: user.id,
+          mainArticleId: null,
         },
+      });
+
+      await this.prisma.articleStatistic.deleteMany({
+        where: { articleId: id },
       });
 
       return serviceData(
@@ -638,7 +625,7 @@ export class ArticlesService {
 
   async getCategories(query) {
     try {
-      const categories = await this.prisma.category.findMany({
+      const categories: any = await this.prisma.category.findMany({
         where: {
           isDeleted: false,
           NOT: { name: 'news' },
@@ -655,6 +642,15 @@ export class ArticlesService {
         },
         orderBy: { order: 'asc' },
         take: parseInt(query.limit),
+      });
+
+      categories.forEach((category) => {
+        if (category.image) {
+          category.image =
+            this.config.get('APP_URL') +
+            AssetsDirEnum.CATEGORY_ICON +
+            category.image;
+        }
       });
 
       // if query.country is not empty then filter only categories.categoryCountryImages.country.name == query.country
@@ -690,14 +686,33 @@ export class ArticlesService {
 
   async getTags(query) {
     try {
-      const tags = await this.prisma.tag.findMany({
+      let tags: any = await this.prisma.tag.findMany({
         where: {
           isDeleted: false,
           ...(query.search && { name: { contains: query.search } }),
         },
         orderBy: { name: 'asc' },
         take: parseInt(query.limit),
+        include: {
+          articles: { select: { id: true, publishStatus: true } },
+        },
       });
+
+      if (query.random == 'true') {
+        tags.sort(() => Math.random() - Math.random());
+      }
+
+      if (query.onlyHaveActiveArticle == 'true') {
+        tags.forEach((tag) => {
+          tag.articles = tag.articles.filter(
+            (article: Article) =>
+              !article.isDeleted &&
+              article.publishStatus == ArticleStatus.PUBLISHED,
+          );
+        });
+
+        tags = tags.filter((tag) => tag.articles.length > 0);
+      }
 
       return serviceData(
         messages.eng.article['get-tags-success'],
@@ -712,9 +727,17 @@ export class ArticlesService {
   async getCountries(query) {
     try {
       const countries = await this.prisma.country.findMany({
-        where: { isDeleted: false },
+        where: {
+          isDeleted: false,
+          ...(query?.search && { name: { contains: query?.search } }),
+        },
         orderBy: { name: 'asc' },
         take: parseInt(query.limit),
+        include: {
+          _count: {
+            select: { categoryCountryImages: true, articles: true },
+          },
+        },
       });
 
       return serviceData(
@@ -729,16 +752,22 @@ export class ArticlesService {
 
   async getCities(query) {
     try {
-      const country = query.country;
+      const countryId = query?.countryId;
+      const search = query?.search;
+
       const cities = await this.prisma.city.findMany({
         where: {
           isDeleted: false,
-          ...(country && { country: { name: country } }),
+          ...(countryId && { country: { id: countryId } }),
+          ...(search && { name: { contains: search } }),
         },
         orderBy: { name: 'asc' },
         take: parseInt(query.limit),
         include: {
-          country: { select: { name: true } },
+          _count: {
+            select: { articles: true },
+          },
+          country: { select: { id: true, name: true } },
         },
       });
 
@@ -773,6 +802,15 @@ export class ArticlesService {
             where: { id: isLiked.id },
           });
 
+          await tx.articleStatistic.create({
+            data: {
+              articleId: id,
+              userId: user.id,
+              likes: -1,
+              createdAt: getUtcDateTime(),
+            },
+          });
+
           await tx.article.update({
             where: { id: article.id },
             data: {
@@ -782,9 +820,14 @@ export class ArticlesService {
             },
           });
 
+          const articleLikes = await tx.articleFavorite.count({
+            where: { articleId: id },
+          });
+
           return serviceData(
             messages.eng.article['article-already-liked'],
             HttpStatus.OK,
+            { isLike: false, articleLikes },
           );
         }
 
@@ -798,6 +841,15 @@ export class ArticlesService {
             },
             createdAt: getUtcDateTime(),
             createdBy: user.id,
+          },
+        });
+
+        await tx.articleStatistic.create({
+          data: {
+            articleId: id,
+            userId: user.id,
+            likes: 1,
+            createdAt: getUtcDateTime(),
           },
         });
 
@@ -816,16 +868,21 @@ export class ArticlesService {
             article.user.id,
             article.id,
             {
-              subject: `${user.username} liked your post`,
+              subject: `liked your post`,
               description: article.title,
               type: NotificationType.LIKE,
             },
           );
         }
 
+        const articleLikes = await tx.articleFavorite.count({
+          where: { articleId: id },
+        });
+
         return serviceData(
           messages.eng.article['like-article-success'],
           HttpStatus.OK,
+          { isLike: true, articleLikes },
         );
       });
     } catch (error) {
@@ -869,6 +926,21 @@ export class ArticlesService {
         article.readingTime = readingTime(article.content, {
           wordsPerMinute: ConfigEnum.WPM_READING_TIME,
         });
+
+        article.image =
+          this.config.get('APP_URL') +
+          AssetsDirEnum.ARTICLE_IMAGE +
+          article.image;
+
+        if (
+          article.user.traveler?.image &&
+          !article.user.traveler?.image.startsWith('http')
+        ) {
+          article.user.traveler.image =
+            this.config.get('APP_URL') +
+            AssetsDirEnum.TRAVELER_IMAGE +
+            article.user.traveler.image;
+        }
       });
 
       return serviceData(
@@ -902,6 +974,15 @@ export class ArticlesService {
             where: { id: isBookmarked.id },
           });
 
+          await tx.articleStatistic.create({
+            data: {
+              articleId: id,
+              userId: user.id,
+              bookmarks: -1,
+              createdAt: getUtcDateTime(),
+            },
+          });
+
           await tx.article.update({
             where: { id: article.id },
             data: {
@@ -927,6 +1008,15 @@ export class ArticlesService {
             },
             createdAt: getUtcDateTime(),
             createdBy: user.id,
+          },
+        });
+
+        await tx.articleStatistic.create({
+          data: {
+            articleId: id,
+            userId: user.id,
+            bookmarks: 1,
+            createdAt: getUtcDateTime(),
           },
         });
 
@@ -985,6 +1075,21 @@ export class ArticlesService {
         article.readingTime = readingTime(article.content, {
           wordsPerMinute: ConfigEnum.WPM_READING_TIME,
         });
+
+        article.image =
+          this.config.get('APP_URL') +
+          AssetsDirEnum.ARTICLE_IMAGE +
+          article.image;
+
+        if (
+          article.user.traveler?.image &&
+          !article.user.traveler?.image.startsWith('http')
+        ) {
+          article.user.traveler.image =
+            this.config.get('APP_URL') +
+            AssetsDirEnum.TRAVELER_IMAGE +
+            article.user.traveler.image;
+        }
       });
 
       return serviceData(

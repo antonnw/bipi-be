@@ -8,8 +8,14 @@
       "read-article-success": "Article readed successfully",
       "read-article-fail": "Read article failed",
 
+      "check-slug-success": "Check slug success",
+      "check-slug-fail": "Check slug failed",
+
       "get-countries-success": "Get countries success",
       "get-countries-fail": "Get countries failed",
+
+      "get-provinces-success": "Get provinces success",
+      "get-provinces-fail": "Get provinces failed",
 
       "get-cities-success": "Get cities success",
       "get-cities-fail": "Get cities failed",
@@ -69,6 +75,10 @@
       "get-user-setting-fail": "Get user setting failed",
       "get-user-statistic-success": "Get user statistic success",
       "get-user-statistic-fail": "Get user statistic failed"
+    },
+    "appConfig": {
+      "get-configs-success": "Get config success",
+      "get-configs-fail": "Get config failed"
     }
   }
 }
