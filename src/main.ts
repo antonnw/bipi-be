@@ -27,15 +27,6 @@ async function bootstrap() {
     }),
   );
 
-  const swaggerConfig = new DocumentBuilder()
-    .setTitle('Bipi Rest API Documentation')
-    .setDescription('The Bipi API description')
-    .setVersion('1.0')
-    .addTag('bipi')
-    .build();
-  const swaggerDocument = SwaggerModule.createDocument(app, swaggerConfig);
-  SwaggerModule.setup('docs', app, swaggerDocument);
-
   await app.listen(3002);
 
   const currentUtcDateTime = getUtcDateTime();
