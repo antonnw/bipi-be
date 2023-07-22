@@ -35,8 +35,8 @@ lerna-debug.log*
 !.vscode/extensions.json
 .env
 private
-assets/images/**/*.img
-assets/images/**/*.jpg
-assets/images/**/*.jpeg
-assets/images/**/*.png
+# assets/images/**/*.img
+# assets/images/**/*.jpg
+# assets/images/**/*.jpeg
+# assets/images/**/*.png
 
