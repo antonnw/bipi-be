@@ -20,10 +20,14 @@ export class ArticleCommentsService {
 
   async getCommentsArticle(articleId: string) {
     try {
+      const article = await this.prisma.article.findFirstOrThrow({
+        where: { slug: articleId, isDeleted: false },
+      });
+
       const comments: any = await this.prisma.articleComment.findMany({
         where: {
           isDeleted: false,
-          articleId,
+          articleId: article.id,
         },
         include: {
           user: {
@@ -99,20 +103,20 @@ export class ArticleCommentsService {
 
   async commentArticle(articleId: string, user: User, dto: CommentArticleDto) {
     try {
-      const comment = await this.prisma.$transaction(async (tx) => {
-        const article = await tx.article.findFirstOrThrow({
-          where: { id: articleId, isDeleted: false },
-          include: {
-            user: {
-              select: { id: true },
-            },
+      const article = await this.prisma.article.findFirstOrThrow({
+        where: { slug: articleId, isDeleted: false },
+        include: {
+          user: {
+            select: { id: true },
           },
-        });
+        },
+      });
 
+      const comment = await this.prisma.$transaction(async (tx) => {
         const comment: ArticleComment = await tx.articleComment.create({
           data: {
             article: {
-              connect: { id: articleId },
+              connect: { id: article.id },
             },
             user: {
               connect: { id: user.id },
@@ -140,7 +144,7 @@ export class ArticleCommentsService {
         }
 
         await tx.article.update({
-          where: { id: articleId },
+          where: { id: article.id },
           data: {
             comments: {
               increment: 1,
@@ -150,7 +154,7 @@ export class ArticleCommentsService {
 
         await tx.articleStatistic.create({
           data: {
-            articleId,
+            articleId: article.id,
             userId: user.id,
             referenceId: comment.id,
             comments: 1,
@@ -177,7 +181,7 @@ export class ArticleCommentsService {
       const comments: any = await this.prisma.articleComment.findMany({
         where: {
           isDeleted: false,
-          articleId,
+          articleId: article.id,
         },
         include: {
           user: {
