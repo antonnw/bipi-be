@@ -420,7 +420,9 @@ export class UsersService {
           SUM(a.likes) as likes,
           SUM(a.comments) as comments
         FROM bp_article_statistic a
-        WHERE a.user_id = ${user.id}
+        JOIN bp_article article ON article.id = a.article_id AND article.is_deleted = 0
+        JOIN bp_user d ON d.id = article.user_id  AND d.is_deleted = 0 
+        WHERE d.id = ${user.id}
         GROUP BY monthYear
         ORDER BY monthYear ASC
       `;
