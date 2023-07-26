@@ -754,8 +754,9 @@ export class ArticlesService {
     try {
       const countryId = query?.countryId;
       const search = query?.search;
+      const onlyHaveActiveArticle = query?.onlyHaveActiveArticle;
 
-      const cities = await this.prisma.city.findMany({
+      let cities: any = await this.prisma.city.findMany({
         where: {
           isDeleted: false,
           ...(countryId && { country: { id: countryId } }),
@@ -764,12 +765,31 @@ export class ArticlesService {
         orderBy: { name: 'asc' },
         take: parseInt(query.limit),
         include: {
+          articles: {
+            select: {
+              id: true,
+              publishStatus: true,
+              isDeleted: true,
+            },
+          },
           _count: {
             select: { articles: true },
           },
           country: { select: { id: true, name: true } },
         },
       });
+
+      if (onlyHaveActiveArticle == 'true') {
+        cities.forEach((city: any) => {
+          city._count.articles = city._count.articles.filter(
+            (article) =>
+              !article.isDeleted &&
+              article.publishStatus == ArticleStatus.PUBLISHED,
+          );
+        });
+
+        cities = cities.filter((city: any) => city._count.articles.length > 0);
+      }
 
       return serviceData(
         messages.eng.article['get-cities-success'],
