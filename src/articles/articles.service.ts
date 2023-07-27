@@ -206,6 +206,7 @@ export class ArticlesService {
           ...(query.country && { country: { name: query.country } }),
           ...(query.countryId && { country: { id: query.countryId } }),
           ...(query.city && { city: { name: query.city } }),
+          ...(query.cityId && { city: { name: query.cityId } }),
         },
         include: {
           country: { select: { id: true, name: true } },
