@@ -204,6 +204,7 @@ export class ArticlesService {
           ...(query.category && { category: { name: query.category } }),
           ...(query.tag && { tags: { some: { name: query.tag } } }),
           ...(query.country && { country: { name: query.country } }),
+          ...(query.countryId && { country: { id: query.countryId } }),
           ...(query.city && { city: { name: query.city } }),
         },
         include: {
