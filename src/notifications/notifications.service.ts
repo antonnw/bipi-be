@@ -73,22 +73,23 @@ export class NotificationsService {
           where: { id: notification.relationId, isDeleted: false },
         });
 
-		if (notification.article) {
-        notification.article.image =
-          this.config.get('APP_URL') +
-          AssetsDirEnum.ARTICLE_IMAGE +
-          notification.article.image;
-		}
-      });
+        if (!notification.article) {
+          // delete this index of array
+          notifications.splice(notifications.indexOf(notification), 1);
+        }
 
-      const filteredNotifications = notifications.filter(
-        (notification) => notification.article,
-      );
+        if (notification.article) {
+          notification.article.image =
+            this.config.get('APP_URL') +
+            AssetsDirEnum.ARTICLE_IMAGE +
+            notification.article.image;
+        }
+      });
 
       return serviceData(
         messages.eng.notification['get-notifications-success'],
         HttpStatus.OK,
-        filteredNotifications,
+        notifications,
       );
     } catch (error) {
       return errorHandler(
