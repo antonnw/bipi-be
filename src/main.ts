@@ -25,6 +25,7 @@ async function bootstrap() {
     });
   } else {
     app.enableCors({
+      allowedHeaders: ['content-type'],
       origin: [process.env.FE_URL, process.env.FE_DOMAIN],
       credentials: true,
     });
