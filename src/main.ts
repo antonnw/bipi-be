@@ -17,7 +17,18 @@ async function bootstrap() {
 
   app.use(bodyParser.json({ limit: '50mb' }));
   app.use(bodyParser.urlencoded({ limit: '50mb', extended: true }));
-  app.enableCors();
+  if (process.env.APP_ENV != 'production') {
+    app.enableCors({
+      allowedHeaders: '*',
+      origin: '*',
+      credentials: true,
+    });
+  } else {
+    app.enableCors({
+      origin: [process.env.FE_URL, process.env.FE_DOMAIN],
+      credentials: true,
+    });
+  }
 
   app.use(
     session({
