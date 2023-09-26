@@ -20,6 +20,7 @@ import {
 } from 'src/common/utils';
 
 import * as messages from 'src/common/messages.json';
+import { Constants, getFileName } from 'src/common/utils';
 
 @Injectable()
 export class ArticlesService {
@@ -32,121 +33,168 @@ export class ArticlesService {
 
   async create(dto: CreateArticleDto, user: User) {
     try {
-      return await this.prisma.$transaction(async (tx) => {
-        const isSlugUsed = await tx.article.findUnique({
-          where: { slug: dto.slug },
-        });
+      return await this.prisma.$transaction(
+        async (tx) => {
+          const isSlugUsed = await tx.article.findUnique({
+            where: { slug: dto.slug },
+          });
 
-        if (isSlugUsed) {
-          return serviceData(
-            messages.eng.article['create-article-fail'],
-            HttpStatus.BAD_REQUEST,
-            { message: 'Slug is already used' },
+          if (isSlugUsed) {
+            return serviceData(
+              messages.eng.article['create-article-fail'],
+              HttpStatus.BAD_REQUEST,
+              { message: 'Slug is already used' },
+            );
+          }
+
+          const imagePath: string = AssetsDirEnum.ARTICLE_IMAGE;
+          const remotePath: string = AssetsDirEnum.ARTICLE_IMAGE_FTP;
+          let fileFullName: string;
+
+          const uploadedFileName: string = this.fileHandler.handleAssetUpload(
+            dto.image.base64,
+            imagePath,
+            dto.image.filename,
           );
-        }
 
-        const imagePath: string = AssetsDirEnum.ARTICLE_IMAGE;
+          const resultUploadFtp: any = await this.fileHandler.uploadAssetFTP(
+            uploadedFileName,
+            imagePath,
+            remotePath,
+          );
+          console.log(resultUploadFtp);
+          if (resultUploadFtp.success) {
+            fileFullName =
+              Constants.FTP_ASSET_DOMAIN + 'articles/' + uploadedFileName;
+          } else {
+            fileFullName = '';
+          }
 
-        const uploadedFileName: string = this.fileHandler.handleAssetUpload(
-          dto.image.base64,
-          imagePath,
-          dto.image.filename,
-        );
+          this.fileHandler.deleteAssetFile(imagePath + uploadedFileName);
 
-        const article: any = await tx.article.create({
-          data: {
-            title: dto.title,
-            content: dto.content,
-            slug: dto.slug,
-            image: uploadedFileName,
-            imageCaption: dto.image.imageCaption,
-            publishStatus: dto.publishStatus,
-            isSubArticle: dto.isSubArticle,
-            mainArticleId: null,
-            ...(dto.hasMap && { hasMap: dto.hasMap }),
-            ...(dto.placeName && { placeName: dto.placeName }),
-            ...(dto.placeAddress && { placeAddress: dto.placeAddress }),
-            ...(dto.placeLatitude && { placeLatitude: dto.placeLatitude }),
-            ...(dto.placeLongitude && { placeLongitude: dto.placeLongitude }),
-            createdBy: user.id,
-            createdAt: getUtcDateTime(),
-            updatedAt: getUtcDateTime(),
-            tags: {
-              connectOrCreate: dto.tags.map((tag) => ({
-                where: { name: tag },
-                create: {
-                  name: tag,
-                  createdBy: user.id,
-                  createdAt: getUtcDateTime(),
-                  updatedAt: getUtcDateTime(),
-                },
-              })),
+          const article: any = await tx.article.create({
+            data: {
+              title: dto.title,
+              content: dto.content,
+              slug: dto.slug,
+              image: fileFullName,
+              imageCaption: dto.image.imageCaption,
+              publishStatus: dto.publishStatus,
+              isSubArticle: dto.isSubArticle,
+              mainArticleId: null,
+              ...(dto.hasMap && { hasMap: dto.hasMap }),
+              ...(dto.placeName && { placeName: dto.placeName }),
+              ...(dto.placeAddress && { placeAddress: dto.placeAddress }),
+              ...(dto.placeLatitude && { placeLatitude: dto.placeLatitude }),
+              ...(dto.placeLongitude && { placeLongitude: dto.placeLongitude }),
+              createdBy: user.id,
+              createdAt: getUtcDateTime(),
+              updatedAt: getUtcDateTime(),
+              tags: {
+                connectOrCreate: dto.tags.map((tag) => ({
+                  where: { name: tag },
+                  create: {
+                    name: tag,
+                    createdBy: user.id,
+                    createdAt: getUtcDateTime(),
+                    updatedAt: getUtcDateTime(),
+                  },
+                })),
+              },
+              user: { connect: { id: user.id } },
+              ...(dto.countryId && {
+                country: { connect: { id: dto.countryId } },
+              }),
+              ...(dto.cityId && {
+                city: { connect: { id: dto.cityId } },
+              }),
+              ...(dto.category && {
+                category: { connect: { name: dto.category } },
+              }),
             },
-            user: { connect: { id: user.id } },
-            ...(dto.countryId && {
-              country: { connect: { id: dto.countryId } },
-            }),
-            ...(dto.cityId && {
-              city: { connect: { id: dto.cityId } },
-            }),
-            ...(dto.category && {
-              category: { connect: { name: dto.category } },
-            }),
-          },
-          include: {
-            country: { select: { name: true } },
-            tags: { select: { name: true } },
-          },
-        });
+            include: {
+              country: { select: { name: true } },
+              tags: { select: { name: true } },
+            },
+          });
 
-        if (dto.subArticles) {
-          const subArticles = await Promise.all(
-            dto.subArticles.map(async (subArticle) => {
-              return await tx.article.update({
-                where: { id: subArticle.id },
-                data: {
-                  mainArticleId: article.id,
-                  description: subArticle.description,
-                  updatedAt: getUtcDateTime(),
-                },
-              });
-            }),
+          if (dto.subArticles) {
+            const subArticles = await Promise.all(
+              dto.subArticles.map(async (subArticle) => {
+                return await tx.article.update({
+                  where: { id: subArticle.id },
+                  data: {
+                    mainArticleId: article.id,
+                    description: subArticle.description,
+                    updatedAt: getUtcDateTime(),
+                  },
+                });
+              }),
+            );
+
+            article.subArticles = subArticles;
+          }
+
+          if (dto.gallery) {
+            const galleryImages = await Promise.all(
+              dto.gallery.map(async (galleryImage) => {
+                const galleryImageName = this.fileHandler.handleAssetUpload(
+                  galleryImage.base64,
+                  imagePath,
+                  galleryImage.filename,
+                );
+
+                const resUploadGallery: any =
+                  await this.fileHandler.uploadAssetFTP(
+                    galleryImageName,
+                    imagePath,
+                    remotePath,
+                  );
+                let galleryFullName: string;
+                if (resUploadGallery.success) {
+                  galleryFullName =
+                    Constants.FTP_ASSET_DOMAIN + 'articles/' + galleryImageName;
+                } else {
+                  galleryFullName = '';
+                }
+                this.fileHandler.deleteAssetFile(imagePath + galleryImageName);
+
+                return await tx.articleGallery.create({
+                  data: {
+                    image: galleryFullName,
+                    imageCaption: galleryImage.imageCaption,
+                    article: { connect: { id: article.id } },
+                    createdBy: user.id,
+                    createdAt: getUtcDateTime(),
+                    updatedAt: getUtcDateTime(),
+                  },
+                });
+              }),
+            );
+
+            article.gallery = galleryImages;
+          }
+
+          if (!resultUploadFtp.success) {
+            return serviceData(
+              messages.eng.article['create-article-success-file-error'],
+              HttpStatus.CREATED,
+              article,
+            );
+          }
+
+          return serviceData(
+            messages.eng.article['create-article-success'],
+            HttpStatus.CREATED,
+            article,
           );
-
-          article.subArticles = subArticles;
-        }
-
-        if (dto.gallery) {
-          const galleryImages = await Promise.all(
-            dto.gallery.map(async (galleryImage) => {
-              const galleryImageName = this.fileHandler.handleAssetUpload(
-                galleryImage.base64,
-                imagePath,
-                galleryImage.filename,
-              );
-
-              return await tx.articleGallery.create({
-                data: {
-                  image: galleryImageName,
-                  imageCaption: galleryImage.imageCaption,
-                  article: { connect: { id: article.id } },
-                  createdBy: user.id,
-                  createdAt: getUtcDateTime(),
-                  updatedAt: getUtcDateTime(),
-                },
-              });
-            }),
-          );
-
-          article.gallery = galleryImages;
-        }
-
-        return serviceData(
-          messages.eng.article['create-article-success'],
-          HttpStatus.CREATED,
-          article,
-        );
-      });
+        },
+        {
+          // add configuration to extend timeout..
+          maxWait: Constants.TRANSACTION_MAX_WAIT,
+          timeout: Constants.TRANSACTION_TIMEOUT,
+        },
+      );
     } catch (error) {
       return errorHandler(messages.eng.article['create-article-fail'], error);
     }
@@ -253,14 +301,14 @@ export class ArticlesService {
         });
 
         article.image =
-          this.config.get('APP_URL') +
-          AssetsDirEnum.ARTICLE_IMAGE +
+          // this.config.get('APP_URL') +
+          // AssetsDirEnum.ARTICLE_IMAGE +
           article.image;
 
         if (article.category?.image) {
           article.category.image =
-            this.config.get('APP_URL') +
-            AssetsDirEnum.CATEGORY_ICON +
+            // this.config.get('APP_URL') +
+            // AssetsDirEnum.CATEGORY_ICON +
             article.category.image;
         }
 
@@ -269,8 +317,8 @@ export class ArticlesService {
           !article.user.traveler?.image.startsWith('http')
         ) {
           article.user.traveler.image =
-            this.config.get('APP_URL') +
-            AssetsDirEnum.TRAVELER_IMAGE +
+            // this.config.get('APP_URL') +
+            // AssetsDirEnum.TRAVELER_IMAGE +
             article.user.traveler.image;
         }
       });
@@ -337,27 +385,27 @@ export class ArticlesService {
         });
 
         subArticle.image =
-          this.config.get('APP_URL') +
-          AssetsDirEnum.ARTICLE_IMAGE +
+          // this.config.get('APP_URL') +
+          // AssetsDirEnum.ARTICLE_IMAGE +
           subArticle.image;
       });
 
       article.articleGallery.forEach((gallery) => {
         gallery.image =
-          this.config.get('APP_URL') +
-          AssetsDirEnum.ARTICLE_IMAGE +
+          // this.config.get('APP_URL') +
+          // AssetsDirEnum.ARTICLE_IMAGE +
           gallery.image;
       });
 
       article.image =
-        this.config.get('APP_URL') +
-        AssetsDirEnum.ARTICLE_IMAGE +
+        // this.config.get('APP_URL') +
+        // AssetsDirEnum.ARTICLE_IMAGE +
         article.image;
 
       if (article.category?.image) {
         article.category.image =
-          this.config.get('APP_URL') +
-          AssetsDirEnum.CATEGORY_ICON +
+          // this.config.get('APP_URL') +
+          // AssetsDirEnum.CATEGORY_ICON +
           article.category.image;
       }
 
@@ -366,8 +414,8 @@ export class ArticlesService {
         !article.user.traveler?.image.startsWith('http')
       ) {
         article.user.traveler.image =
-          this.config.get('APP_URL') +
-          AssetsDirEnum.TRAVELER_IMAGE +
+          // this.config.get('APP_URL') +
+          // AssetsDirEnum.TRAVELER_IMAGE +
           article.user.traveler.image;
       }
 
@@ -422,152 +470,231 @@ export class ArticlesService {
 
   async update(id: string, dto: CreateArticleDto, user: User) {
     const imagePath: string = AssetsDirEnum.ARTICLE_IMAGE;
+    const remotePath: string = AssetsDirEnum.ARTICLE_IMAGE_FTP;
     let uploadedFileName: string;
 
     try {
-      return await this.prisma.$transaction(async (tx) => {
-        const article = await tx.article.findFirstOrThrow({
-          where: { id, isDeleted: false },
-          include: {
-            tags: { select: { id: true } },
-          },
-        });
-
-        await tx.article.update({
-          where: { id },
-          data: {
-            tags: { disconnect: article.tags.map((tag) => ({ id: tag.id })) },
-          },
-        });
-
-        if (dto.image?.filename !== article.image) {
-          this.fileHandler.deleteAssetFile(imagePath + article.image);
-
-          uploadedFileName = this.fileHandler.handleAssetUpload(
-            dto.image.base64,
-            imagePath,
-            dto.image.filename,
-          );
-        }
-
-        const updatedArticle: any = await tx.article.update({
-          where: { id },
-          data: {
-            title: dto.title,
-            ...(dto.slug !== article.slug && { slug: dto.slug }),
-            description: dto.description,
-            content: dto.content,
-            image: dto.image ? uploadedFileName : article.image,
-            imageCaption: dto.image
-              ? dto.image.imageCaption
-              : article.imageCaption,
-            publishStatus: dto.publishStatus,
-            ...(dto.hasMap && { hasMap: dto.hasMap }),
-            ...(dto.placeName && { placeName: dto.placeName }),
-            ...(dto.placeAddress && { placeAddress: dto.placeAddress }),
-            ...(dto.placeLatitude && { placeLatitude: dto.placeLatitude }),
-            ...(dto.placeLongitude && { placeLongitude: dto.placeLongitude }),
-            updatedBy: user.id,
-            updatedAt: getUtcDateTime(),
-            tags: {
-              connectOrCreate: dto.tags.map((tag) => ({
-                where: { name: tag },
-                create: {
-                  name: tag,
-                  createdBy: user.id,
-                  createdAt: getUtcDateTime(),
-                  updatedAt: getUtcDateTime(),
-                },
-              })),
+      return await this.prisma.$transaction(
+        async (tx) => {
+          const article = await tx.article.findFirstOrThrow({
+            where: { id, isDeleted: false },
+            include: {
+              tags: { select: { id: true } },
             },
-            user: {
-              connect: { id: user.id },
-            },
-            ...(dto.countryId && {
-              country: { connect: { id: dto.countryId } },
-            }),
-            ...(dto.cityId && {
-              city: { connect: { id: dto.cityId } },
-            }),
-            ...(dto.category && {
-              category: { connect: { name: dto.category } },
-            }),
-          },
-          include: {
-            country: {
-              select: { name: true },
-            },
-            tags: {
-              select: { name: true },
-            },
-          },
-        });
-
-        if (dto.subArticles) {
-          await tx.article.updateMany({
-            where: { mainArticleId: id },
-            data: { mainArticleId: null },
           });
 
-          const subArticles = await Promise.all(
-            dto.subArticles.map(async (subArticle) => {
-              return await tx.article.update({
-                where: { id: subArticle.id },
-                data: {
-                  mainArticleId: id,
-                  description: subArticle.description,
-                  updatedAt: getUtcDateTime(),
-                },
-              });
-            }),
-          );
+          const currentImage: string = getFileName(article?.image);
 
-          updatedArticle.subArticles = subArticles;
-        }
-
-        if (dto.gallery) {
-          const gallery = await tx.articleGallery.findMany({
-            where: { articleId: id },
+          await tx.article.update({
+            where: { id },
+            data: {
+              tags: { disconnect: article.tags.map((tag) => ({ id: tag.id })) },
+            },
           });
 
-          gallery.forEach((image) => {
-            this.fileHandler.deleteAssetFile(imagePath + image.image);
-          });
+          if (dto.image?.filename !== currentImage) {
+            // this.fileHandler.deleteAssetFile(imagePath + article.image);
 
-          await tx.articleGallery.deleteMany({
-            where: { articleId: id },
-          });
+            uploadedFileName = this.fileHandler.handleAssetUpload(
+              dto.image.base64,
+              imagePath,
+              dto.image.filename,
+            );
 
-          const galleryImages = await Promise.all(
-            dto.gallery.map(async (galleryImage) => {
-              const galleryImageName = this.fileHandler.handleAssetUpload(
-                galleryImage.base64,
-                imagePath,
-                galleryImage.filename,
+            const resultUploadFtp: any = await this.fileHandler.uploadAssetFTP(
+              uploadedFileName,
+              imagePath,
+              remotePath,
+            );
+
+            if (resultUploadFtp.success) {
+              this.fileHandler.deleteAssetFile(imagePath + uploadedFileName);
+
+              const isFileExist = await this.fileHandler.checkAssetFTPExist(
+                remotePath + currentImage,
               );
 
-              return await tx.articleGallery.create({
-                data: {
-                  image: galleryImageName,
-                  imageCaption: galleryImage.imageCaption,
-                  article: { connect: { id: updatedArticle.id } },
-                  createdBy: user.id,
-                  createdAt: getUtcDateTime(),
-                  updatedAt: getUtcDateTime(),
-                },
-              });
-            }),
-          );
+              if (isFileExist) {
+                this.fileHandler.removeAssetFTP(remotePath + currentImage);
+              }
+            }
+          } else {
+            if (currentImage === '') {
+              return serviceData(
+                messages.eng.article['update-article-fail'],
+                HttpStatus.BAD_REQUEST,
+                { message: 'Fill the image please..' },
+              );
+            }
+            uploadedFileName = currentImage; //set nama image ke old jika tidak diupdate gamabrnya
+          }
 
-          updatedArticle.gallery = galleryImages;
-        }
+          const fileFullName =
+            Constants.FTP_ASSET_DOMAIN + 'articles/' + uploadedFileName;
 
-        return serviceData(
-          'Update Article Success',
-          HttpStatus.OK,
-          updatedArticle,
-        );
-      });
+          const updatedArticle: any = await tx.article.update({
+            where: { id },
+            data: {
+              title: dto.title,
+              ...(dto.slug !== article.slug && { slug: dto.slug }),
+              description: dto.description,
+              content: dto.content,
+              image: dto.image ? fileFullName : article.image,
+              imageCaption: dto.image
+                ? dto.image.imageCaption
+                : article.imageCaption,
+              publishStatus: dto.publishStatus,
+              ...(dto.hasMap && { hasMap: dto.hasMap }),
+              ...(dto.placeName && { placeName: dto.placeName }),
+              ...(dto.placeAddress && { placeAddress: dto.placeAddress }),
+              ...(dto.placeLatitude && { placeLatitude: dto.placeLatitude }),
+              ...(dto.placeLongitude && { placeLongitude: dto.placeLongitude }),
+              updatedBy: user.id,
+              updatedAt: getUtcDateTime(),
+              tags: {
+                connectOrCreate: dto.tags.map((tag) => ({
+                  where: { name: tag },
+                  create: {
+                    name: tag,
+                    createdBy: user.id,
+                    createdAt: getUtcDateTime(),
+                    updatedAt: getUtcDateTime(),
+                  },
+                })),
+              },
+              user: {
+                connect: { id: user.id },
+              },
+              ...(dto.countryId && {
+                country: { connect: { id: dto.countryId } },
+              }),
+              ...(dto.cityId && {
+                city: { connect: { id: dto.cityId } },
+              }),
+              ...(dto.category && {
+                category: { connect: { name: dto.category } },
+              }),
+            },
+            include: {
+              country: {
+                select: { name: true },
+              },
+              tags: {
+                select: { name: true },
+              },
+            },
+          });
+
+          if (dto.subArticles) {
+            await tx.article.updateMany({
+              where: { mainArticleId: id },
+              data: { mainArticleId: null },
+            });
+
+            const subArticles = await Promise.all(
+              dto.subArticles.map(async (subArticle) => {
+                return await tx.article.update({
+                  where: { id: subArticle.id },
+                  data: {
+                    mainArticleId: id,
+                    description: subArticle.description,
+                    updatedAt: getUtcDateTime(),
+                  },
+                });
+              }),
+            );
+
+            updatedArticle.subArticles = subArticles;
+          }
+
+          if (dto.gallery) {
+            const gallery = await tx.articleGallery.findMany({
+              where: { articleId: id },
+            });
+
+            let fileGalleryEmpty = false; // for check if gallery payload is empty
+
+            dto.gallery.forEach((image) => {
+              if (image.filename === '' || image.base64 === '') {
+                fileGalleryEmpty = true;
+                return;
+              }
+            });
+
+            if (fileGalleryEmpty) {
+              return serviceData(
+                messages.eng.article['update-article-fail'],
+                HttpStatus.BAD_REQUEST,
+                { message: 'Fill the image gallery please..' },
+              );
+            }
+
+            gallery.forEach(async (image) => {
+              // this.fileHandler.deleteAssetFile(imagePath + image.image);
+              const currentGalleryImage: string = getFileName(image?.image);
+
+              const isFileExist = await this.fileHandler.checkAssetFTPExist(
+                remotePath + currentGalleryImage,
+              );
+              if (isFileExist) {
+                await this.fileHandler.removeAssetFTP(
+                  remotePath + currentGalleryImage,
+                );
+              }
+            });
+
+            await tx.articleGallery.deleteMany({
+              where: { articleId: id },
+            });
+
+            const galleryImages = await Promise.all(
+              dto.gallery.map(async (galleryImage) => {
+                const galleryImageName = this.fileHandler.handleAssetUpload(
+                  galleryImage.base64,
+                  imagePath,
+                  galleryImage.filename,
+                );
+
+                const resUploadGallery: any =
+                  await this.fileHandler.uploadAssetFTP(
+                    galleryImageName,
+                    imagePath,
+                    remotePath,
+                  );
+
+                if (resUploadGallery.success) {
+                  this.fileHandler.deleteAssetFile(
+                    imagePath + galleryImageName,
+                  );
+                }
+
+                const galleryFullName: string =
+                  Constants.FTP_ASSET_DOMAIN + 'articles/' + galleryImageName;
+
+                return await tx.articleGallery.create({
+                  data: {
+                    image: galleryFullName,
+                    imageCaption: galleryImage.imageCaption,
+                    article: { connect: { id: updatedArticle.id } },
+                    createdBy: user.id,
+                    createdAt: getUtcDateTime(),
+                    updatedAt: getUtcDateTime(),
+                  },
+                });
+              }),
+            );
+
+            updatedArticle.gallery = galleryImages;
+          }
+
+          return serviceData('Update Article Success', HttpStatus.OK, article);
+        },
+        {
+          // add configuration to extend timeout..
+          maxWait: Constants.TRANSACTION_MAX_WAIT,
+          timeout: Constants.TRANSACTION_TIMEOUT,
+        },
+      );
     } catch (error) {
       return errorHandler('Update Article Failed', error);
     }
@@ -575,6 +702,7 @@ export class ArticlesService {
 
   async remove(id: string, user: User) {
     const imagePath: string = AssetsDirEnum.ARTICLE_IMAGE;
+    const remotePath: string = AssetsDirEnum.ARTICLE_IMAGE_FTP;
 
     try {
       const article: any = await this.prisma.article.update({
@@ -599,10 +727,33 @@ export class ArticlesService {
         },
       });
 
-      this.fileHandler.moveAssetFile(imagePath, article.image, true);
+      // this.fileHandler.moveAssetFile(imagePath, article.image, true);
 
-      article.articleGallery.forEach((gallery) => {
-        this.fileHandler.moveAssetFile(imagePath, gallery.image, true);
+      const featuredFileName: string = getFileName(article.image);
+
+      const isFileFeaturedExist = await this.fileHandler.checkAssetFTPExist(
+        remotePath + featuredFileName,
+      );
+
+      if (isFileFeaturedExist) {
+        // await this.fileHandler.removeAssetFTP(remotePath + featuredFileName);
+        await this.fileHandler.moveAssetFTP(remotePath, featuredFileName, true);
+      }
+
+      article.articleGallery.forEach(async (gallery) => {
+        // this.fileHandler.moveAssetFile(imagePath, gallery.image, true);
+        const galleryFileName: string = getFileName(gallery.image);
+        const isFileGalleryExist = await this.fileHandler.checkAssetFTPExist(
+          remotePath + galleryFileName,
+        );
+        if (isFileGalleryExist) {
+          // await this.fileHandler.removeAssetFTP(remotePath + galleryFileName);
+          await this.fileHandler.moveAssetFTP(
+            remotePath,
+            galleryFileName,
+            true,
+          );
+        }
       });
 
       await this.prisma.article.updateMany({
@@ -649,8 +800,8 @@ export class ArticlesService {
       categories.forEach((category) => {
         if (category.image) {
           category.image =
-            this.config.get('APP_URL') +
-            AssetsDirEnum.CATEGORY_ICON +
+            // this.config.get('APP_URL') +
+            // AssetsDirEnum.CATEGORY_ICON +
             category.image;
         }
       });
@@ -666,8 +817,8 @@ export class ArticlesService {
 
           category.categoryCountryImages.forEach((categoryCountryImage) => {
             categoryCountryImage.image =
-              this.config.get('APP_URL') +
-              AssetsDirEnum.CATEGORY_IMAGE +
+              // this.config.get('APP_URL') +
+              // AssetsDirEnum.CATEGORY_IMAGE +
               categoryCountryImage.image;
           });
         });
@@ -973,8 +1124,8 @@ export class ArticlesService {
         });
 
         article.image =
-          this.config.get('APP_URL') +
-          AssetsDirEnum.ARTICLE_IMAGE +
+          // this.config.get('APP_URL') +
+          // AssetsDirEnum.ARTICLE_IMAGE +
           article.image;
 
         if (
@@ -982,8 +1133,8 @@ export class ArticlesService {
           !article.user.traveler?.image.startsWith('http')
         ) {
           article.user.traveler.image =
-            this.config.get('APP_URL') +
-            AssetsDirEnum.TRAVELER_IMAGE +
+            // this.config.get('APP_URL') +
+            // AssetsDirEnum.TRAVELER_IMAGE +
             article.user.traveler.image;
         }
       });
@@ -1122,8 +1273,8 @@ export class ArticlesService {
         });
 
         article.image =
-          this.config.get('APP_URL') +
-          AssetsDirEnum.ARTICLE_IMAGE +
+          // this.config.get('APP_URL') +
+          // AssetsDirEnum.ARTICLE_IMAGE +
           article.image;
 
         if (
@@ -1131,8 +1282,8 @@ export class ArticlesService {
           !article.user.traveler?.image.startsWith('http')
         ) {
           article.user.traveler.image =
-            this.config.get('APP_URL') +
-            AssetsDirEnum.TRAVELER_IMAGE +
+            // this.config.get('APP_URL') +
+            // AssetsDirEnum.TRAVELER_IMAGE +
             article.user.traveler.image;
         }
       });

@@ -4,6 +4,10 @@ import * as moment from 'moment';
 import * as fs from 'fs';
 import { randomString } from 'src/common/utils';
 
+import { AssetsDirEnum } from 'src/common/enum';
+import { Client, FTPError } from 'basic-ftp';
+import { Constants } from 'src/common/utils';
+
 @Injectable()
 export class FileHandlerService {
   handleAssetUpload(base64: string, path: string, filename: string): string {
@@ -58,6 +62,98 @@ export class FileHandlerService {
       console.warn(`Cannot delete the '${path}' directory does not exist`);
     } else {
       fs.unlinkSync(path);
+    }
+  }
+
+  async connectToFTP(): Promise<Client> {
+    const client = new Client();
+    client.ftp.verbose = true;
+
+    const ftpConfig = {
+      host: Constants.FTP_ASSET_HOST,
+      user: Constants.FTP_ASSET_USER,
+      password: Constants.FTP_ASSET_PASSWORD,
+    };
+
+    await client.access(ftpConfig);
+    return client;
+  }
+
+  async uploadAssetFTP(
+    uploadedFileName: string,
+    imagePath: string,
+    remotePath: string,
+  ) {
+    const client = await this.connectToFTP();
+
+    try {
+      // Log progress for any transfer from now on.
+      client.trackProgress((info) => {
+        console.log('File', info.name);
+        console.log('Type', info.type);
+        console.log('Transferred', info.bytes);
+        console.log('Transferred Overall', info.bytesOverall);
+      });
+
+      const resUpload = await client.uploadFrom(
+        imagePath + uploadedFileName,
+        remotePath + uploadedFileName,
+      );
+
+      client.trackProgress();
+      client.close();
+      // return resUpload;
+      return { success: true, response: resUpload };
+    } catch (error) {
+      console.error('Error uploading file:', error);
+      // throw new Error('Failed to upload file');
+      return { success: false, error: error.message };
+    }
+  }
+
+  async removeAssetFTP(path: string) {
+    const client = await this.connectToFTP();
+
+    try {
+      const resRemove = await client.remove(path);
+      client.close();
+      return resRemove;
+    } catch (error) {
+      console.error('Error removing file:', error);
+      throw new Error('Failed to remove file');
+    }
+  }
+
+  async moveAssetFTP(sourcePath: string, fileName: string, isDelete = false) {
+    const destinationPath = `${sourcePath}${
+      isDelete && AssetsDirEnum.DELETED_FOLDER_FTP
+    }`;
+    const client = await this.connectToFTP();
+    try {
+      const resMoveFile = await client.rename(
+        sourcePath + fileName,
+        destinationPath + fileName,
+      );
+      console.log(resMoveFile);
+      client.close();
+      return resMoveFile;
+    } catch (error) {
+      console.error('Error moving file:', error);
+      throw new Error('Failed to move file');
+    }
+  }
+
+  async checkAssetFTPExist(path: string) {
+    const client = await this.connectToFTP();
+    try {
+      const resCheckIfExist = await client.size(path);
+
+      client.close();
+      return resCheckIfExist >= 0;
+    } catch (error) {
+      if (error instanceof FTPError && error.code === 550) {
+        return false; // Jika error adalah "FTPError: 550", file tidak ada di server FTP
+      }
     }
   }
 }

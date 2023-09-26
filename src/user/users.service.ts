@@ -11,6 +11,8 @@ import {
   getUtcDateTime,
   errorHandler,
   readingTime,
+  getFileName,
+  Constants,
 } from 'src/common/utils';
 import { AssetsDirEnum, ConfigEnum, ArticleStatus } from 'src/common/enum';
 import * as messages from 'src/common/messages.json';
@@ -205,8 +207,8 @@ export class UsersService {
         });
 
         article.image =
-          this.config.get('APP_URL') +
-          AssetsDirEnum.ARTICLE_IMAGE +
+          // this.config.get('APP_URL') +
+          // AssetsDirEnum.ARTICLE_IMAGE +
           article.image;
 
         return article;
@@ -322,19 +324,42 @@ export class UsersService {
           );
         }
 
-        let uploadedFileName = '';
-        if (dto.image?.filename !== traveler.image) {
-          const imagePath: string = AssetsDirEnum.TRAVELER_IMAGE;
+        const currentPhotoProfile = getFileName(traveler?.image);
 
-          traveler.image &&
-            this.fileHandler.deleteAssetFile(imagePath + traveler.image);
+        let uploadedFileName = '';
+        if (dto.image?.filename !== currentPhotoProfile) {
+          const imagePath: string = AssetsDirEnum.TRAVELER_IMAGE;
+          const remotePath: string = AssetsDirEnum.TRAVELER_IMAGE_FTP;
 
           uploadedFileName = this.fileHandler.handleAssetUpload(
             dto.image.base64,
             imagePath,
             dto.image.filename,
           );
+
+          const resultUploadFtp: any = await this.fileHandler.uploadAssetFTP(
+            uploadedFileName,
+            imagePath,
+            remotePath,
+          );
+
+          if (resultUploadFtp.code === 226) {
+            this.fileHandler.deleteAssetFile(imagePath + uploadedFileName);
+
+            const isFileExist = await this.fileHandler.checkAssetFTPExist(
+              remotePath + currentPhotoProfile,
+            );
+
+            if (isFileExist) {
+              this.fileHandler.removeAssetFTP(remotePath + currentPhotoProfile);
+            }
+          }
+        } else {
+          uploadedFileName = currentPhotoProfile;
         }
+
+        const fileFullName: string =
+          Constants.FTP_ASSET_DOMAIN + 'travelers/' + uploadedFileName;
 
         let updatedUser = await tx.user.update({
           where: { id: loggedInUser.id },
@@ -348,7 +373,7 @@ export class UsersService {
                 birthDate: new Date(dto.birthDate),
                 bio: dto.bio,
                 gender: dto.gender,
-                image: dto.image ? uploadedFileName : traveler.image,
+                image: dto.image ? fileFullName : traveler.image,
                 country: { connect: { id: dto.countryId } },
                 city: { connect: { id: dto.cityId } },
               },
@@ -451,8 +476,8 @@ export class UsersService {
           totalViews + totalLikes + totalComments + totalBookmarks;
 
         article.image =
-          this.config.get('APP_URL') +
-          AssetsDirEnum.ARTICLE_IMAGE +
+          // this.config.get('APP_URL') +
+          // AssetsDirEnum.ARTICLE_IMAGE +
           article.image;
       });
 
