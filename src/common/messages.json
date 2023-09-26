@@ -27,6 +27,7 @@
       "get-tags-fail": "Get tags failed",
 
       "create-article-success": "Article created successfully",
+      "create-article-success-file-error": "Article created successfully, but upload image error",
       "create-article-fail": "Article creation failed",
 
       "update-article-success": "Article updated successfully",
