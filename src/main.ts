@@ -1,11 +1,19 @@
 import { NestFactory } from '@nestjs/core';
 import { ValidationPipe } from '@nestjs/common';
 import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
+import { ConfigService } from '@nestjs/config';
 import * as session from 'express-session';
 import * as bodyParser from 'body-parser';
 
 import { AppModule } from './app.module';
 import { convertTimeZone, getUtcDateTime } from './common/utils';
+
+import {
+  FacebookStrategy,
+  GoogleStrategy,
+  TwitterStrategy,
+} from './auth/strategy';
+import * as passport from 'passport';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
@@ -21,11 +29,13 @@ async function bootstrap() {
     app.enableCors({
       allowedHeaders: '*',
       origin: '*',
+      methods: '*',
       credentials: true,
     });
   } else {
     app.enableCors({
       origin: [process.env.FE_URL, process.env.FE_DOMAIN],
+      methods: ['POST', 'PUT', 'DELET', 'GET', 'PATCH'],
       credentials: true,
     });
   }
@@ -37,6 +47,11 @@ async function bootstrap() {
       saveUninitialized: false,
     }),
   );
+
+  app.use(passport.initialize());
+  passport.use('google', new GoogleStrategy());
+  passport.use('twitter', new TwitterStrategy());
+  passport.use('facebook', new FacebookStrategy());
 
   await app.listen(3002);
 

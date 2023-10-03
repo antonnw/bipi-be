@@ -88,7 +88,13 @@ export class AuthController {
       serviceData['errorNotes'],
     );
 
-    return response.status(serviceData.res.code).json(serviceData.res);
+    if (serviceData.res.code !== 200) {
+      return response.status(serviceData.res.code).json(serviceData.res);
+    }
+    const tokenQueryParam = encodeURIComponent(JSON.stringify(serviceData.res));
+
+    const redirectUrl = `${process.env.FE_URL}?status=${serviceData.res.code}&token=${tokenQueryParam}`;
+    return response.redirect(redirectUrl);
   }
 
   @Get('facebook')
@@ -96,14 +102,9 @@ export class AuthController {
   // eslint-disable-next-line @typescript-eslint/no-empty-function
   async loginWithFacebook() {}
 
-  @Get('twitter')
-  @UseGuards(TwitterGuard)
-  // eslint-disable-next-line @typescript-eslint/no-empty-function
-  async loginWithTwitter() {}
-
-  @Get('twitter/callback')
-  @UseGuards(TwitterGuard)
-  async twitterAuthCallback(@Req() request, @Res() response: Response) {
+  @Get('facebook/callback')
+  @UseGuards(FacebookGuard)
+  async facebookAuthCallback(@Req() request, @Res() response: Response) {
     const { email, provider, providerId } = request.user;
     const serviceData = await this.authService.loginWithProvider({
       email,
@@ -120,6 +121,46 @@ export class AuthController {
       serviceData['errorNotes'],
     );
 
-    return response.status(serviceData.res.code).json(serviceData.res);
+    if (serviceData.res.code !== 200) {
+      return response.status(serviceData.res.code).json(serviceData.res);
+    }
+    const tokenQueryParam = encodeURIComponent(JSON.stringify(serviceData.res));
+
+    const redirectUrl = `${process.env.FE_URL}?status=${serviceData.res.code}&token=${tokenQueryParam}`;
+    return response.redirect(redirectUrl);
+  }
+
+  @Get('twitter')
+  @UseGuards(TwitterGuard)
+  // eslint-disable-next-line @typescript-eslint/no-empty-function
+  async loginWithTwitter() {}
+
+  @Get('twitter/callback')
+  @UseGuards(TwitterGuard)
+  async twitterAuthCallback(@Req() request, @Res() response: Response) {
+    const { email, provider, providerId } = request.user;
+
+    const serviceData = await this.authService.loginWithProvider({
+      email,
+      provider,
+      providerId,
+    });
+
+    await this.loggerService.logToDatabase(
+      request,
+      serviceData.res,
+      serviceData.activity,
+      'Auth',
+      'login twiiter',
+      serviceData['errorNotes'],
+    );
+
+    if (serviceData.res.code !== 200) {
+      return response.status(serviceData.res.code).json(serviceData.res);
+    }
+    const tokenQueryParam = encodeURIComponent(JSON.stringify(serviceData.res));
+
+    const redirectUrl = `${process.env.FE_URL}?status=${serviceData.res.code}&token=${tokenQueryParam}`;
+    return response.redirect(redirectUrl);
   }
 }

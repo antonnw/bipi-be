@@ -15,6 +15,8 @@ import {
 } from 'src/common/utils';
 import { ConfigEnum } from 'src/common/enum';
 import { Traveler } from '@prisma/client';
+
+import { getUsername } from 'src/common/utils';
 @Injectable()
 export class AuthService {
   constructor(
@@ -117,8 +119,14 @@ export class AuthService {
 
   async loginWithProvider({ email, provider, providerId }) {
     try {
+      const emailFromUsername = email.includes('@')
+        ? email
+        : getUsername(email);
+
+      const formattedUsername = await this.generateFormattedUsername(email);
+
       let user = await this.prisma.user.findUnique({
-        where: { email },
+        where: { email: emailFromUsername },
       });
 
       if (!user) {
@@ -135,10 +143,35 @@ export class AuthService {
 
         user = await this.prisma.user.create({
           data: {
-            email,
-            username: await bcrypt.hash('username', ConfigEnum.PASSWORD_SALT),
+            email: emailFromUsername,
+            // username: await bcrypt.hash('username', ConfigEnum.PASSWORD_SALT),
+            username: formattedUsername,
             password: encryptedPassword,
             createdAt: getUtcDateTime(),
+          },
+        });
+
+        await this.prisma.traveler.create({
+          data: {
+            name: '',
+            phone: '',
+            image: '',
+            user: {
+              connect: { id: user.id },
+            },
+            createdAt: getUtcDateTime(),
+            createdBy: user.id,
+          },
+        });
+
+        await this.prisma.userSetting.create({
+          data: {
+            user: {
+              connect: { id: user.id },
+            },
+            allowEmailNotification: false,
+            recommendedReading: false,
+            newPostFromBipiStaff: false,
           },
         });
 
@@ -146,7 +179,7 @@ export class AuthService {
       }
 
       await this.prisma.user.update({
-        where: { email },
+        where: { email: emailFromUsername },
         data: {
           provider,
           providerId,
@@ -180,5 +213,24 @@ export class AuthService {
     });
 
     return token;
+  }
+
+  async isUsernameExist(username: string) {
+    const existingUsername = await this.prisma.user.findUnique({
+      where: { username },
+    });
+
+    return !!existingUsername;
+  }
+
+  async generateFormattedUsername(username: string) {
+    let formattedUsername = getUsername(username);
+    const randomChar = randomString(7 - getUsername(username).length);
+
+    while (await this.isUsernameExist(formattedUsername)) {
+      formattedUsername = formattedUsername + '-' + randomChar;
+    }
+
+    return formattedUsername;
   }
 }

@@ -5,13 +5,13 @@ import { Strategy, Profile } from 'passport-facebook';
 
 @Injectable()
 export class FacebookStrategy extends PassportStrategy(Strategy, 'facebook') {
-  constructor(config: ConfigService) {
+  constructor() {
     super({
-      clientID: config.get('FACEBOOK_CLIENT_ID'),
-      clientSecret: config.get('FACEBOOK_CLIENT_SECRET'),
-      callbackURL: config.get('APP_URL') + config.get('FACEBOOK_CALLBACK_URL'),
-      scope: 'email',
-      profileFields: ['emails', 'name'],
+      clientID: process.env.FACEBOOK_CLIENT_ID,
+      clientSecret: process.env.FACEBOOK_CLIENT_SECRET,
+      callbackURL: process.env.APP_URL + process.env.FACEBOOK_CALLBACK_URL,
+      enableProof: true,
+      profileFields: ['id', 'emails', 'name'],
     });
   }
 
@@ -21,15 +21,22 @@ export class FacebookStrategy extends PassportStrategy(Strategy, 'facebook') {
     profile: Profile,
     done: (err: any, user: any, info?: any) => void,
   ): Promise<any> {
-    console.log({ profile });
-    const { id, emails } = profile;
+    const { id, emails, username, name } = profile;
 
     const user = {
       provider: 'facebook',
       providerId: id,
-      email: emails[0].value,
+      email: name?.familyName,
     };
 
     done(null, user);
+  }
+
+  async authenticate(req: any, options?: any): Promise<void> {
+    if (req.query && req.query.error) {
+      // Handle errors from Google OAuth
+      return this.fail(req.query.error);
+    }
+    super.authenticate(req, options);
   }
 }

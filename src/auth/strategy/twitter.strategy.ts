@@ -1,18 +1,20 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { PassportStrategy } from '@nestjs/passport';
-import { Strategy } from 'passport-twitter';
+// import { Strategy } from 'passport-twitter';
+import { Strategy } from '@superfaceai/passport-twitter-oauth2';
 
 @Injectable()
 export class TwitterStrategy extends PassportStrategy(Strategy, 'twitter') {
-  constructor(config: ConfigService) {
+  constructor() {
     super({
-      consumerKey: config.get('TWITTER_CONSUMER_KEY'),
-      consumerSecret: config.get('TWITTER_CONSUMER_SECRET'),
-      callbackURL: config.get('APP_URL') + config.get('TWITTER_CALLBACK_URL'),
+      clientID: process.env.TWITTER_CLIENT_KEY,
+      clientSecret: process.env.TWITTER_CLIENT_SECRET,
+      clientType: 'confidential',
+      callbackURL: process.env.APP_URL + process.env.TWITTER_CALLBACK_URL,
       includeEmail: true,
-      passReqToCallback: true,
-      scope: ['email'],
+      scope: ['tweet.read', 'users.read'],
+      URL: '',
     });
   }
 
@@ -22,16 +24,22 @@ export class TwitterStrategy extends PassportStrategy(Strategy, 'twitter') {
     profile: any,
     done: (err: any, user: any, info?: any) => void,
   ): Promise<any> {
-    console.log('LOG TWITTER');
-    console.log({ profile });
-    const { id } = profile;
+    const { id, username, emails } = profile;
 
     const user = {
       provider: 'twitter',
       providerId: id,
-      // email: emails[0].value,
+      email: username,
     };
 
     done(null, user);
+  }
+
+  async authenticate(req: any, options?: any): Promise<void> {
+    if (req.query && req.query.error) {
+      // Handle errors from Google OAuth
+      return this.fail(req.query.error);
+    }
+    super.authenticate(req, options);
   }
 }

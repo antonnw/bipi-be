@@ -5,11 +5,11 @@ import { Strategy, VerifyCallback } from 'passport-google-oauth20';
 
 @Injectable()
 export class GoogleStrategy extends PassportStrategy(Strategy, 'google') {
-  constructor(config: ConfigService) {
+  constructor() {
     super({
-      clientID: config.get('GOOGLE_CLIENT_ID'),
-      clientSecret: config.get('GOOGLE_CLIENT_SECRET'),
-      callbackURL: config.get('APP_URL') + config.get('GOOGLE_CALLBACK_URL'),
+      clientID: process.env.GOOGLE_CLIENT_ID,
+      clientSecret: process.env.GOOGLE_CLIENT_SECRET,
+      callbackURL: process.env.APP_URL + process.env.GOOGLE_CALLBACK_URL,
       scope: ['profile', 'email'],
     });
   }
@@ -29,5 +29,13 @@ export class GoogleStrategy extends PassportStrategy(Strategy, 'google') {
     };
 
     done(null, user);
+  }
+
+  async authenticate(req: any, options?: any): Promise<void> {
+    if (req.query && req.query.error) {
+      // Handle errors from Google OAuth
+      return this.fail(req.query.error);
+    }
+    super.authenticate(req, options);
   }
 }
