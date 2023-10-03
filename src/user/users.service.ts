@@ -77,8 +77,8 @@ export class UsersService {
         if (user.articles) {
           user.articles.forEach((article) => {
             article.image =
-              this.config.get('APP_URL') +
-              AssetsDirEnum.ARTICLE_IMAGE +
+              // this.config.get('APP_URL') +
+              // AssetsDirEnum.ARTICLE_IMAGE +
               article.image;
           });
           articleLikes = user.articles.reduce(
@@ -265,8 +265,8 @@ export class UsersService {
         }
 
         comment.article.image =
-          this.config.get('APP_URL') +
-          AssetsDirEnum.ARTICLE_IMAGE +
+          // this.config.get('APP_URL') +
+          // AssetsDirEnum.ARTICLE_IMAGE +
           comment.article.image;
       }
 
@@ -325,7 +325,7 @@ export class UsersService {
         }
 
         const currentPhotoProfile = getFileName(traveler?.image);
-
+        console.log(currentPhotoProfile);
         let uploadedFileName = '';
         if (dto.image?.filename !== currentPhotoProfile) {
           const imagePath: string = AssetsDirEnum.TRAVELER_IMAGE;
@@ -359,7 +359,9 @@ export class UsersService {
         }
 
         const fileFullName: string =
-          Constants.FTP_ASSET_DOMAIN + 'travelers/' + uploadedFileName;
+          uploadedFileName !== ''
+            ? Constants.FTP_ASSET_DOMAIN + 'travelers/' + uploadedFileName
+            : '';
 
         let updatedUser = await tx.user.update({
           where: { id: loggedInUser.id },
@@ -508,8 +510,8 @@ export class UsersService {
       });
 
       article.image =
-        this.config.get('APP_URL') +
-        AssetsDirEnum.ARTICLE_IMAGE +
+        // this.config.get('APP_URL') +
+        // AssetsDirEnum.ARTICLE_IMAGE +
         article.image;
 
       if (article.userId !== user.id) {
