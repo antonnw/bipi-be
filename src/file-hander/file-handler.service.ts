@@ -88,12 +88,12 @@ export class FileHandlerService {
 
     try {
       // Log progress for any transfer from now on.
-      client.trackProgress((info) => {
-        console.log('File', info.name);
-        console.log('Type', info.type);
-        console.log('Transferred', info.bytes);
-        console.log('Transferred Overall', info.bytesOverall);
-      });
+      // client.trackProgress((info) => {
+      //   console.log('File', info.name);
+      //   console.log('Type', info.type);
+      //   console.log('Transferred', info.bytes);
+      //   console.log('Transferred Overall', info.bytesOverall);
+      // });
 
       const resUpload = await client.uploadFrom(
         imagePath + uploadedFileName,
