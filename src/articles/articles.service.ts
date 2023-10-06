@@ -62,7 +62,7 @@ export class ArticlesService {
             imagePath,
             remotePath,
           );
-          console.log(resultUploadFtp);
+
           if (resultUploadFtp.success) {
             fileFullName =
               Constants.FTP_ASSET_DOMAIN + 'articles/' + uploadedFileName;
@@ -778,7 +778,9 @@ export class ArticlesService {
 
   async getCategories(query) {
     try {
-      const categories: any = await this.prisma.category.findMany({
+      const onlyHaveActiveArticle = query?.onlyHaveActiveArticle;
+
+      let categories: any = await this.prisma.category.findMany({
         where: {
           isDeleted: false,
           NOT: { name: 'news' },
@@ -792,10 +794,31 @@ export class ArticlesService {
           categoryCountryImages: {
             include: { country: { select: { name: true } } },
           },
+          articles: {
+            select: {
+              id: true,
+              publishStatus: true,
+              isDeleted: true,
+            },
+          },
         },
         orderBy: { order: 'asc' },
         take: parseInt(query.limit),
       });
+
+      if (onlyHaveActiveArticle == 'true') {
+        categories.forEach((category: any) => {
+          category.articles = category.articles.filter(
+            (article: any) =>
+              !article.isDeleted &&
+              article.publishStatus == ArticleStatus.PUBLISHED,
+          );
+        });
+
+        categories = categories.filter(
+          (category: any) => category.articles.length > 0,
+        );
+      }
 
       categories.forEach((category) => {
         if (category.image) {

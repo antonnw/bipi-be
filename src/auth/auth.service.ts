@@ -125,8 +125,8 @@ export class AuthService {
 
       const formattedUsername = await this.generateFormattedUsername(email);
 
-      let user = await this.prisma.user.findUnique({
-        where: { email: emailFromUsername },
+      let user = await this.prisma.user.findFirst({
+        where: { provider, providerId },
       });
 
       if (!user) {
@@ -179,7 +179,7 @@ export class AuthService {
       }
 
       await this.prisma.user.update({
-        where: { email: emailFromUsername },
+        where: { id: user.id },
         data: {
           provider,
           providerId,

@@ -14,7 +14,6 @@ export class TwitterStrategy extends PassportStrategy(Strategy, 'twitter') {
       callbackURL: process.env.APP_URL + process.env.TWITTER_CALLBACK_URL,
       includeEmail: true,
       scope: ['tweet.read', 'users.read'],
-      URL: '',
     });
   }
 

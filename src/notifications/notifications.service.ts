@@ -64,8 +64,8 @@ export class NotificationsService {
           !notification.userFrom.traveler?.image.startsWith('http')
         ) {
           notification.userFrom.traveler.image =
-            this.config.get('APP_URL') +
-            AssetsDirEnum.TRAVELER_IMAGE +
+            // this.config.get('APP_URL') +
+            // AssetsDirEnum.TRAVELER_IMAGE +
             notification.userFrom.traveler.image;
         }
 
@@ -80,8 +80,8 @@ export class NotificationsService {
 
         if (notification.article) {
           notification.article.image =
-            this.config.get('APP_URL') +
-            AssetsDirEnum.ARTICLE_IMAGE +
+            // this.config.get('APP_URL') +
+            // AssetsDirEnum.ARTICLE_IMAGE +
             notification.article.image;
         }
       });
