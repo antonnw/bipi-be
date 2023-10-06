@@ -25,20 +25,27 @@ async function bootstrap() {
 
   app.use(bodyParser.json({ limit: '50mb' }));
   app.use(bodyParser.urlencoded({ limit: '50mb', extended: true }));
-  if (process.env.APP_ENV != 'production') {
-    app.enableCors({
-      allowedHeaders: '*',
-      origin: '*',
-      methods: '*',
-      credentials: true,
-    });
-  } else {
-    app.enableCors({
-      origin: [process.env.FE_URL, process.env.FE_DOMAIN],
-      methods: ['POST', 'PUT', 'DELET', 'GET', 'PATCH'],
-      credentials: true,
-    });
-  }
+  app.enableCors({
+    allowedHeaders: '*',
+    origin: '*',
+    methods: '*',
+    credentials: true,
+  });
+  // kondisi cors dibawah masih belum bisa, sementara cross origin di enabled dari semua dulu.
+  // if (process.env.APP_ENV != 'production') {
+  //   app.enableCors({
+  //     allowedHeaders: '*',
+  //     origin: '*',
+  //     methods: '*',
+  //     credentials: true,
+  //   });
+  // } else {
+  //   app.enableCors({
+  //     origin: [process.env.FE_URL, process.env.FE_DOMAIN],
+  //     methods: ['POST', 'PUT', 'DELET', 'GET', 'PATCH'],
+  //     credentials: true,
+  //   });
+  // }
 
   app.use(
     session({
