@@ -62,8 +62,8 @@ export class ArticleCommentsService {
         !comment.user.traveler?.image.startsWith('http')
       ) {
         comment.user.traveler.image =
-          this.config.get('APP_URL') +
-          AssetsDirEnum.TRAVELER_IMAGE +
+          // this.config.get('APP_URL') +
+          // AssetsDirEnum.TRAVELER_IMAGE +
           comment.user.traveler.image;
       }
     });

@@ -5,7 +5,11 @@ import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../prisma/prisma.service';
 import { LoggerService } from 'src/logger/logger.service';
 import { FileHandlerService } from 'src/file-hander/file-handler.service';
-import { UpdateProfileDto, UpdateUserSettingDto } from './dto';
+import {
+  UpdateProfileDto,
+  UpdateUserPasswordDto,
+  UpdateUserSettingDto,
+} from './dto';
 import {
   serviceData,
   getUtcDateTime,
@@ -16,6 +20,7 @@ import {
 } from 'src/common/utils';
 import { AssetsDirEnum, ConfigEnum, ArticleStatus } from 'src/common/enum';
 import * as messages from 'src/common/messages.json';
+import * as bcrypt from 'bcryptjs';
 
 @Injectable()
 export class UsersService {
@@ -325,7 +330,7 @@ export class UsersService {
         }
 
         const currentPhotoProfile = getFileName(traveler?.image);
-        console.log(currentPhotoProfile);
+
         let uploadedFileName = '';
         if (dto.image?.filename !== currentPhotoProfile) {
           const imagePath: string = AssetsDirEnum.TRAVELER_IMAGE;
@@ -423,6 +428,67 @@ export class UsersService {
       );
     } catch (error) {
       return errorHandler(messages.eng.user['update-user-setting-fail'], error);
+    }
+  }
+
+  async updatePassword(dto: UpdateUserPasswordDto, user: User) {
+    try {
+      const findUser = await this.prisma.user.findUnique({
+        where: { id: user.id },
+      });
+
+      if (!user) {
+        return serviceData(
+          messages.eng.user['update-user-password-fail'],
+          HttpStatus.BAD_REQUEST,
+          { message: 'User not found' },
+        );
+      }
+
+      if (dto.confirmNewPassword !== dto.newPassword) {
+        return serviceData(
+          messages.eng.user['update-user-password-fail'],
+          HttpStatus.BAD_REQUEST,
+          { message: 'Confirmation password does not matches' },
+        );
+      }
+
+      const isOldPasswordMatches = await bcrypt.compare(
+        dto.oldPassword,
+        findUser.password,
+      );
+
+      if (!isOldPasswordMatches) {
+        return serviceData(
+          messages.eng.user['update-user-password-fail'],
+          HttpStatus.BAD_REQUEST,
+          { message: 'Your old password wrong!' },
+        );
+      }
+
+      const encryptedPassword = await bcrypt.hash(
+        dto.newPassword,
+        ConfigEnum.PASSWORD_SALT,
+      );
+
+      const updateUserPassword = await this.prisma.user.update({
+        where: { id: user.id },
+        data: {
+          password: encryptedPassword,
+          updatedAt: getUtcDateTime(),
+        },
+      });
+
+      return serviceData(
+        messages.eng.user['update-user-password-success'],
+        HttpStatus.OK,
+        updateUserPassword,
+      );
+    } catch (error) {
+      return errorHandler(
+        messages.eng.user['update-user-password-fail'],
+        error,
+      );
     }
   }
 
@@ -670,8 +736,8 @@ export class UsersService {
 
     if (user.traveler?.image && !user.traveler?.image.startsWith('http')) {
       user.traveler.image =
-        this.config.get('APP_URL') +
-        AssetsDirEnum.TRAVELER_IMAGE +
+        // this.config.get('APP_URL') +
+        // AssetsDirEnum.TRAVELER_IMAGE +
         user.traveler.image;
     }
 

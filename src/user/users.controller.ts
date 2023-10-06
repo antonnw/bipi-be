@@ -20,7 +20,11 @@ import { LocalFilesInterceptor } from 'src/common/interceptors';
 import { AssetsDirEnum } from 'src/common/enum';
 import { UsersService } from './users.service';
 import { LoggerService } from 'src/logger/logger.service';
-import { UpdateProfileDto, UpdateUserSettingDto } from './dto';
+import {
+  UpdateProfileDto,
+  UpdateUserPasswordDto,
+  UpdateUserSettingDto,
+} from './dto';
 
 @Controller('users')
 export class UsersController {
@@ -150,6 +154,29 @@ export class UsersController {
       serviceData.activity,
       'Users',
       'updateSetting',
+      serviceData['errorNotes'],
+      user,
+    );
+
+    return response.status(serviceData.res.code).json(serviceData.res);
+  }
+
+  @UseGuards(JwtGuard)
+  @Patch('settings/password')
+  async updatePassword(
+    @GetUser() user: User,
+    @Body() dto: UpdateUserPasswordDto,
+    @Req() request: Request,
+    @Res() response: Response,
+  ) {
+    const serviceData = await this.usersService.updatePassword(dto, user);
+
+    await this.loggerService.logToDatabase(
+      request,
+      serviceData.res,
+      serviceData.activity,
+      'Users',
+      'updatePassword',
       serviceData['errorNotes'],
       user,
     );
