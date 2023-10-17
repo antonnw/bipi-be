@@ -36,7 +36,7 @@ export class NotificationsService {
     });
   }
 
-  async findAll(query, user: User) {
+  async findAll(query: any, user: User) {
     try {
       const notifications: any = await this.prisma.notification.findMany({
         where: {

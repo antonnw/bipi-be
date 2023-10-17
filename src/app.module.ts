@@ -19,6 +19,7 @@ import { AppConfigModule } from 'src/app-config/app-config.module';
 import { NotificationsModule } from 'src/notifications/notifications.module';
 import { envValidationSchema } from './common/utils';
 import { LimitListMiddleware, LogsMiddleware } from './common/middlewares';
+import { MailModule } from './mail/mail.module';
 
 @Module({
   imports: [
@@ -40,6 +41,7 @@ import { LimitListMiddleware, LogsMiddleware } from './common/middlewares';
     AppConfigModule,
     NotificationsModule,
     UsersModule,
+    MailModule,
   ],
 })
 export class AppModule implements NestModule {

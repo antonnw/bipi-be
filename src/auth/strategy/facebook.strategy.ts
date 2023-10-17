@@ -21,12 +21,15 @@ export class FacebookStrategy extends PassportStrategy(Strategy, 'facebook') {
     profile: Profile,
     done: (err: any, user: any, info?: any) => void,
   ): Promise<any> {
-    const { id, emails, username, name } = profile;
+    const { id, emails, username, name, profileUrl } = profile;
 
     const user = {
       provider: 'facebook',
       providerId: id,
-      email: name?.familyName,
+      email: emails?.values || name?.givenName,
+      name: name?.givenName + ' ' + name?.familyName,
+      username: username || name?.givenName,
+      photo: profileUrl,
     };
 
     done(null, user);
