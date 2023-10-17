@@ -72,11 +72,14 @@ export class AuthController {
   @Get('google/callback')
   @UseGuards(GoogleOauthGuard)
   async googleAuthCallback(@Req() request, @Res() response: Response) {
-    const { email, provider, providerId } = request.user;
+    const { email, name, username, provider, providerId, photo } = request.user;
     const serviceData = await this.authService.loginWithProvider({
       email,
+      name,
+      username,
       provider,
       providerId,
+      photo,
     });
 
     await this.loggerService.logToDatabase(
@@ -93,7 +96,7 @@ export class AuthController {
     }
     const tokenQueryParam = encodeURIComponent(JSON.stringify(serviceData.res));
 
-    const redirectUrl = `${process.env.FE_URL}?status=${serviceData.res.code}&token=${tokenQueryParam}`;
+    const redirectUrl = `${process.env.FE_DOMAIN}?status=${serviceData.res.code}&token=${tokenQueryParam}`;
     return response.redirect(redirectUrl);
   }
 
@@ -105,11 +108,14 @@ export class AuthController {
   @Get('facebook/callback')
   @UseGuards(FacebookGuard)
   async facebookAuthCallback(@Req() request, @Res() response: Response) {
-    const { email, provider, providerId } = request.user;
+    const { email, name, username, provider, providerId, photo } = request.user;
     const serviceData = await this.authService.loginWithProvider({
       email,
+      name,
+      username,
       provider,
       providerId,
+      photo,
     });
 
     await this.loggerService.logToDatabase(
@@ -126,7 +132,7 @@ export class AuthController {
     }
     const tokenQueryParam = encodeURIComponent(JSON.stringify(serviceData.res));
 
-    const redirectUrl = `${process.env.FE_URL}?status=${serviceData.res.code}&token=${tokenQueryParam}`;
+    const redirectUrl = `${process.env.FE_DOMAIN}?status=${serviceData.res.code}&token=${tokenQueryParam}`;
     return response.redirect(redirectUrl);
   }
 
@@ -138,12 +144,15 @@ export class AuthController {
   @Get('twitter/callback')
   @UseGuards(TwitterGuard)
   async twitterAuthCallback(@Req() request, @Res() response: Response) {
-    const { email, provider, providerId } = request.user;
+    const { email, name, username, provider, providerId, photo } = request.user;
 
     const serviceData = await this.authService.loginWithProvider({
       email,
+      name,
+      username,
       provider,
       providerId,
+      photo,
     });
 
     await this.loggerService.logToDatabase(
@@ -151,7 +160,7 @@ export class AuthController {
       serviceData.res,
       serviceData.activity,
       'Auth',
-      'login twiiter',
+      'login twitter',
       serviceData['errorNotes'],
     );
 
@@ -160,7 +169,7 @@ export class AuthController {
     }
     const tokenQueryParam = encodeURIComponent(JSON.stringify(serviceData.res));
 
-    const redirectUrl = `${process.env.FE_URL}?status=${serviceData.res.code}&token=${tokenQueryParam}`;
+    const redirectUrl = `${process.env.FE_DOMAIN}?status=${serviceData.res.code}&token=${tokenQueryParam}`;
     return response.redirect(redirectUrl);
   }
 }

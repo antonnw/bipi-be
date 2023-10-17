@@ -23,12 +23,15 @@ export class TwitterStrategy extends PassportStrategy(Strategy, 'twitter') {
     profile: any,
     done: (err: any, user: any, info?: any) => void,
   ): Promise<any> {
-    const { id, username, emails } = profile;
+    const { id, username, displayName, emails, photos } = profile;
 
     const user = {
       provider: 'twitter',
       providerId: id,
-      email: username,
+      email: emails?.value || username,
+      name: displayName,
+      username,
+      photo: photos[0]?.value,
     };
 
     done(null, user);

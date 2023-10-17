@@ -6,7 +6,7 @@ import * as bcrypt from 'bcryptjs';
 import * as passwordGenerator from 'generate-password';
 
 import { PrismaService } from '../prisma/prisma.service';
-import { LoginDto, RegisterDto } from './dto';
+import { LoginDto, LoginProviderDto, RegisterDto } from './dto';
 import {
   serviceData,
   getUtcDateTime,
@@ -17,6 +17,7 @@ import { ConfigEnum } from 'src/common/enum';
 import { Traveler } from '@prisma/client';
 
 import { getUsername } from 'src/common/utils';
+import * as messages from 'src/common/messages.json';
 @Injectable()
 export class AuthService {
   constructor(
@@ -37,7 +38,12 @@ export class AuthService {
         throw 'Credentials incorrect';
 
       return serviceData('Login Success', HttpStatus.OK, {
-        access_token: await this.signToken(user.id, user.email, user.username),
+        access_token: await this.signToken(
+          user.id,
+          user.email,
+          user.username,
+          user.isAdmin,
+        ),
       });
     } catch (error) {
       return serviceData('Login Failed', HttpStatus.FORBIDDEN, null, error);
@@ -47,6 +53,27 @@ export class AuthService {
   async register(dto: RegisterDto) {
     try {
       return await this.prisma.$transaction(async (tx) => {
+        const IsUsernameExist = await this.isUsernameExist(dto.username);
+        const IsEmailExist = await tx.user.findUnique({
+          where: { email: dto.email },
+        });
+
+        if (IsUsernameExist) {
+          return serviceData(
+            messages.eng.user['register-user-fail'],
+            HttpStatus.BAD_REQUEST,
+            { message: 'Username already Exist' },
+          );
+        }
+
+        if (IsEmailExist) {
+          return serviceData(
+            messages.eng.user['register-user-fail'],
+            HttpStatus.BAD_REQUEST,
+            { message: 'Email already Exist' },
+          );
+        }
+
         const password = await bcrypt.hash(
           dto.password,
           ConfigEnum.PASSWORD_SALT,
@@ -62,7 +89,7 @@ export class AuthService {
         const user = await tx.user.create({
           data: {
             email: dto.email,
-            username: dto.email.split('@')[0] + '-' + randomString(8),
+            username: dto.username,
             password,
             isTraveler: true,
             createdAt: getUtcDateTime(),
@@ -98,6 +125,7 @@ export class AuthService {
             user.id,
             user.email,
             user.username,
+            user.isAdmin,
           ),
         });
       });
@@ -117,13 +145,26 @@ export class AuthService {
     }
   }
 
-  async loginWithProvider({ email, provider, providerId }) {
+  async loginWithProvider({
+    email,
+    provider,
+    providerId,
+    name,
+    username,
+    photo,
+  }: LoginProviderDto) {
     try {
       const emailFromUsername = email.includes('@')
         ? email
         : getUsername(email);
 
-      const formattedUsername = await this.generateFormattedUsername(email);
+      let formattedUsername: string;
+      const usernameExist = await this.isUsernameExist(username);
+      if (!usernameExist) {
+        formattedUsername = username;
+      } else {
+        formattedUsername = await this.generateFormattedUsername(username);
+      }
 
       let user = await this.prisma.user.findFirst({
         where: { provider, providerId },
@@ -144,18 +185,18 @@ export class AuthService {
         user = await this.prisma.user.create({
           data: {
             email: emailFromUsername,
-            // username: await bcrypt.hash('username', ConfigEnum.PASSWORD_SALT),
             username: formattedUsername,
             password: encryptedPassword,
+            isTraveler: true,
             createdAt: getUtcDateTime(),
           },
         });
 
         await this.prisma.traveler.create({
           data: {
-            name: '',
+            name: name,
             phone: '',
-            image: '',
+            image: photo || '',
             user: {
               connect: { id: user.id },
             },
@@ -187,7 +228,12 @@ export class AuthService {
       });
 
       return serviceData('Login Success', HttpStatus.OK, {
-        access_token: await this.signToken(user.id, user.email, user.username),
+        access_token: await this.signToken(
+          user.id,
+          user.email,
+          user.username,
+          user.isAdmin,
+        ),
       });
     } catch (error) {
       return serviceData('Login Failed', HttpStatus.FORBIDDEN, null, error);
@@ -198,11 +244,13 @@ export class AuthService {
     userId: string,
     email: string,
     username: string,
+    isAdmin: boolean,
   ): Promise<string> {
     const payload = {
       id: userId,
       email,
       username,
+      is_admin: isAdmin,
     };
 
     const secret = this.config.get('JWT_SECRET');
@@ -225,10 +273,10 @@ export class AuthService {
 
   async generateFormattedUsername(username: string) {
     let formattedUsername = getUsername(username);
-    const randomChar = randomString(7 - getUsername(username).length);
+    const randomChar = randomString(8 - getUsername(username).length, true);
 
     while (await this.isUsernameExist(formattedUsername)) {
-      formattedUsername = formattedUsername + '-' + randomChar;
+      formattedUsername = formattedUsername + randomChar;
     }
 
     return formattedUsername;

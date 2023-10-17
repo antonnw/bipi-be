@@ -783,7 +783,7 @@ export class ArticlesService {
       let categories: any = await this.prisma.category.findMany({
         where: {
           isDeleted: false,
-          NOT: { name: 'news' },
+          ...(!query.is_admin && { NOT: { name: 'news' } }),
           ...(query.country && {
             categoryCountryImages: {
               some: { country: { name: query.country } },
