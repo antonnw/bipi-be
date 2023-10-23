@@ -71,7 +71,7 @@ export class AuthController {
 
   @Get('google/callback')
   @UseGuards(GoogleOauthGuard)
-  async googleAuthCallback(@Req() request, @Res() response: Response) {
+  async googleAuthCallback(@Req() request: any, @Res() response: Response) {
     const { email, name, username, provider, providerId, photo } = request.user;
     const serviceData = await this.authService.loginWithProvider({
       email,
@@ -107,7 +107,7 @@ export class AuthController {
 
   @Get('facebook/callback')
   @UseGuards(FacebookGuard)
-  async facebookAuthCallback(@Req() request, @Res() response: Response) {
+  async facebookAuthCallback(@Req() request: any, @Res() response: Response) {
     const { email, name, username, provider, providerId, photo } = request.user;
     const serviceData = await this.authService.loginWithProvider({
       email,
@@ -143,7 +143,7 @@ export class AuthController {
 
   @Get('twitter/callback')
   @UseGuards(TwitterGuard)
-  async twitterAuthCallback(@Req() request, @Res() response: Response) {
+  async twitterAuthCallback(@Req() request: any, @Res() response: Response) {
     const { email, name, username, provider, providerId, photo } = request.user;
 
     const serviceData = await this.authService.loginWithProvider({

@@ -84,4 +84,12 @@ export class CreateArticleDto {
   @IsArray()
   @IsOptional()
   gallery: { filename: string; base64: string; imageCaption: string }[];
+
+  @IsString()
+  @IsOptional()
+  SEOKeyword: string;
+
+  @IsString()
+  @IsOptional()
+  SEODescription: string;
 }
