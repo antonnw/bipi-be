@@ -87,6 +87,10 @@ export class ArticlesService {
               ...(dto.placeAddress && { placeAddress: dto.placeAddress }),
               ...(dto.placeLatitude && { placeLatitude: dto.placeLatitude }),
               ...(dto.placeLongitude && { placeLongitude: dto.placeLongitude }),
+              ...(dto.SEOKeyword && { SEOKeyword: dto.SEOKeyword }),
+              ...(dto.SEODescription && {
+                SEODescription: dto.SEODescription,
+              }),
               createdBy: user.id,
               createdAt: getUtcDateTime(),
               updatedAt: getUtcDateTime(),
@@ -549,6 +553,10 @@ export class ArticlesService {
               ...(dto.placeAddress && { placeAddress: dto.placeAddress }),
               ...(dto.placeLatitude && { placeLatitude: dto.placeLatitude }),
               ...(dto.placeLongitude && { placeLongitude: dto.placeLongitude }),
+              ...(dto.SEOKeyword && { SEOKeyword: dto.SEOKeyword }),
+              ...(dto.SEODescription && {
+                SEODescription: dto.SEODescription,
+              }),
               updatedBy: user.id,
               updatedAt: getUtcDateTime(),
               tags: {

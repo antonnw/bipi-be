@@ -7,6 +7,6 @@ export enum AssetsDirEnum {
   CATEGORY_ICON = 'assets/images/category-images/',
   // FTP DIRECTORY
   DELETED_FOLDER_FTP = 'deleted/',
-  ARTICLE_IMAGE_FTP = '/bipi.asia/drive/articles/',
-  TRAVELER_IMAGE_FTP = '/bipi.asia/drive/travelers/',
+  ARTICLE_IMAGE_FTP = '/bipi.world/drive/articles/',
+  TRAVELER_IMAGE_FTP = '/bipi.world/drive/travelers/',
 }

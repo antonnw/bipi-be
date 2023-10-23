@@ -11,7 +11,7 @@ export class FacebookStrategy extends PassportStrategy(Strategy, 'facebook') {
       clientSecret: process.env.FACEBOOK_CLIENT_SECRET,
       callbackURL: process.env.APP_URL + process.env.FACEBOOK_CALLBACK_URL,
       enableProof: true,
-      profileFields: ['id', 'emails', 'name'],
+      profileFields: ['id', 'emails', 'name', 'displayName', 'photos'],
     });
   }
 
@@ -21,15 +21,15 @@ export class FacebookStrategy extends PassportStrategy(Strategy, 'facebook') {
     profile: Profile,
     done: (err: any, user: any, info?: any) => void,
   ): Promise<any> {
-    const { id, emails, username, name, profileUrl } = profile;
-
+    const { id, emails, username, name, profileUrl, photos, displayName } =
+      profile;
     const user = {
       provider: 'facebook',
       providerId: id,
       email: emails?.values || name?.givenName,
-      name: name?.givenName + ' ' + name?.familyName,
+      name: displayName || name?.givenName + ' ' + name?.familyName,
       username: username || name?.givenName,
-      photo: profileUrl,
+      photo: photos[0].value,
     };
 
     done(null, user);
