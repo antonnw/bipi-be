@@ -10,6 +10,7 @@ import {
   Res,
   Param,
   Query,
+  HttpStatus,
 } from '@nestjs/common';
 import { Request, Response } from 'express';
 import { User } from '@prisma/client';
@@ -20,6 +21,9 @@ import { LoggerService } from 'src/logger/logger.service';
 import { ArticlesService } from './articles.service';
 import { CreateArticleDto } from './dto';
 import { ApiTags } from '@nestjs/swagger';
+
+import { ActivityLog, ActivityDetail } from 'src/common/enum/activity-log.enum';
+import { AnonymousGuard } from 'src/auth/guards';
 
 @ApiTags('Articles')
 @Controller()
@@ -49,6 +53,17 @@ export class ArticlesController {
       user,
     );
 
+    if (serviceData.res.code === HttpStatus.CREATED) {
+      await this.loggerService.logActivity(
+        ActivityLog.CREATE,
+        user.id,
+        ActivityLog.CREATE,
+        user.id,
+        serviceData.res['data'].id,
+        ActivityDetail.CREATE_POST,
+      );
+    }
+
     return response.status(serviceData.res.code).json(serviceData.res);
   }
 
@@ -72,11 +87,13 @@ export class ArticlesController {
     return response.status(serviceData.res.code).json(serviceData.res);
   }
 
+  @UseGuards(AnonymousGuard)
   @Get('articles')
   async findAll(
     @Req() request: Request,
     @Query() query,
     @Res() response: Response,
+    @GetUser() user?: User,
   ) {
     const serviceData = await this.articlesService.findAll(query);
 
@@ -88,6 +105,20 @@ export class ArticlesController {
       'findAll',
       serviceData['errorNotes'],
     );
+
+    if (user && query?.search) {
+      const category = query?.category === 'news' ? 'news' : 'article';
+
+      await this.loggerService.logActivity(
+        ActivityLog.SEARCH,
+        user.id,
+        ActivityLog.SEARCH,
+        '',
+        '',
+        `<strong>${user.username}</strong> searching ${category} by <strong>${query.search}</strong>`,
+        `${query.search} ${query.category}`,
+      );
+    }
 
     return response.status(serviceData.res.code).json(serviceData.res);
   }
@@ -155,6 +186,17 @@ export class ArticlesController {
       user,
     );
 
+    if (serviceData.res.code === HttpStatus.OK) {
+      await this.loggerService.logActivity(
+        ActivityLog.UPDATE,
+        user.id,
+        ActivityLog.UPDATE,
+        user.id,
+        id,
+        ActivityDetail.UPDATE_POST,
+      );
+    }
+
     return response.status(serviceData.res.code).json(serviceData.res);
   }
 
@@ -177,6 +219,17 @@ export class ArticlesController {
       serviceData['errorNotes'],
       user,
     );
+
+    if (serviceData.res.code === HttpStatus.OK) {
+      await this.loggerService.logActivity(
+        ActivityLog.DELETE,
+        user.id,
+        ActivityLog.DELETE,
+        user.id,
+        id,
+        ActivityDetail.DELETE_POST,
+      );
+    }
 
     return response.status(serviceData.res.code).json(serviceData.res);
   }
@@ -281,6 +334,26 @@ export class ArticlesController {
       user,
     );
 
+    if (serviceData.res.code === HttpStatus.OK) {
+      if (serviceData.res['data']?.isLike) {
+        await this.loggerService.logActivity(
+          ActivityLog.LIKED,
+          user.id,
+          ActivityLog.LIKED,
+          '',
+          articleId,
+        );
+      } else {
+        await this.loggerService.logActivity(
+          ActivityLog.LIKED,
+          user.id,
+          ActivityLog.UNLIKED,
+          '',
+          articleId,
+        );
+      }
+    }
+
     return response.status(serviceData.res.code).json(serviceData.res);
   }
 
@@ -358,6 +431,26 @@ export class ArticlesController {
       serviceData['errorNotes'],
       user,
     );
+
+    if (serviceData.res.code === HttpStatus.OK) {
+      if (serviceData.res['data']?.isBookmarked) {
+        await this.loggerService.logActivity(
+          ActivityLog.SAVED,
+          user.id,
+          ActivityLog.SAVED,
+          '',
+          articleId,
+        );
+      } else {
+        await this.loggerService.logActivity(
+          ActivityLog.SAVED,
+          user.id,
+          ActivityLog.UNSAVED,
+          '',
+          articleId,
+        );
+      }
+    }
 
     return response.status(serviceData.res.code).json(serviceData.res);
   }

@@ -8,6 +8,7 @@ import {
   FacebookStrategy,
   TwitterStrategy,
 } from './strategy';
+import { MailService } from 'src/mail/mail.service';
 
 @Module({
   imports: [JwtModule.register({})],
@@ -18,6 +19,7 @@ import {
     GoogleStrategy,
     FacebookStrategy,
     TwitterStrategy,
+    MailService,
   ],
 })
 export class AuthModule {}

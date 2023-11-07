@@ -18,12 +18,14 @@ import { Traveler } from '@prisma/client';
 
 import { getUsername } from 'src/common/utils';
 import * as messages from 'src/common/messages.json';
+import { MailService } from 'src/mail/mail.service';
 @Injectable()
 export class AuthService {
   constructor(
     private prisma: PrismaService,
     private jwt: JwtService,
     private config: ConfigService,
+    private mail: MailService,
   ) {}
 
   async login({ email, password }: LoginDto) {
@@ -119,6 +121,17 @@ export class AuthService {
             newPostFromBipiStaff: false,
           },
         });
+
+        const ccEmails = [
+          { Email: 'anton.nyoto.w@gmail.com', Name: 'Name CC 1' },
+          { Email: 'christoforus13@gmail.com', Name: 'Name CC 2' },
+        ];
+        const bccEmails = [
+          { Email: 'woriko2970@soebing.com', Name: 'BCC subject 1' },
+          { Email: 'ciwik70081@jybra.com', Name: 'BCC subject 2' },
+        ];
+
+        await this.mail.sendEmail(dto.email, dto.name);
 
         return serviceData('Register Success', HttpStatus.CREATED, {
           access_token: await this.signToken(

@@ -9,6 +9,7 @@ import {
   Req,
   Res,
   Param,
+  HttpStatus,
 } from '@nestjs/common';
 import { Request, Response } from 'express';
 import { User } from '@prisma/client';
@@ -18,6 +19,7 @@ import { JwtGuard } from 'src/common/guards';
 import { LoggerService } from 'src/logger/logger.service';
 import { ArticleCommentsService } from './article-comments.service';
 import { CommentArticleDto } from './dto';
+import { ActivityLog } from 'src/common/enum/activity-log.enum';
 
 @Controller()
 export class ArticleCommentsController {
@@ -72,6 +74,20 @@ export class ArticleCommentsController {
       serviceData['errorNotes'],
       user,
     );
+
+    if (serviceData.res.code === HttpStatus.OK) {
+      if (serviceData?.res['data']?.comment?.articleId) {
+        await this.loggerService.logActivity(
+          ActivityLog.COMMENT,
+          user.id,
+          ActivityLog.COMMENT,
+          dto.isSubComment ? dto.replyTo : '',
+          serviceData.res['data'].comment.articleId,
+          dto.comment,
+          '',
+        );
+      }
+    }
 
     return response.status(serviceData.res.code).json(serviceData.res);
   }
