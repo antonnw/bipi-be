@@ -4,6 +4,7 @@ import { User } from '@prisma/client';
 
 import { PrismaService } from 'src/prisma/prisma.service';
 import { getUtcDateTime } from 'src/common/utils/get-utc-datetime';
+import { ActivityLog } from 'src/common/enum/activity-log.enum';
 
 @Injectable()
 export class LoggerService {
@@ -53,5 +54,52 @@ export class LoggerService {
         },
       },
     });
+  }
+
+  async logActivity(
+    type: string,
+    userId: string,
+    activity: string,
+    userTarget?: string,
+    target?: string,
+    detailActivity?: string,
+    keyword?: string,
+  ) {
+    let checkLog: any;
+
+    if (type === ActivityLog.LIKED || type === ActivityLog.SAVED) {
+      checkLog = await this.prisma.activityLog.findFirst({
+        where: { userId, targetId: target, activity: type },
+      });
+    }
+
+    if (checkLog) {
+      await this.prisma.activityLog.update({
+        where: { id: checkLog?.id },
+        data: {
+          updatedAt: getUtcDateTime(),
+          updatedBy: userId,
+          ...(activity === ActivityLog.LIKED && { isDeleted: false }),
+          ...(activity === ActivityLog.UNLIKED && { isDeleted: true }),
+          ...(activity === ActivityLog.SAVED && { isDeleted: false }),
+          ...(activity === ActivityLog.UNSAVED && { isDeleted: true }),
+        },
+      });
+    } else {
+      await this.prisma.activityLog.create({
+        data: {
+          userFrom: {
+            connect: { id: userId },
+          },
+          userTo: { connect: { id: userTarget !== '' ? userTarget : userId } },
+          targetId: target,
+          activity: activity,
+          detailActivity,
+          keyword,
+          createdAt: getUtcDateTime(),
+          createdBy: userId,
+        },
+      });
+    }
   }
 }

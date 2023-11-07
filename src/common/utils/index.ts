@@ -7,3 +7,4 @@ export * from './reading-time';
 export * from './random-string';
 export * from './constants';
 export * from './get-file-name';
+export * from './hide-word';

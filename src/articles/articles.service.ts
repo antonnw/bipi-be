@@ -735,8 +735,6 @@ export class ArticlesService {
         },
       });
 
-      // this.fileHandler.moveAssetFile(imagePath, article.image, true);
-
       const featuredFileName: string = getFileName(article.image);
 
       const isFileFeaturedExist = await this.fileHandler.checkAssetFTPExist(
@@ -744,7 +742,6 @@ export class ArticlesService {
       );
 
       if (isFileFeaturedExist) {
-        // await this.fileHandler.removeAssetFTP(remotePath + featuredFileName);
         await this.fileHandler.moveAssetFTP(remotePath, featuredFileName, true);
       }
 
@@ -1222,6 +1219,7 @@ export class ArticlesService {
           return serviceData(
             messages.eng.article['article-already-bookmarked'],
             HttpStatus.OK,
+            { isBookmarked: false },
           );
         }
 
@@ -1259,6 +1257,7 @@ export class ArticlesService {
         return serviceData(
           messages.eng.article['bookmark-article-success'],
           HttpStatus.OK,
+          { isBookmarked: true },
         );
       });
     } catch (error) {

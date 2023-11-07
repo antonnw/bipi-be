@@ -33,20 +33,23 @@ model User {
   deletedAt DateTime? @map("deleted_at")
   isDeleted Boolean   @default(false) @map("is_deleted")
 
-  traveler          Traveler?
-  merchant          Merchant[]
-  reviews           Review[]
-  wishlists         Wishlist[]
-  articles          Article[]
-  articleComments   ArticleComment[]
-  articleFavorites  ArticleFavorite[]
-  articleBookmarks  ArticleBookmark[]
-  articleStatistics ArticleStatistic[]
-  commentLikes      CommentLike[]
-  notificationsFrom Notification[]     @relation("userFrom")
-  notifications     Notification[]     @relation("userTo")
-  apiLogs           ApiLog[]
-  userSetting       UserSetting?
+  traveler            Traveler?
+  merchant            Merchant[]
+  reviews             Review[]
+  wishlists           Wishlist[]
+  articles            Article[]
+  articleComments     ArticleComment[]
+  articleFavorites    ArticleFavorite[]
+  articleBookmarks    ArticleBookmark[]
+  articleStatistics   ArticleStatistic[]
+  commentLikes        CommentLike[]
+  notificationsFrom   Notification[]     @relation("userFrom")
+  notifications       Notification[]     @relation("userTo")
+  apiLogs             ApiLog[]
+  userSetting         UserSetting?
+
+  activityLogs        ActivityLog[]      @relation("userFrom")
+  activityLogsTarget  ActivityLog[]      @relation("userTo")
 
   @@map("bp_user")
 }
@@ -538,4 +541,25 @@ model ApiLog {
   isDeleted       Boolean   @default(false) @map("is_deleted")
 
   @@map("bp_api_log")
+}
+
+model ActivityLog {
+  id                String    @id @default(uuid()) @db.VarChar(50)
+  userId            String    @map("user_id") @db.VarChar(50)
+  userFrom          User      @relation("userFrom", fields: userId, references: [id])
+  userIdTarget      String?   @map("user_id_target") @db.VarChar(50)
+  userTo            User?     @relation("userTo", fields: userIdTarget, references: [id])
+  targetId          String?   @map("target_id") @db.VarChar(50)
+  activity          String    @db.VarChar(200)
+  detailActivity    String?   @map("detail_activity") @db.VarChar(200)
+  keyword           String?   @db.VarChar(50)
+  createdBy         String    @map("created_by") @db.VarChar(50)
+  updatedBy         String?   @map("updated_by") @db.VarChar(50)
+  deletedBy         String?   @map("deleted_by") @db.VarChar(50)
+  createdAt         DateTime  @default(now()) @map("created_at")
+  updatedAt         DateTime? @default(now()) @map("updated_at")
+  deletedAt         DateTime? @map("deleted_at")
+  isDeleted         Boolean   @default(false) @map("is_deleted")
+
+  @@map("bp_activity_log")
 }

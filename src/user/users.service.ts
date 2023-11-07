@@ -21,6 +21,7 @@ import {
 import { AssetsDirEnum, ConfigEnum, ArticleStatus } from 'src/common/enum';
 import * as messages from 'src/common/messages.json';
 import * as bcrypt from 'bcryptjs';
+import { ActivityLog as activityEnum } from 'src/common/enum/activity-log.enum';
 
 @Injectable()
 export class UsersService {
@@ -689,6 +690,61 @@ export class UsersService {
       );
     } catch (error) {
       return errorHandler(messages.eng.user['get-user-statistic-fail'], error);
+    }
+  }
+
+  async activityLogs(user: User, activityType: string) {
+    try {
+      const activityLogs = await this.prisma.activityLog.findMany({
+        where: {
+          userId: user.id,
+          isDeleted: false,
+          activity: activityType,
+        },
+        orderBy: {
+          createdAt: 'desc',
+        },
+      });
+
+      activityLogs.forEach(async (activity: any) => {
+        activity.relationPost = await this.prisma.article.findFirst({
+          where: { id: activity.targetId },
+        });
+
+        const userFrom = await this.prisma.user.findFirst({
+          where: { id: user.id, isDeleted: false },
+          include: { traveler: true },
+        });
+
+        activity.userFrom = this.deletePasswordAndGenerateImageUrl(userFrom);
+
+        // fetching article / news data when activity is not search
+        if (
+          activityType !== activityEnum.SEARCH.toLowerCase() &&
+          activityType !== activityEnum.UPDATE_PROFILE.toLowerCase() &&
+          activityType !== activityEnum.UPDATE_PROFILE_SETTING.toLowerCase() &&
+          activityType !== activityEnum.UPDATE_PASSWORD.toLowerCase()
+        ) {
+          const postOwner = await this.prisma.user.findFirst({
+            where: { id: activity.relationPost.userId, isDeleted: false },
+            include: { traveler: true },
+          });
+
+          activity.relationPost.user =
+            this.deletePasswordAndGenerateImageUrl(postOwner);
+        }
+      });
+
+      return serviceData(
+        messages.eng.user['get-user-activity-logs-success'],
+        HttpStatus.OK,
+        activityLogs,
+      );
+    } catch (error) {
+      return errorHandler(
+        messages.eng.user['get-user-activity-logs-fail'],
+        error,
+      );
     }
   }
 

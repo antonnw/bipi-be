@@ -2,6 +2,8 @@ import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { Client, SendEmailV3_1, LibraryResponse } from 'node-mailjet';
+import * as fs from 'fs/promises';
+import * as handlebars from 'handlebars';
 
 @Injectable()
 export class MailService {
@@ -14,27 +16,46 @@ export class MailService {
     });
   }
 
-  async sendEmail() {
-    const data: SendEmailV3_1.Body = {
-      Messages: [
+  async sendEmail(
+    userEmail: string,
+    userName: string,
+    isCc?: boolean,
+    isBcc?: boolean,
+    ccEmails?: { Email: string; Name: string }[],
+    bbcEmails?: { Email: string; Name: string }[],
+  ) {
+    const templatePath = 'src/mail/templates/mail-register.html';
+    const templateHtml = await fs.readFile(templatePath, 'utf-8');
+
+    const compiledTemplate = handlebars.compile(templateHtml);
+    const templateEmail = compiledTemplate({ userName });
+
+    const message: SendEmailV3_1.Message = {
+      From: {
+        Email: process.env.EMAIL_ADDRESS,
+        Name: process.env.EMAIL_NAME,
+      },
+      To: [
         {
-          From: {
-            Email: 'sideofworld13@gmail.com',
-            Name: 'Mailjet Pilot',
-          },
-          To: [
-            {
-              Email: 'tjahja.lol43@gmail.com',
-              Name: 'passenger 1',
-            },
-          ],
-          Subject: 'Your email flight plan!',
-          TextPart:
-            'Dear passenger 1, welcome to Mailjet! May the delivery force be with you!',
-          HTMLPart:
-            '<h3>Dear passenger 1, welcome to <a href="https://www.mailjet.com/">Mailjet</a>!</h3><br />May the delivery force be with you!',
+          Email: userEmail,
+          Name: userName,
         },
       ],
+      Subject: process.env.EMAIL_SUBJECT,
+      TextPart: 'Thank you for registering at Bipi World!',
+      HTMLPart: `${templateEmail}`,
+    };
+
+    if (isCc && ccEmails.length > 0) {
+      message.Cc = ccEmails;
+    }
+
+    if (isBcc && bbcEmails.length > 0) {
+      message.Bcc = bbcEmails;
+    }
+
+    const data: SendEmailV3_1.Body = {
+      Messages: [message],
     };
 
     try {

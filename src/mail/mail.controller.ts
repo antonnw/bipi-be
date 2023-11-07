@@ -13,7 +13,7 @@ export class MailController {
 
   @Post('send')
   async sendEmail(@Req() request: Request, @Res() response: Response) {
-    const serviceData = await this.mailService.sendEmail();
+    const serviceData = await this.mailService.sendEmail('', '');
 
     return response.json(serviceData);
   }

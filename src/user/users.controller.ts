@@ -10,6 +10,7 @@ import {
   Param,
   UseInterceptors,
   UploadedFile,
+  HttpStatus,
 } from '@nestjs/common';
 import { Request, Response, Express } from 'express';
 import { User } from '@prisma/client';
@@ -25,6 +26,9 @@ import {
   UpdateUserPasswordDto,
   UpdateUserSettingDto,
 } from './dto';
+
+import { ActivityLog, ActivityDetail } from 'src/common/enum/activity-log.enum';
+import { HideWord } from 'src/common/utils';
 
 @Controller('users')
 export class UsersController {
@@ -135,6 +139,17 @@ export class UsersController {
       user,
     );
 
+    if (serviceData.res.code === HttpStatus.OK) {
+      await this.loggerService.logActivity(
+        ActivityLog.UPDATE_PROFILE,
+        user.id,
+        ActivityLog.UPDATE_PROFILE,
+        user.id,
+        '',
+        `${ActivityDetail.UPDATE_PROFILE}.`,
+      );
+    }
+
     return response.status(serviceData.res.code).json(serviceData.res);
   }
 
@@ -158,6 +173,17 @@ export class UsersController {
       user,
     );
 
+    if (serviceData.res.code === HttpStatus.OK) {
+      await this.loggerService.logActivity(
+        ActivityLog.UPDATE_PROFILE_SETTING,
+        user.id,
+        ActivityLog.UPDATE_PROFILE_SETTING,
+        user.id,
+        '',
+        `${ActivityDetail.UPDATE_PROFILE_SETTING} { recommendedReading: ${dto.recommendedReading}, newPostFromBipiStaff: ${dto.newPostFromBipiStaff}, allowEmailNotification: ${dto.allowEmailNotification} }.`,
+      );
+    }
+
     return response.status(serviceData.res.code).json(serviceData.res);
   }
 
@@ -180,6 +206,17 @@ export class UsersController {
       serviceData['errorNotes'],
       user,
     );
+
+    if (serviceData.res.code === HttpStatus.OK) {
+      await this.loggerService.logActivity(
+        ActivityLog.UPDATE_PASSWORD,
+        user.id,
+        ActivityLog.UPDATE_PASSWORD,
+        user.id,
+        '',
+        `${ActivityDetail.UPDATE_PASSWORD} ${HideWord(dto.newPassword)}.`,
+      );
+    }
 
     return response.status(serviceData.res.code).json(serviceData.res);
   }
@@ -225,6 +262,37 @@ export class UsersController {
       serviceData.activity,
       'Users',
       'articlesStatistic',
+      serviceData['errorNotes'],
+      user,
+    );
+
+    return response.status(serviceData.res.code).json(serviceData.res);
+  }
+
+  @UseGuards(JwtGuard)
+  @Get('activity/logs/:activity')
+  async activityLogs(
+    @GetUser() user: User,
+    @Req() request: Request,
+    @Res() response: Response,
+    @Param('activity') activity: string,
+  ) {
+    let paramsActivity = activity;
+
+    if (paramsActivity.includes('_')) {
+      paramsActivity = paramsActivity.replace('_', ' ');
+    }
+
+    const serviceData = await this.usersService.activityLogs(
+      user,
+      paramsActivity,
+    );
+    await this.loggerService.logToDatabase(
+      request,
+      serviceData.res,
+      serviceData.activity,
+      'Users',
+      'activityLogs',
       serviceData['errorNotes'],
       user,
     );
