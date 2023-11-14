@@ -781,6 +781,69 @@ export class ArticlesService {
     }
   }
 
+  async restore(id: string, user: User) {
+    const remotePath: string = AssetsDirEnum.ARTICLE_IMAGE_FTP;
+    try {
+      const article: any = await this.prisma.article.update({
+        where: { id },
+        data: {
+          isDeleted: false,
+          updatedAt: getUtcDateTime(),
+          updatedBy: user.id,
+          deletedAt: null,
+          deletedBy: null,
+          articleGallery: {
+            updateMany: {
+              where: { articleId: id },
+              data: {
+                isDeleted: false,
+                updatedAt: getUtcDateTime(),
+                updatedBy: user.id,
+                deletedAt: null,
+                deletedBy: null,
+              },
+            },
+          },
+        },
+        include: {
+          articleGallery: true,
+        },
+      });
+
+      const featuredFileName: string = getFileName(article.image);
+
+      const isFileFeaturedExist = await this.fileHandler.checkAssetFTPExist(
+        remotePath + AssetsDirEnum.DELETED_FOLDER_FTP + featuredFileName,
+      );
+
+      if (isFileFeaturedExist) {
+        await this.fileHandler.moveAssetFTP(
+          remotePath + AssetsDirEnum.DELETED_FOLDER_FTP,
+          featuredFileName,
+          false,
+          remotePath,
+        );
+      }
+
+      article.articleGallery.forEach(async (gallery) => {
+        const galleryFileName: string = getFileName(gallery.image);
+        const isFileGalleryExist = await this.fileHandler.checkAssetFTPExist(
+          remotePath + AssetsDirEnum.DELETED_FOLDER_FTP + galleryFileName,
+        );
+        if (isFileGalleryExist) {
+          await this.fileHandler.moveAssetFTP(remotePath, galleryFileName);
+        }
+      });
+
+      return serviceData(
+        messages.eng.article['restore-article-success'],
+        HttpStatus.OK,
+      );
+    } catch (error) {
+      return errorHandler(messages.eng.article['restore-article-fail'], error);
+    }
+  }
+
   async getCategories(query) {
     try {
       const onlyHaveActiveArticle = query?.onlyHaveActiveArticle;

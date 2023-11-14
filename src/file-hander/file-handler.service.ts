@@ -87,14 +87,6 @@ export class FileHandlerService {
     const client = await this.connectToFTP();
 
     try {
-      // Log progress for any transfer from now on.
-      // client.trackProgress((info) => {
-      //   console.log('File', info.name);
-      //   console.log('Type', info.type);
-      //   console.log('Transferred', info.bytes);
-      //   console.log('Transferred Overall', info.bytesOverall);
-      // });
-
       const resUpload = await client.uploadFrom(
         imagePath + uploadedFileName,
         remotePath + uploadedFileName,
@@ -124,17 +116,24 @@ export class FileHandlerService {
     }
   }
 
-  async moveAssetFTP(sourcePath: string, fileName: string, isDelete = false) {
-    const destinationPath = `${sourcePath}${
-      isDelete && AssetsDirEnum.DELETED_FOLDER_FTP
+  async moveAssetFTP(
+    sourcePath: string,
+    fileName: string,
+    isDelete = false,
+    destination?: string,
+  ) {
+    const destinationPath = `${
+      destination
+        ? `${destination}`
+        : `${sourcePath}${isDelete && AssetsDirEnum.DELETED_FOLDER_FTP}`
     }`;
+
     const client = await this.connectToFTP();
     try {
       const resMoveFile = await client.rename(
         sourcePath + fileName,
         destinationPath + fileName,
       );
-      console.log(resMoveFile);
       client.close();
       return resMoveFile;
     } catch (error) {
