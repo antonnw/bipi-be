@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { ServeStaticModule } from '@nestjs/serve-static';
+import { ScheduleModule } from '@nestjs/schedule';
 
 import { AuthModule } from 'src/auth/auth.module';
 import { PrismaModule } from './prisma/prisma.module';
@@ -20,6 +21,7 @@ import { NotificationsModule } from 'src/notifications/notifications.module';
 import { envValidationSchema } from './common/utils';
 import { LimitListMiddleware, LogsMiddleware } from './common/middlewares';
 import { MailModule } from './mail/mail.module';
+import { CronArticles } from './job/articles/cron-articles.module';
 
 @Module({
   imports: [
@@ -31,6 +33,7 @@ import { MailModule } from './mail/mail.module';
       serveRoot: '/assets',
       rootPath: 'assets',
     }),
+    ScheduleModule.forRoot(),
     PrismaModule,
     LoggerModule,
     FileHandlerModule,
@@ -42,6 +45,7 @@ import { MailModule } from './mail/mail.module';
     NotificationsModule,
     UsersModule,
     MailModule,
+    CronArticles,
   ],
 })
 export class AppModule implements NestModule {

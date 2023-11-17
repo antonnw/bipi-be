@@ -13,6 +13,7 @@ export enum ActivityLog {
   UPDATE_PROFILE = 'PROFILE CHANGE',
   UPDATE_PROFILE_SETTING = 'PROFILE SETTING',
   UPDATE_PASSWORD = 'PASSWORD',
+  RESTORE = 'RESTORE',
 }
 
 export enum ActivityDetail {

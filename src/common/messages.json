@@ -35,6 +35,9 @@
 
       "delete-article-success": "Article deleted successfully",
       "delete-article-fail": "Article deletion failed",
+      
+      "restore-article-success": "Article restore successfully",
+      "restore-article-fail": "Article restoration failed",
 
       "like-article-success": "Article liked successfully",
       "like-article-fail": "Article liked failed",

@@ -234,6 +234,39 @@ export class ArticlesController {
     return response.status(serviceData.res.code).json(serviceData.res);
   }
 
+  @UseGuards(JwtGuard)
+  @Patch('articles/restore/:id')
+  async restore(
+    @GetUser() user: User,
+    @Param('id') id: string,
+    @Req() request: Request,
+    @Res() response: Response,
+  ) {
+    const serviceData = await this.articlesService.restore(id, user);
+
+    await this.loggerService.logToDatabase(
+      request,
+      serviceData.res,
+      serviceData.activity,
+      'Article',
+      'restore',
+      serviceData['errorNotes'],
+      user,
+    );
+
+    if (serviceData.res.code === HttpStatus.OK) {
+      await this.loggerService.logActivity(
+        ActivityLog.RESTORE,
+        user.id,
+        ActivityLog.RESTORE,
+        user.id,
+        id,
+      );
+    }
+
+    return response.status(serviceData.res.code).json(serviceData.res);
+  }
+
   @Get('/categories')
   async getCategories(
     @Req() request: Request,

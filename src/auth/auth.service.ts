@@ -32,6 +32,7 @@ export class AuthService {
     try {
       const user = await this.prisma.user.findUnique({
         where: { email },
+        include: { traveler: true },
       });
 
       if (!user) throw 'Credentials incorrect';
@@ -45,6 +46,7 @@ export class AuthService {
           user.email,
           user.username,
           user.isAdmin,
+          user.traveler.image,
         ),
       });
     } catch (error) {
@@ -246,6 +248,7 @@ export class AuthService {
           user.email,
           user.username,
           user.isAdmin,
+          photo || '',
         ),
       });
     } catch (error) {
@@ -258,12 +261,14 @@ export class AuthService {
     email: string,
     username: string,
     isAdmin: boolean,
+    photo?: string,
   ): Promise<string> {
     const payload = {
       id: userId,
       email,
       username,
       is_admin: isAdmin,
+      photo,
     };
 
     const secret = this.config.get('JWT_SECRET');

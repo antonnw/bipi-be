@@ -187,7 +187,7 @@ export class UsersService {
             },
           },
           articles: {
-            where: { isDeleted: false },
+            // where: { isDeleted: false },
             include: {
               country: { select: { id: true, name: true } },
               city: { select: { id: true, name: true } },
@@ -225,17 +225,25 @@ export class UsersService {
       user.articles = {};
 
       user.articles.draft = userArticles.filter(
-        (article) => article.publishStatus == ArticleStatus.DRAFT,
+        (article) =>
+          article.publishStatus == ArticleStatus.DRAFT && !article.isDeleted,
       );
 
       user.articles.review = userArticles.filter(
         (article) =>
-          article.publishStatus == ArticleStatus.REVIEW ||
-          article.publishStatus == ArticleStatus.REJECTED,
+          (article.publishStatus == ArticleStatus.REVIEW ||
+            article.publishStatus == ArticleStatus.REJECTED) &&
+          !article.isDeleted,
       );
 
       user.articles.published = userArticles.filter(
-        (article) => article.publishStatus == ArticleStatus.PUBLISHED,
+        (article) =>
+          article.publishStatus == ArticleStatus.PUBLISHED &&
+          !article.isDeleted,
+      );
+
+      user.articles.deleted = userArticles.filter(
+        (article: any) => article.isDeleted,
       );
 
       const comments: any = await this.prisma.articleComment.findMany({
