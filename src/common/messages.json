@@ -83,7 +83,9 @@
       "get-user-statistic-fail": "Get user statistic failed",
       "register-user-fail": "Register user failed",
       "get-user-activity-logs-success": "Get user activity logs success",
-      "get-user-activity-logs-fail": "Get user activity logs failed"
+      "get-user-activity-logs-fail": "Get user activity logs failed",
+      "forget-password-success": "Reset password success",
+      "forget-password-failed": "Reset password failed"
     },
     "appConfig": {
       "get-configs-success": "Get config success",

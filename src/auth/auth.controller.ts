@@ -8,13 +8,14 @@ import {
   Post,
   Get,
   UseGuards,
+  Param,
 } from '@nestjs/common';
 import { Request, Response } from 'express';
 
 import { LoggerService } from 'src/logger/logger.service';
 import { FacebookGuard, GoogleOauthGuard, TwitterGuard } from './guards';
 import { AuthService } from './auth.service';
-import { LoginDto, RegisterDto } from './dto';
+import { ResetPassword, LoginDto, RegisterDto, TokenReset } from './dto';
 
 @Controller('auth')
 export class AuthController {
@@ -171,5 +172,46 @@ export class AuthController {
 
     const redirectUrl = `${process.env.FE_DOMAIN}?status=${serviceData.res.code}&token=${tokenQueryParam}`;
     return response.redirect(redirectUrl);
+  }
+
+  @Post('forget-password')
+  async forgotPassword(
+    @Req() request: Request,
+    @Body() dto: TokenReset,
+    @Res() response: Response,
+  ) {
+    const serviceData = await this.authService.sendResetPasswordToken(dto);
+
+    await this.loggerService.logToDatabase(
+      request,
+      serviceData.res,
+      serviceData.activity,
+      'Auth',
+      'forget password',
+      serviceData['errorNotes'],
+    );
+
+    return response.status(serviceData.res.code).json(serviceData.res);
+  }
+
+  @Post('reset-password/:resetToken')
+  async resetPassword(
+    @Param('resetToken') resetToken: string,
+    @Req() request: Request,
+    @Res() response: Response,
+    @Body() dto: ResetPassword,
+  ) {
+    const serviceData = await this.authService.resetPassword(dto, resetToken);
+
+    await this.loggerService.logToDatabase(
+      request,
+      serviceData.res,
+      serviceData.activity,
+      'Auth',
+      'reset password',
+      serviceData['errorNotes'],
+    );
+
+    return response.status(serviceData.res.code).json(serviceData.res);
   }
 }
