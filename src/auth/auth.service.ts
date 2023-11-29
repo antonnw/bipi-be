@@ -41,7 +41,7 @@ export class AuthService {
     private mail: MailService,
   ) {}
 
-  async login({ email, password }: LoginDto) {
+  async login({ email, password, rememberMe }: LoginDto) {
     try {
       const user = await this.prisma.user.findUnique({
         where: { email },
@@ -60,6 +60,7 @@ export class AuthService {
           user.username,
           user.isAdmin,
           user.traveler.image,
+          rememberMe,
         ),
       });
     } catch (error) {
@@ -288,6 +289,7 @@ export class AuthService {
     username: string,
     isAdmin: boolean,
     photo?: string,
+    rememberMe = true,
   ): Promise<string> {
     const payload = {
       id: userId,
@@ -300,7 +302,7 @@ export class AuthService {
     const secret = this.config.get('JWT_SECRET');
 
     const token = await this.jwt.signAsync(payload, {
-      expiresIn: this.config.get('JWT_EXPIRES_IN'),
+      expiresIn: rememberMe ? this.config.get('JWT_EXPIRES_IN') : '1d',
       secret: secret,
     });
 
