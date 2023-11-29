@@ -326,6 +326,20 @@ export class UsersService {
   async updateSettingProfile(dto: UpdateProfileDto, loggedInUser: User) {
     try {
       return await this.prisma.$transaction(async (tx) => {
+        const checkDuplicateEmail = await tx.user.findMany({
+          where: {
+            email: dto.email,
+          },
+        });
+
+        if (checkDuplicateEmail.length > 0) {
+          return serviceData(
+            messages.eng.user['update-profile-fail'],
+            HttpStatus.BAD_REQUEST,
+            { message: 'Email has already been taken' },
+          );
+        }
+
         const traveler = await this.prisma.traveler.findFirst({
           where: { userId: loggedInUser.id },
         });

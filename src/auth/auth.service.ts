@@ -1,24 +1,37 @@
 import { Injectable, HttpStatus } from '@nestjs/common';
 import { PrismaClientKnownRequestError } from '@prisma/client/runtime';
-import { JwtService } from '@nestjs/jwt';
+import { JwtOptionsFactory, JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
 import * as bcrypt from 'bcryptjs';
 import * as passwordGenerator from 'generate-password';
 
 import { PrismaService } from '../prisma/prisma.service';
-import { LoginDto, LoginProviderDto, RegisterDto } from './dto';
+import {
+  ResetPassword,
+  LoginDto,
+  LoginProviderDto,
+  RegisterDto,
+  TokenReset,
+} from './dto';
 import {
   serviceData,
   getUtcDateTime,
   errorHandler,
   randomString,
 } from 'src/common/utils';
-import { ConfigEnum } from 'src/common/enum';
+import { ConfigEnum, MailTemplate } from 'src/common/enum';
 import { Traveler } from '@prisma/client';
 
 import { getUsername } from 'src/common/utils';
 import * as messages from 'src/common/messages.json';
 import { MailService } from 'src/mail/mail.service';
+import e from 'express';
+
+type JwtDecoded = {
+  id: string;
+  iat: number;
+  exp: number;
+};
 @Injectable()
 export class AuthService {
   constructor(
@@ -133,7 +146,12 @@ export class AuthService {
           { Email: 'ciwik70081@jybra.com', Name: 'BCC subject 2' },
         ];
 
-        await this.mail.sendEmail(dto.email, dto.name);
+        const template = await this.mail.setEmailTemplate(
+          MailTemplate.RegisterMail,
+          { userName: dto.name },
+        );
+
+        await this.mail.sendEmail(dto.email, dto.name, template);
 
         return serviceData('Register Success', HttpStatus.CREATED, {
           access_token: await this.signToken(
@@ -182,7 +200,15 @@ export class AuthService {
       }
 
       let user = await this.prisma.user.findFirst({
-        where: { provider, providerId },
+        where: {
+          ...(emailFromUsername.includes('@') && {
+            OR: [{ email: emailFromUsername }],
+          }),
+          ...(!emailFromUsername.includes('@') && {
+            provider,
+            providerId,
+          }),
+        },
       });
 
       if (!user) {
@@ -298,5 +324,142 @@ export class AuthService {
     }
 
     return formattedUsername;
+  }
+
+  async sendResetPasswordToken(dto: TokenReset) {
+    try {
+      const isUserExist = await this.prisma.user.findUnique({
+        where: { email: dto.email },
+      });
+
+      if (!isUserExist) {
+        return serviceData(
+          messages.eng.user['forget-password-failed'],
+          HttpStatus.BAD_REQUEST,
+          { message: 'User does not exist' },
+        );
+      }
+
+      const resetToken = this.jwt.sign(
+        {
+          id: isUserExist.id,
+        },
+        {
+          secret: process.env.JWT_SECRET,
+          expiresIn: '30min',
+        },
+      );
+
+      const template = await this.mail.setEmailTemplate(
+        MailTemplate.ForgetPasswordMail,
+        {
+          userName: isUserExist.username,
+          url: process.env.FE_DOMAIN + 'reset-password/',
+          resetToken,
+          team: process.env.EMAIL_NAME,
+        },
+      );
+
+      /* insert reset token to field */
+      // await this.prisma.user.update({
+      //   where: { email: dto.email },
+      //   data: {
+      //     tokenResetPassword: resetToken,
+      //   },
+      // });
+
+      await this.mail.sendEmail(
+        isUserExist.email,
+        isUserExist.username,
+        template,
+      );
+
+      return serviceData('Token Reset Password Sent', HttpStatus.CREATED);
+    } catch (error) {
+      return serviceData(
+        'Reset Password Failed',
+        HttpStatus.FORBIDDEN,
+        null,
+        '',
+      );
+    }
+  }
+
+  async resetPassword(dto: ResetPassword, resetToken: string) {
+    try {
+      const isResetTokenValid = await this.checkResetToken(resetToken);
+
+      if (!isResetTokenValid) {
+        return serviceData(
+          messages.eng.user['forget-password-failed'],
+          HttpStatus.BAD_REQUEST,
+          { message: 'Token is expired!' },
+        );
+      }
+      const requestedUser = this.jwt.decode(resetToken);
+
+      const user = await this.prisma.user.findUnique({
+        where: { id: requestedUser['id'] },
+      });
+
+      /** check if reset token still available */
+      // if (user.tokenResetPassword !== resetToken) {
+      //   return serviceData(
+      //     messages.eng.user['forget-password-failed'],
+      //     HttpStatus.BAD_REQUEST,
+      //     { message: 'Token is not available!' },
+      //   );
+      // }
+
+      if (!user) {
+        return serviceData(
+          messages.eng.user['forget-password-failed'],
+          HttpStatus.BAD_REQUEST,
+          { message: 'User not found!' },
+        );
+      }
+
+      if (dto.confirmNewPassword !== dto.newPassword) {
+        return serviceData(
+          messages.eng.user['forget-password-failed'],
+          HttpStatus.BAD_REQUEST,
+          { message: 'Confirmation password does not matches' },
+        );
+      }
+
+      const encryptedPassword = await bcrypt.hash(
+        dto.newPassword,
+        ConfigEnum.PASSWORD_SALT,
+      );
+
+      const updatedPassword = await this.prisma.user.update({
+        where: { id: user.id },
+        data: {
+          password: encryptedPassword,
+          // tokenResetPassword: null, delete reset token when success changing password
+          updatedAt: getUtcDateTime(),
+        },
+      });
+
+      return serviceData('Reset Password Success', HttpStatus.OK);
+    } catch (error) {
+      return serviceData(
+        'Reset Password Failed',
+        HttpStatus.FORBIDDEN,
+        null,
+        '',
+      );
+    }
+  }
+
+  async checkResetToken(resetToken: string) {
+    try {
+      const validating = await this.jwt.verify(resetToken, {
+        secret: process.env.JWT_SECRET,
+      });
+      return validating;
+    } catch (error) {
+      return false;
+    }
   }
 }

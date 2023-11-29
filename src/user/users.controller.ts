@@ -180,7 +180,13 @@ export class UsersController {
         ActivityLog.UPDATE_PROFILE_SETTING,
         user.id,
         '',
-        `${ActivityDetail.UPDATE_PROFILE_SETTING} { recommendedReading: ${dto.recommendedReading}, newPostFromBipiStaff: ${dto.newPostFromBipiStaff}, allowEmailNotification: ${dto.allowEmailNotification} }.`,
+        `${ActivityDetail.UPDATE_PROFILE_SETTING} { Recommended Reading: ${
+          dto.recommendedReading ? '✅' : '❌'
+        }, New Post From Bipi Staff: ${
+          dto.newPostFromBipiStaff ? '✅' : '❌'
+        }, Allow Email Notification: ${
+          dto.allowEmailNotification ? '✅' : '❌'
+        } }.`,
       );
     }
 

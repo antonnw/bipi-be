@@ -19,17 +19,12 @@ export class MailService {
   async sendEmail(
     userEmail: string,
     userName: string,
+    templateEmail: string,
     isCc?: boolean,
     isBcc?: boolean,
     ccEmails?: { Email: string; Name: string }[],
     bbcEmails?: { Email: string; Name: string }[],
   ) {
-    const templatePath = 'src/mail/templates/mail-register.html';
-    const templateHtml = await fs.readFile(templatePath, 'utf-8');
-
-    const compiledTemplate = handlebars.compile(templateHtml);
-    const templateEmail = compiledTemplate({ userName });
-
     const message: SendEmailV3_1.Message = {
       From: {
         Email: process.env.EMAIL_ADDRESS,
@@ -42,7 +37,7 @@ export class MailService {
         },
       ],
       Subject: process.env.EMAIL_SUBJECT,
-      TextPart: 'Thank you for registering at Bipi World!',
+      TextPart: 'Bipi World Email!',
       HTMLPart: `${templateEmail}`,
     };
 
@@ -88,5 +83,15 @@ export class MailService {
       console.error('Error ' + error);
       throw new Error('Failed ' + error);
     }
+  }
+
+  async setEmailTemplate(templateDir: string, data: object) {
+    const templatePath = templateDir;
+    const templateHtml = await fs.readFile(templatePath, 'utf-8');
+
+    const compiledTemplate = handlebars.compile(templateHtml);
+    const templateEmail: string = compiledTemplate(data);
+
+    return templateEmail;
   }
 }
