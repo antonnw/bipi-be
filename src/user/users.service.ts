@@ -69,7 +69,11 @@ export class UsersService {
         user = this.deletePasswordAndGenerateImageUrl(user);
 
         user.articles = await this.prisma.article.findMany({
-          where: { userId: user.id, isDeleted: false },
+          where: {
+            userId: user.id,
+            isDeleted: false,
+            publishStatus: ArticleStatus.PUBLISHED,
+          },
           include: {
             country: { select: { id: true, name: true } },
             city: { select: { id: true, name: true } },
@@ -87,11 +91,23 @@ export class UsersService {
               // AssetsDirEnum.ARTICLE_IMAGE +
               article.image;
           });
-          articleLikes = user.articles.reduce(
-            (acc, article) => acc + article.likes,
-            0,
-          );
         }
+
+        const likes = await this.prisma.article.findMany({
+          where: {
+            isDeleted: false,
+            publishStatus: ArticleStatus.PUBLISHED,
+            userId: user.id,
+          },
+          select: {
+            likes: true,
+          },
+          orderBy: { likes: 'desc' },
+        });
+
+        likes.forEach((like) => {
+          articleLikes += like.likes;
+        });
 
         user.articleLikes = articleLikes;
       });
@@ -122,7 +138,7 @@ export class UsersService {
             },
           },
           articles: {
-            where: { isDeleted: false },
+            where: { isDeleted: false, publishStatus: ArticleStatus.PUBLISHED },
             include: {
               country: { select: { id: true, name: true } },
               city: { select: { id: true, name: true } },
