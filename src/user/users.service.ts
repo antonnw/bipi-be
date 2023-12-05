@@ -90,6 +90,10 @@ export class UsersService {
               // this.config.get('APP_URL') +
               // AssetsDirEnum.ARTICLE_IMAGE +
               article.image;
+
+            article.readingTime = readingTime(article.content, {
+              wordsPerMinute: ConfigEnum.WPM_READING_TIME,
+            });
           });
         }
 
@@ -110,6 +114,8 @@ export class UsersService {
         });
 
         user.articleLikes = articleLikes;
+
+        user.articleTotal = likes.length;
       });
 
       if (query.random == 'true') {
@@ -345,6 +351,9 @@ export class UsersService {
         const checkDuplicateEmail = await tx.user.findMany({
           where: {
             email: dto.email,
+            NOT: {
+              id: loggedInUser.id,
+            },
           },
         });
 
@@ -534,7 +543,14 @@ export class UsersService {
   async articlesStatistic(user: User) {
     try {
       const articles: any = await this.prisma.article.findMany({
-        where: { userId: user.id, isDeleted: false },
+        where: {
+          userId: user.id,
+          isDeleted: false,
+          publishStatus: ArticleStatus.PUBLISHED,
+        },
+        orderBy: {
+          createdAt: 'desc',
+        },
       });
 
       let totalViews = 0;
@@ -546,17 +562,17 @@ export class UsersService {
       let articlesReadsSummaryGroupByMonthYear: any = await this.prisma
         .$queryRaw`
         SELECT
-          DATE_FORMAT(a.created_at, '%M-%Y') as monthYear,
+          DATE_FORMAT(a.created_at, '%b %Y') as monthYear,
           SUM(a.views) as views,
           SUM(a.bookmarks) as bookmarks,
           SUM(a.likes) as likes,
           SUM(a.comments) as comments
         FROM bp_article_statistic a
         JOIN bp_article article ON article.id = a.article_id AND article.is_deleted = 0
-        JOIN bp_user d ON d.id = article.user_id  AND d.is_deleted = 0 
+        JOIN bp_user d ON d.id = article.user_id AND d.is_deleted = 0 
         WHERE d.id = ${user.id}
         GROUP BY monthYear
-        ORDER BY monthYear ASC
+        ORDER BY monthYear DESC
       `;
 
       articlesReadsSummaryGroupByMonthYear =
@@ -694,7 +710,7 @@ export class UsersService {
       let articleReadsSummaryGroupByMonthYear: any = await this.prisma
         .$queryRaw`
         SELECT
-          DATE_FORMAT(a.created_at, '%M-%Y') as monthYear,
+          DATE_FORMAT(a.created_at, '%b %Y') as monthYear,
           SUM(a.views) as views,
           SUM(a.bookmarks) as bookmarks,
           SUM(a.likes) as likes,
