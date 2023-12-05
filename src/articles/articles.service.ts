@@ -241,6 +241,7 @@ export class ArticlesService {
           ...(query.search && {
             OR: [
               { title: { contains: query.search } },
+              { content: { contains: query.search } },
               { category: { name: { contains: query.search } } },
               { country: { name: { contains: query.search } } },
               { city: { name: { contains: query.search } } },
