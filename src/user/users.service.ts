@@ -585,24 +585,59 @@ export class UsersService {
           return item;
         });
 
-      articles.forEach((article) => {
+      articlesReadsSummaryGroupByMonthYear.forEach((item: any) => {
+        totalViews += item.views;
+        totalLikes += item.likes;
+        totalBookmarks += item.bookmarks;
+        totalComments += item.comments;
+      });
+
+      // articles.forEach(async (article) => {
+      //   article.readingTime = readingTime(article.content, {
+      //     wordsPerMinute: ConfigEnum.WPM_READING_TIME,
+      //   });
+
+      //   totalViews += article.views;
+      //   totalLikes += article.likes;
+      //   totalComments += article.comments;
+      //   totalBookmarks += article.bookmarks;
+
+      //   totalEngagement =
+      //     totalViews + totalLikes + totalComments + totalBookmarks;
+
+      //   article.image =
+      //     // this.config.get('APP_URL') +
+      //     // AssetsDirEnum.ARTICLE_IMAGE +
+      //     article.image;
+      // });
+
+      articles.map(async (article) => {
         article.readingTime = readingTime(article.content, {
           wordsPerMinute: ConfigEnum.WPM_READING_TIME,
         });
 
-        totalViews += article.views;
-        totalLikes += article.likes;
-        totalComments += article.comments;
-        totalBookmarks += article.bookmarks;
+        article.totalViews = 0;
+        article.totalLikes = 0;
+        article.totalBookmarks = 0;
+        article.totalComments = 0;
+        article.TotalEngagement = 0;
 
-        totalEngagement +=
-          totalViews + totalLikes + totalComments + totalBookmarks;
+        const statistic = await this.prisma.articleStatistic.findMany({
+          where: { articleId: article.id },
+        });
 
-        article.image =
-          // this.config.get('APP_URL') +
-          // AssetsDirEnum.ARTICLE_IMAGE +
-          article.image;
+        statistic.forEach((stats) => {
+          article.totalViews += stats?.views;
+          article.totalLikes += stats?.likes;
+          article.totalBookmarks += stats?.bookmarks;
+          article.totalComments += stats?.comments;
+          article.TotalEngagement =
+            stats?.views + stats?.likes + stats?.bookmarks + stats?.comments;
+        });
       });
+
+      totalEngagement =
+        totalViews + totalLikes + totalComments + totalBookmarks;
 
       return serviceData(
         messages.eng.user['get-user-statistic-success'],
@@ -644,8 +679,8 @@ export class UsersService {
         );
       }
 
-      article.engagement =
-        article.views + article.likes + article.bookmarks + article.comments;
+      // article.engagement =
+      //   article.views + article.likes + article.bookmarks + article.comments;
 
       let articleReadsByGender: any = await this.prisma.$queryRaw`
         SELECT
@@ -730,12 +765,31 @@ export class UsersService {
           return item;
         });
 
+      let totalViews = 0;
+      let totalLikes = 0;
+      let totalBookmarks = 0;
+      let totalComments = 0;
+
       article.summary = {
         articleReadsSummaryGroupByMonthYear,
         articleReadsByGender,
         articleReadsByCity,
         articleReadsByAge,
       };
+
+      articleReadsSummaryGroupByMonthYear.forEach((item: any) => {
+        totalViews += item.views;
+        totalLikes += item.likes;
+        totalBookmarks += item.bookmarks;
+        totalComments += item.comments;
+      });
+
+      article.totalViews = totalViews;
+      article.totalLikes = totalLikes;
+      article.totalBookmarks = totalBookmarks;
+      article.totalComments = totalComments;
+      article.engagement =
+        totalViews + totalLikes + totalBookmarks + totalComments;
 
       return serviceData(
         messages.eng.user['get-user-statistic-success'],
