@@ -6,7 +6,7 @@ import { randomString } from 'src/common/utils';
 
 import { AssetsDirEnum } from 'src/common/enum';
 import { Client, FTPError } from 'basic-ftp';
-import { Constants } from 'src/common/utils';
+import { Constants, removeSpecialCharacters } from 'src/common/utils';
 
 @Injectable()
 export class FileHandlerService {
@@ -22,7 +22,10 @@ export class FileHandlerService {
       // if filename is already include timestamp then remove it
       filename = filename.replace(/\d{20}____/, '');
 
-      let storedName = `${timestamp}____${filename}`;
+      const { namePart, extensionPart } = removeSpecialCharacters(filename);
+      filename = namePart;
+
+      let storedName = `${timestamp}____${filename}${extensionPart}`;
 
       // remove space from storedName
       storedName = storedName.replace(/\s/g, '');
