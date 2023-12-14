@@ -17,6 +17,7 @@ export class NotificationsService {
     userToId: string,
     relationId: string,
     data: { subject: string; description: string; type: number },
+    commentId?: string,
   ) {
     await this.prisma.notification.create({
       data: {
@@ -30,6 +31,7 @@ export class NotificationsService {
         userFrom: {
           connect: { id: userFromId },
         },
+        commentId,
         createdAt: getUtcDateTime(),
         createdBy: userFromId,
       },

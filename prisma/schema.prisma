@@ -307,6 +307,7 @@ model Notification {
   description String    @db.VarChar(200)
   type        Int       @db.TinyInt
   isRead      Boolean   @default(false) @map("is_read")
+  commentId   String?   @map("comment_id") @db.VarChar(50)
   createdBy   String    @map("created_by") @db.VarChar(50)
   updatedBy   String?   @map("updated_by") @db.VarChar(50)
   deletedBy   String?   @map("deleted_by") @db.VarChar(50)
