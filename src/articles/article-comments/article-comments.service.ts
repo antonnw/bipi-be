@@ -140,6 +140,7 @@ export class ArticleCommentsService {
               description: dto.comment,
               type: NotificationType.COMMENT,
             },
+            comment.id,
           );
         }
 
@@ -172,6 +173,7 @@ export class ArticleCommentsService {
               description: dto.comment,
               type: NotificationType.COMMENT,
             },
+            comment.id,
           );
         }
 
