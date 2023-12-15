@@ -284,6 +284,9 @@ export class UsersService {
             },
           },
         },
+        orderBy: {
+          createdAt: 'desc',
+        },
       });
 
       for (const comment of comments) {
@@ -299,11 +302,6 @@ export class UsersService {
 
           comment.replyToUser = user;
         }
-
-        comment.article.image =
-          // this.config.get('APP_URL') +
-          // AssetsDirEnum.ARTICLE_IMAGE +
-          comment.article.image;
       }
 
       user.comments = comments;
