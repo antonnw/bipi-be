@@ -265,7 +265,9 @@ export class ArticlesService {
           country: { select: { id: true, name: true } },
           city: { select: { id: true, name: true } },
           tags: { select: { id: true, name: true } },
-          category: { select: { id: true, name: true, image: true } },
+          category: {
+            select: { id: true, name: true, image: true, icon: true },
+          },
           user: {
             include: {
               traveler: {
