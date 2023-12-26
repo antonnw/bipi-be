@@ -143,6 +143,7 @@ model Category {
   image     String?   @db.Text
   notes     String?   @db.Text
   order     Int?      @db.Int
+  icon      String?   @db.Text
   createdBy String    @map("created_by") @db.VarChar(50)
   updatedBy String?   @map("updated_by") @db.VarChar(50)
   deletedBy String?   @map("deleted_by") @db.VarChar(50)
