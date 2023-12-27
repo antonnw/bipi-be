@@ -55,10 +55,10 @@ import { CronArticles } from './job/articles/cron-articles.module';
 export class AppModule implements NestModule {
   configure(consumer: MiddlewareConsumer) {
     consumer.apply(LogsMiddleware).forRoutes('*');
-    consumer
-      .apply(HeaderAuthorization)
-      .exclude('auth/google', 'auth/google/callback')
-      .forRoutes('*');
+    // consumer
+    //   .apply(HeaderAuthorization)
+    //   .exclude('/', 'auth/google', 'auth/google/callback')
+    //   .forRoutes('*');
     consumer
       .apply(LimitListMiddleware)
       .forRoutes(
