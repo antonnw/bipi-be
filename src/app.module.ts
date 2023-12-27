@@ -19,7 +19,11 @@ import { UsersModule } from './user/user.module';
 import { AppConfigModule } from 'src/app-config/app-config.module';
 import { NotificationsModule } from 'src/notifications/notifications.module';
 import { envValidationSchema } from './common/utils';
-import { LimitListMiddleware, LogsMiddleware } from './common/middlewares';
+import {
+  LimitListMiddleware,
+  LogsMiddleware,
+  HeaderAuthorization,
+} from './common/middlewares';
 import { MailModule } from './mail/mail.module';
 import { CronArticles } from './job/articles/cron-articles.module';
 
@@ -51,6 +55,10 @@ import { CronArticles } from './job/articles/cron-articles.module';
 export class AppModule implements NestModule {
   configure(consumer: MiddlewareConsumer) {
     consumer.apply(LogsMiddleware).forRoutes('*');
+    consumer
+      .apply(HeaderAuthorization)
+      .exclude('auth/google', 'auth/google/callback')
+      .forRoutes('*');
     consumer
       .apply(LimitListMiddleware)
       .forRoutes(
