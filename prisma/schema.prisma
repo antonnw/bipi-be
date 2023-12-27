@@ -221,7 +221,7 @@ model Article {
   bookmarks       Int       @default(0)
   comments        Int       @default(0)
   SEOKeyword      String?   @db.VarChar(255) @map("seo_keyword")
-  SEODescription  String?   @db.VarChar(255) @map("seo_description")
+  SEODescription  String?   @db.LongText @map("seo_description")
   createdBy       String    @map("created_by") @db.VarChar(50)
   updatedBy       String?   @map("updated_by") @db.VarChar(50)
   deletedBy       String?   @map("deleted_by") @db.VarChar(50)
