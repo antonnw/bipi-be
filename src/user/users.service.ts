@@ -378,7 +378,7 @@ export class UsersService {
         const currentPhotoProfile = getFileName(traveler?.image);
 
         let uploadedFileName = '';
-        if (dto.image?.filename !== currentPhotoProfile) {
+        if (dto.image && dto.image?.filename !== currentPhotoProfile) {
           const imagePath: string = AssetsDirEnum.TRAVELER_IMAGE;
           const remotePath: string = AssetsDirEnum.TRAVELER_IMAGE_FTP;
 
