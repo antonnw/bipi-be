@@ -8,7 +8,6 @@ import * as bcrypt from 'bcryptjs';
 export class HeaderAuthorization implements NestMiddleware {
   async use(req: Request, res: Response, next: NextFunction) {
     const privateToken = req.headers['private_token'];
-    console.log(req.headers);
 
     if (!privateToken) {
       return res.status(404).json({ code: 404, message: 'Not Found...' });
@@ -17,7 +16,6 @@ export class HeaderAuthorization implements NestMiddleware {
     const allowedToken = getCurrentDateTimeString() + process.env.TOKEN_SECRET;
     const isMatched = await bcrypt.compare(allowedToken, privateToken);
 
-    console.log(allowedToken, isMatched);
     if (isMatched) {
       next();
     } else {
