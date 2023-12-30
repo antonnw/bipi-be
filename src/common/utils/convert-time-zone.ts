@@ -1,5 +1,5 @@
 import * as moment from 'moment';
-import { getUtcDateTime } from './get-utc-datetime';
+import * as moment_tz from 'moment-timezone';
 
 export const convertTimeZone = (utc, timezone: string) => {
   return new Date(utc).toLocaleString('en-US', {
@@ -8,9 +8,7 @@ export const convertTimeZone = (utc, timezone: string) => {
 };
 
 export function getCurrentDateTimeString() {
-  const currentUtcDateTime = getUtcDateTime();
-  convertTimeZone(currentUtcDateTime, 'Asia/Jakarta');
-  const date = new Date();
+  const date = moment_tz().tz('Asia/Jakarta');
   const resultDate = moment(date).format('YYYYMMDD');
   return resultDate;
 }
