@@ -17,6 +17,7 @@ export class HeaderAuthorization implements NestMiddleware {
     const allowedToken = getCurrentDateTimeString() + process.env.TOKEN_SECRET;
     const isMatched = await bcrypt.compare(allowedToken, privateToken);
 
+    console.log(allowedToken, isMatched);
     if (isMatched) {
       next();
     } else {
