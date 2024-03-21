@@ -26,6 +26,7 @@ import {
 } from './common/middlewares';
 import { MailModule } from './mail/mail.module';
 import { CronArticles } from './job/articles/cron-articles.module';
+import { ItineraryModule } from './itinerary/itinerary.module';
 
 @Module({
   imports: [
@@ -50,6 +51,7 @@ import { CronArticles } from './job/articles/cron-articles.module';
     UsersModule,
     MailModule,
     CronArticles,
+    ItineraryModule,
   ],
 })
 export class AppModule implements NestModule {
@@ -72,6 +74,7 @@ export class AppModule implements NestModule {
         { path: 'users', method: RequestMethod.GET },
         { path: 'notifications', method: RequestMethod.GET },
         { path: 'configs', method: RequestMethod.GET },
+        { path: 'itinerary', method: RequestMethod.GET },
       );
   }
 }

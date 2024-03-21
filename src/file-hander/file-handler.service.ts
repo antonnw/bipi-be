@@ -90,6 +90,8 @@ export class FileHandlerService {
     const client = await this.connectToFTP();
 
     try {
+      await client.ensureDir(remotePath);
+
       const resUpload = await client.uploadFrom(
         imagePath + uploadedFileName,
         remotePath + uploadedFileName,
@@ -101,7 +103,6 @@ export class FileHandlerService {
       return { success: true, response: resUpload };
     } catch (error) {
       console.error('Error uploading file:', error);
-      // throw new Error('Failed to upload file');
       return { success: false, error: error.message };
     }
   }

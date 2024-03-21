@@ -87,6 +87,26 @@
       "forget-password-success": "Reset password success",
       "forget-password-failed": "Reset password failed"
     },
+    "itinerary": {
+      "get-itineraries-success": "Get itineraries success",
+      "get-itineraries-fail": "Get itineraries failed",
+      "get-itinerary-success": "Get itinerary success",
+      "get-itinerary-fail": "Get itinerary failed",
+      "get-trips-success": "Get trips success",
+      "get-trips-fail": "Get trips failed",
+      "create-itinerary-success": "Create itinerary success",
+      "create-itinerary-fail": "Create itinerary fail",
+      "remove-itinerary-success": "Remove itinerary success",
+      "remove-itinerary-fail": "Remove itinerary fail",
+      "update-itinerary-success": "Update itinerary success",
+      "update-itinerary-fail": "Update itinerary fail",
+      "create-trip-success": "Create trip success",
+      "create-trip-fail": "Create trip fail",
+      "upload-file-trip-success": "upload file trip success",
+      "upload-file-trip-fail": "upload file trip fail",
+      "delete-file-trip-success": "delete file trip success",
+      "delete-file-trip-fail": "delete file trip fail"
+    },
     "appConfig": {
       "get-configs-success": "Get config success",
       "get-configs-fail": "Get config failed"

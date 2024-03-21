@@ -7,8 +7,8 @@ export const convertTimeZone = (utc, timezone: string) => {
   });
 };
 
-export function getCurrentDateTimeString() {
-  const date = moment_tz().tz('Asia/Jakarta');
+export function getCurrentDateTimeString(timezone: string) {
+  const date = moment_tz().tz(timezone);
   const resultDate = moment(date).format('YYYYMMDD');
   return resultDate;
 }
