@@ -13,7 +13,8 @@ export class HeaderAuthorization implements NestMiddleware {
       return res.status(404).json({ code: 404, message: 'Not Found...' });
     }
 
-    const allowedToken = getCurrentDateTimeString() + process.env.TOKEN_SECRET;
+    const allowedToken =
+      getCurrentDateTimeString('Asia/Jakarta') + process.env.TOKEN_SECRET;
     const isMatched = await bcrypt.compare(allowedToken, privateToken);
 
     if (isMatched) {

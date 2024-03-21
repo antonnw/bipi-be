@@ -41,7 +41,7 @@ export class AuthService {
     private mail: MailService,
   ) {}
 
-  async login({ email, password, rememberMe }: LoginDto) {
+  async login({ email, password, rememberMe = false }: LoginDto) {
     try {
       const user = await this.prisma.user.findUnique({
         where: { email },

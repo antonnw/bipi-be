@@ -11,19 +11,19 @@ datasource db {
 }
 
 model User {
-  id                 String  @id @default(uuid()) @db.VarChar(50)
-  email              String  @unique @db.VarChar(50)
-  username           String  @unique @db.VarChar(50)
-  password           String  @db.VarChar(200)
-  isEmailVerified    Boolean @default(false) @map("is_email_verified")
-  isTraveler         Boolean @default(false) @map("is_traveler")
-  isMerchant         Boolean @default(false) @map("is_merchant")
-  isAdmin            Boolean @default(false) @map("is_admin")
-  provider           String? @db.VarChar(50)
-  providerId         String? @map("provider_id") @db.VarChar(200)
-  tokenResetPassword String? @map("token_reset_password") @db.VarChar(200)
-  tokenFcm           String? @map("token_fcm") @db.VarChar(200)
-  isBlocked          Boolean @default(false) @map("is_blocked")
+  id                  String  @id @default(uuid()) @db.VarChar(50)
+  email               String  @unique @db.VarChar(50)
+  username            String  @unique @db.VarChar(50)
+  password            String  @db.VarChar(200)
+  isEmailVerified     Boolean @default(false) @map("is_email_verified")
+  isTraveler          Boolean @default(false) @map("is_traveler")
+  isMerchant          Boolean @default(false) @map("is_merchant")
+  isAdmin             Boolean @default(false) @map("is_admin")
+  provider            String? @db.VarChar(50)
+  providerId          String? @map("provider_id") @db.VarChar(200)
+  tokenResetPassword  String? @map("token_reset_password") @db.VarChar(200)
+  tokenFcm            String? @map("token_fcm") @db.VarChar(200)
+  isBlocked           Boolean @default(false) @map("is_blocked")
 
   createdBy String?   @map("created_by") @db.VarChar(50)
   updatedBy String?   @map("updated_by") @db.VarChar(50)
@@ -50,6 +50,8 @@ model User {
 
   activityLogs        ActivityLog[]      @relation("userFrom")
   activityLogsTarget  ActivityLog[]      @relation("userTo")
+
+  itinerary           Itinerary[]        @relation("user")
 
   @@map("bp_user")
 }
@@ -220,7 +222,7 @@ model Article {
   likes           Int       @default(0)
   bookmarks       Int       @default(0)
   comments        Int       @default(0)
-  SEOKeyword      String?   @db.VarChar(255) @map("seo_keyword")
+  SEOKeyword      String?   @db.LongText @map("seo_keyword")
   SEODescription  String?   @db.LongText @map("seo_description")
   createdBy       String    @map("created_by") @db.VarChar(50)
   updatedBy       String?   @map("updated_by") @db.VarChar(50)
@@ -564,4 +566,272 @@ model ActivityLog {
   isDeleted         Boolean   @default(false) @map("is_deleted")
 
   @@map("bp_activity_log")
+}
+
+model Itinerary {
+  id                    String    @id @default(uuid()) @db.VarChar(50)
+  user                  User      @relation("user", fields: [userId], references: [id])
+  userId                String    @map("user_id") @db.VarChar(50)
+
+  name                  String    @db.VarChar(100)
+  code                  String?    @db.VarChar(100)
+  startDate             DateTime  @map("start_date")
+  endDate               DateTime  @map("end_date")
+  destinationCountry    String?   @map("destination_country") @db.VarChar(50)
+  color                 String?   @map("color") @db.VarChar(50)
+  budget                String?   @db.VarChar(50)
+  
+  createdBy             String    @map("created_by") @db.VarChar(50)
+  createdAt             DateTime  @default(now()) @map("created_at")
+  updatedBy             String?   @map("updated_by") @db.VarChar(50)
+  updatedAt             DateTime? @map("updated_at")
+  deletedBy             String?   @map("deleted_by") @db.VarChar(50)
+  deletedAt             DateTime? @map("deleted_at")
+  isDeleted             Boolean   @default(false) @map("is_deleted")
+
+  itineraryTrip         ItineraryTrip[]    @relation("itinerary")
+
+  @@map("bp_Itinerary")
+}
+
+model ItineraryTrip {
+  id                    String    @id @default(uuid()) @db.VarChar(50)
+  itinerary             Itinerary @relation("itinerary", fields: [itineraryId], references: [id])
+  itineraryId           String    @map("itinerary_id") @db.VarChar(50)
+  
+  title                 String    @map("title") @db.VarChar(50)
+  subTitle              String    @map("sub_title") @db.VarChar(50)
+  startDate             DateTime  @map("start_date")
+  endDate               DateTime  @map("end_date")
+  startDateTz           String    @default("Asia/Jakarta") @map("start_date_timezone") @db.VarChar(50)
+  endDateTz             String    @default("Asia/Jakarta") @map("end_date_timezone") @db.VarChar(50)
+  categoryTrip          String    @map("category_trip") @db.VarChar(20)
+  totalGuest            Int       @default(0) @map("total_guest") @db.Int
+  notes                 String?   @map("notes") @db.LongText
+  color                 String?   @map("color") @db.VarChar(50)
+
+  latitude              String?   @db.VarChar(200)
+  longitude             String?   @db.VarChar(200)
+  budget                String?   @db.VarChar(50)
+  startCityorCountry    String?   @map("start_city_or_country") @db.VarChar(50)
+  endCityorCountry      String?   @map("end_city_or_country") @db.VarChar(50)
+  
+  createdBy             String    @map("created_by") @db.VarChar(50)
+  createdAt             DateTime  @default(now()) @map("created_at")
+  updatedBy             String?   @map("updated_by") @db.VarChar(50)
+  updatedAt             DateTime? @map("updated_at")
+  deletedBy             String?   @map("deleted_by") @db.VarChar(50)
+  deletedAt             DateTime? @map("deleted_at")
+  isDeleted             Boolean   @default(false) @map("is_deleted")
+
+  tripTravelAgency      TripTravelAgency[]    @relation("itinerary_trip")
+  tripAttachment        TripAttachment[]      @relation("itinerary_trip")
+  tripGuest             TripGuest[]           @relation("itinerary_trip")
+  tripTransportation    TripTransportation[]  @relation("itinerary_trip")
+  tripAccomodation      TripAccomodation[]    @relation("itinerary_trip")
+  tripAttraction        TripAttraction[]      @relation("itinerary_trip")
+  tripCulinary          TripCulinary[]        @relation("itinerary_trip")
+  
+  @@map("bp_itinerary_trip")
+}
+
+model TripTravelAgency {
+  id                String          @id @default(uuid()) @db.VarChar(50)
+  
+  trip              ItineraryTrip   @relation("itinerary_trip", fields: [itineraryTripId], references: [id])
+  itineraryTripId   String          @map("itinerary_trip_id") @db.VarChar(50)
+
+  name              String          @db.VarChar(50)
+  phoneNumber       String          @map("phone_number") @db.VarChar(50)
+  email             String          @map("email") @db.VarChar(50)
+  contactName       String          @map("contact_name") @db.VarChar(50)
+  agencyUrl         String?         @map("agency_url") @db.Text
+  confirmationCode  String?         @map("confirmation_code") @db.VarChar(50)
+  notes             String          @map("notes") @db.LongText
+
+  createdBy         String          @map("created_by") @db.VarChar(50)
+  createdAt         DateTime        @default(now()) @map("created_at")
+  updatedBy         String?         @map("updated_by") @db.VarChar(50)
+  updatedAt         DateTime?       @map("updated_at")
+  deletedBy         String?         @map("deleted_by") @db.VarChar(50)
+  deletedAt         DateTime?       @map("deleted_at")
+  isDeleted         Boolean         @default(false) @map("is_deleted")
+
+  @@map("bp_itinerary_trip_travel_agency")
+}
+
+model TripAttachment {
+  id                String          @id @default(uuid()) @db.VarChar(50)
+  
+  trip              ItineraryTrip   @relation("itinerary_trip", fields: [itineraryTripId], references: [id])
+  itineraryTripId   String          @map("itinerary_trip_id") @db.VarChar(50)
+
+  name              String          @db.VarChar(50)
+  url               String          @map("url") @db.Text
+  notes             String          @map("notes") @db.LongText
+
+  createdBy         String          @map("created_by") @db.VarChar(50)
+  createdAt         DateTime        @default(now()) @map("created_at")
+  updatedBy         String?         @map("updated_by") @db.VarChar(50)
+  updatedAt         DateTime?       @map("updated_at")
+  deletedBy         String?         @map("deleted_by") @db.VarChar(50)
+  deletedAt         DateTime?       @map("deleted_at")
+  isDeleted         Boolean         @default(false) @map("is_deleted")
+  
+  @@map("bp_itinerary_trip_attachment")
+}
+
+model TripGuest {
+  id                          String          @id @default(uuid()) @db.VarChar(50)
+  
+  trip                        ItineraryTrip   @relation("itinerary_trip", fields: [itineraryTripId], references: [id])
+  itineraryTripId             String          @map("itinerary_trip_id") @db.VarChar(50)
+
+  name                        String          @db.VarChar(50)
+  title                       String          @db.VarChar(10)
+  phoneNumber                 String          @map("phone_number") @db.VarChar(50)
+  email                       String          @db.VarChar(50)
+  gender                      String          @db.VarChar(200)
+  birthDate                   DateTime        @map("birth_date") @db.Date
+  identificationType          String          @map("id_type") @db.VarChar(20)
+  identificationNumber        String          @map("id_number") @db.VarChar(50)
+  identificationValidUntil    DateTime?       @map("id_valid_until") @db.Date
+  notes                       String          @map("notes") @db.LongText
+  
+  createdBy                   String          @map("created_by") @db.VarChar(50)
+  createdAt                   DateTime        @default(now()) @map("created_at")
+  updatedBy                   String?         @map("updated_by") @db.VarChar(50)
+  updatedAt                   DateTime?       @map("updated_at")
+  deletedBy                   String?         @map("deleted_by") @db.VarChar(50)
+  deletedAt                   DateTime?       @map("deleted_at")
+  isDeleted                   Boolean         @default(false) @map("is_deleted")
+  
+  @@map("bp_itinerary_trip_guest")
+}
+
+model TripTransportation {
+  id                        String          @id @default(uuid()) @db.VarChar(50)
+  
+  trip                      ItineraryTrip   @relation("itinerary_trip", fields: [itineraryTripId], references: [id])
+  itineraryTripId           String          @map("itinerary_trip_id") @db.VarChar(50)
+
+  name                      String?         @db.VarChar(50)
+  type                      String          @db.VarChar(50)
+  departTerminal            String          @map("depart_terminal") @db.VarChar(10)
+  departGate                String          @map("depart_gate") @db.VarChar(10)
+  arriveTerminal            String          @map("arrive_terminal") @db.VarChar(10)
+  arriveGate                String          @map("arrive_gate") @db.VarChar(10)
+  seat                      String          @map("seat") @db.VarChar(10)
+  notes                     String          @map("notes") @db.LongText
+
+  travelAgencyName          String?         @map("travel_agency_name") @db.VarChar(50)
+  travelAgencyPhone         String?         @map("travel_agency_phone") @db.VarChar(20)
+  travelAgencyEmail         String?         @map("travel_agency_email") @db.VarChar(50)
+  travelAgencyContactName   String?         @map("travel_agency_contact_name") @db.VarChar(50)
+  travelAgencyUrl           String?         @map("travel_agency_agency_url") @db.Text
+  travelAgencyCode          String?         @map("travel_agency_confirmation_code") @db.VarChar(50)
+  
+  createdBy                 String          @map("created_by") @db.VarChar(50)
+  createdAt                 DateTime        @default(now()) @map("created_at")
+  updatedBy                 String?         @map("updated_by") @db.VarChar(50)
+  updatedAt                 DateTime?       @map("updated_at")
+  deletedBy                 String?         @map("deleted_by") @db.VarChar(50)
+  deletedAt                 DateTime?       @map("deleted_at")
+  isDeleted                 Boolean         @default(false) @map("is_deleted")
+  
+  @@map("bp_itinerary_trip_transportation")
+}
+
+model TripAccomodation {
+  id                        String          @id @default(uuid()) @db.VarChar(50)
+  
+  trip                      ItineraryTrip   @relation("itinerary_trip", fields: [itineraryTripId], references: [id])
+  itineraryTripId           String          @map("itinerary_trip_id") @db.VarChar(50)
+
+  name                      String          @db.VarChar(50)
+  type                      String          @db.VarChar(50)
+  address                   String          @db.Text
+  checkIn                   DateTime        @map("checkin_date")
+  checkOut                  DateTime        @map("checkout_date")
+  roomNumber                String          @map("room_number") @db.VarChar(10)
+  notes                     String          @map("notes") @db.LongText
+
+  travelAgencyName          String?         @map("travel_agency_name") @db.VarChar(50)
+  travelAgencyPhone         String?         @map("travel_agency_phone") @db.VarChar(20)
+  travelAgencyEmail         String?         @map("travel_agency_email") @db.VarChar(50)
+  travelAgencyContactName   String?         @map("travel_agency_contact_name") @db.VarChar(50)
+  travelAgencyUrl           String?         @map("travel_agency_agency_url") @db.Text
+  travelAgencyCode          String?         @map("travel_agency_confirmation_code") @db.VarChar(50)
+  
+  createdBy                 String          @map("created_by") @db.VarChar(50)
+  createdAt                 DateTime        @default(now()) @map("created_at")
+  updatedBy                 String?         @map("updated_by") @db.VarChar(50)
+  updatedAt                 DateTime?       @map("updated_at")
+  deletedBy                 String?         @map("deleted_by") @db.VarChar(50)
+  deletedAt                 DateTime?       @map("deleted_at")
+  isDeleted                 Boolean         @default(false) @map("is_deleted")
+  
+  @@map("bp_itinerary_trip_accomodation")
+}
+
+model TripAttraction {
+  id                        String          @id @default(uuid()) @db.VarChar(50)
+  
+  trip                      ItineraryTrip   @relation("itinerary_trip", fields: [itineraryTripId], references: [id])
+  itineraryTripId           String          @map("itinerary_trip_id") @db.VarChar(50)
+
+  name                      String          @db.VarChar(50)
+  type                      String          @db.VarChar(50)
+  address                   String          @db.Text
+  price                     String          @db.VarChar(20)
+  currency                  String?         @db.VarChar(10)
+  notes                     String          @map("notes") @db.LongText
+
+  travelAgencyName          String?         @map("travel_agency_name") @db.VarChar(50)
+  travelAgencyPhone         String?         @map("travel_agency_phone") @db.VarChar(20)
+  travelAgencyEmail         String?         @map("travel_agency_email") @db.VarChar(50)
+  travelAgencyContactName   String?         @map("travel_agency_contact_name") @db.VarChar(50)
+  travelAgencyUrl           String?         @map("travel_agency_agency_url") @db.Text
+  travelAgencyCode          String?         @map("travel_agency_confirmation_code") @db.VarChar(50)
+  
+  createdBy                 String          @map("created_by") @db.VarChar(50)
+  createdAt                 DateTime        @default(now()) @map("created_at")
+  updatedBy                 String?         @map("updated_by") @db.VarChar(50)
+  updatedAt                 DateTime?       @map("updated_at")
+  deletedBy                 String?         @map("deleted_by") @db.VarChar(50)
+  deletedAt                 DateTime?       @map("deleted_at")
+  isDeleted                 Boolean         @default(false) @map("is_deleted")
+  
+  @@map("bp_itinerary_trip_attraction")
+}
+
+model TripCulinary {
+  id                        String          @id @default(uuid()) @db.VarChar(50)
+  
+  trip                      ItineraryTrip   @relation("itinerary_trip", fields: [itineraryTripId], references: [id])
+  itineraryTripId           String          @map("itinerary_trip_id") @db.VarChar(50)
+  
+  name                      String         @db.VarChar(50)
+  type                      String         @db.VarChar(50)
+  address                   String         @db.Text
+  currency                  String      @db.VarChar(10)
+  price                     String         @db.VarChar(20)
+  notes                     String         @map("notes") @db.LongText
+
+  travelAgencyName          String?         @map("travel_agency_name") @db.VarChar(50)
+  travelAgencyPhone         String?         @map("travel_agency_phone") @db.VarChar(20)
+  travelAgencyEmail         String?         @map("travel_agency_email") @db.VarChar(50)
+  travelAgencyContactName   String?         @map("travel_agency_contact_name") @db.VarChar(50)
+  travelAgencyUrl           String?         @map("travel_agency_agency_url") @db.Text
+  travelAgencyCode          String?         @map("travel_agency_confirmation_code") @db.VarChar(50)
+  
+  createdBy                 String         @map("created_by") @db.VarChar(50)
+  createdAt                 DateTime       @default(now()) @map("created_at")
+  updatedBy                 String?        @map("updated_by") @db.VarChar(50)
+  updatedAt                 DateTime?      @map("updated_at")
+  deletedBy                 String?        @map("deleted_by") @db.VarChar(50)
+  deletedAt                 DateTime?      @map("deleted_at")
+  isDeleted                 Boolean        @default(false) @map("is_deleted")
+  
+  @@map("bp_itinerary_trip_culinary")
 }
