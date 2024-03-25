@@ -721,7 +721,7 @@ model TripTransportation {
   departGate                String          @map("depart_gate") @db.VarChar(10)
   arriveTerminal            String          @map("arrive_terminal") @db.VarChar(10)
   arriveGate                String          @map("arrive_gate") @db.VarChar(10)
-  seat                      String          @map("seat") @db.VarChar(10)
+  seat                      String          @map("seat") @db.VarChar(100)
   notes                     String          @map("notes") @db.LongText
 
   travelAgencyName          String?         @map("travel_agency_name") @db.VarChar(50)

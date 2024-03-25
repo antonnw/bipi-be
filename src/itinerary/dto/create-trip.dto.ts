@@ -54,7 +54,7 @@ export class CreateTripDto {
   @IsInt()
   totalGuest: number;
 
-  @IsNotEmpty()
+  @IsOptional()
   @IsString()
   notes: string;
 

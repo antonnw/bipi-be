@@ -256,6 +256,7 @@ export class ItineraryService {
       const checkItineraryByDate = await this.prisma.itinerary.findMany({
         where: {
           isDeleted: false,
+          userId: user.id,
           OR: [
             {
               startDate: { lte: normalizedEndDate },
