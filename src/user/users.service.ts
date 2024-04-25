@@ -1,8 +1,8 @@
-import { Injectable, HttpStatus } from '@nestjs/common';
-import { User } from '@prisma/client';
+import { Injectable, HttpStatus, Inject } from '@nestjs/common';
+import { PrismaClient, User } from '@prisma/client';
 import { ConfigService } from '@nestjs/config';
 
-import { PrismaService } from '../prisma/prisma.service';
+// import { PrismaService } from '../prisma/prisma.service';
 import { LoggerService } from 'src/logger/logger.service';
 import { FileHandlerService } from 'src/file-hander/file-handler.service';
 import {
@@ -26,7 +26,9 @@ import { ActivityLog as activityEnum } from 'src/common/enum/activity-log.enum';
 @Injectable()
 export class UsersService {
   constructor(
-    private prisma: PrismaService,
+    // private prisma: PrismaService,
+    @Inject('bipi') private readonly prisma: PrismaClient,
+    @Inject('bipi_log') private readonly bipiLog: PrismaClient,
     private fileHandler: FileHandlerService,
     private config: ConfigService,
     private logger: LoggerService,
@@ -801,7 +803,7 @@ export class UsersService {
 
   async activityLogs(user: User, activityType: string) {
     try {
-      const activityLogs = await this.prisma.activityLog.findMany({
+      const activityLogs = await this.bipiLog.activityLog.findMany({
         where: {
           userId: user.id,
           isDeleted: false,

@@ -1,7 +1,7 @@
-import { Injectable, HttpStatus } from '@nestjs/common';
-import { Merchant, User, Country } from '@prisma/client';
+import { Injectable, HttpStatus, Inject } from '@nestjs/common';
+import { Merchant, User, Country, PrismaClient } from '@prisma/client';
 
-import { PrismaService } from '../prisma/prisma.service';
+// import { PrismaService } from '../prisma/prisma.service';
 import { CreateHotelDto, UpdateHotelDto } from './dto';
 import { serviceData, getUtcDateTime, errorHandler } from 'src/common/utils';
 import { FileHandlerService } from 'src/file-hander/file-handler.service';
@@ -12,7 +12,8 @@ import { LoggerService } from 'src/logger/logger.service';
 @Injectable()
 export class HotelsService {
   constructor(
-    private prisma: PrismaService,
+    // private prisma: PrismaService,
+    @Inject('bipi') private readonly prisma: PrismaClient,
     private fileHandler: FileHandlerService,
     private config: ConfigService,
     private logger: LoggerService,

@@ -1,15 +1,19 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { PrismaService } from 'src/prisma/prisma.service';
+// import { PrismaService } from 'src/prisma/prisma.service';
 import { Client, SendEmailV3_1, LibraryResponse } from 'node-mailjet';
 import * as fs from 'fs/promises';
 import * as handlebars from 'handlebars';
+import { PrismaClient } from '@prisma/client';
 
 @Injectable()
 export class MailService {
   private mailjet: any;
 
-  constructor(private prisma: PrismaService) {
+  constructor(
+    // private prisma: PrismaService,
+    @Inject('bipi') private readonly bipi: PrismaClient,
+  ) {
     this.mailjet = new Client({
       apiKey: process.env.MAILJET_API_KEY,
       apiSecret: process.env.MAILJET_SECRET_KEY,

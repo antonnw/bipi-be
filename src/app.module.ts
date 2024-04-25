@@ -13,17 +13,19 @@ import { PrismaModule } from './prisma/prisma.module';
 import { LoggerModule } from 'src/logger/logger.module';
 import { FileHandlerModule } from 'src/file-hander/file-handler.module';
 import { ArticlesModule } from 'src/articles/articles.module';
-import { HotelsModule } from 'src/hotels/hotels.module';
-import { TourismModule } from 'src/tourism/tourism.module';
+// import { HotelsModule } from 'src/hotels/hotels.module';
+// import { TourismModule } from 'src/tourism/tourism.module';
 import { UsersModule } from './user/user.module';
 import { AppConfigModule } from 'src/app-config/app-config.module';
 import { NotificationsModule } from 'src/notifications/notifications.module';
 import { envValidationSchema } from './common/utils';
+
 import {
   LimitListMiddleware,
   LogsMiddleware,
   HeaderAuthorization,
 } from './common/middlewares';
+
 import { MailModule } from './mail/mail.module';
 import { CronArticles } from './job/articles/cron-articles.module';
 import { ItineraryModule } from './itinerary/itinerary.module';

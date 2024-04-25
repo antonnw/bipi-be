@@ -666,7 +666,7 @@ model TripAttachment {
   trip              ItineraryTrip   @relation("itinerary_trip", fields: [itineraryTripId], references: [id])
   itineraryTripId   String          @map("itinerary_trip_id") @db.VarChar(50)
 
-  name              String          @db.VarChar(50)
+  name              String          @db.VarChar(255)
   url               String          @map("url") @db.Text
   notes             String          @map("notes") @db.LongText
 
@@ -697,6 +697,7 @@ model TripGuest {
   identificationNumber        String          @map("id_number") @db.VarChar(50)
   identificationValidUntil    DateTime?       @map("id_valid_until") @db.Date
   notes                       String          @map("notes") @db.LongText
+  uniqueCode                  String?         @map("unique_code") @unique @db.VarChar(50) @default(uuid())
   
   createdBy                   String          @map("created_by") @db.VarChar(50)
   createdAt                   DateTime        @default(now()) @map("created_at")
@@ -717,10 +718,10 @@ model TripTransportation {
 
   name                      String?         @db.VarChar(50)
   type                      String          @db.VarChar(50)
-  departTerminal            String          @map("depart_terminal") @db.VarChar(10)
-  departGate                String          @map("depart_gate") @db.VarChar(10)
-  arriveTerminal            String          @map("arrive_terminal") @db.VarChar(10)
-  arriveGate                String          @map("arrive_gate") @db.VarChar(10)
+  departTerminal            String          @map("depart_terminal") @db.VarChar(50)
+  departGate                String          @map("depart_gate") @db.VarChar(50)
+  arriveTerminal            String          @map("arrive_terminal") @db.VarChar(50)
+  arriveGate                String          @map("arrive_gate") @db.VarChar(50)
   seat                      String          @map("seat") @db.VarChar(100)
   notes                     String          @map("notes") @db.LongText
 

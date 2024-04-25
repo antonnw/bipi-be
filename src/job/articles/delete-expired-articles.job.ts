@@ -1,15 +1,17 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
-import { PrismaService } from 'src/prisma/prisma.service';
+// import { PrismaService } from 'src/prisma/prisma.service';
 
 import { FileHandlerService } from 'src/file-hander/file-handler.service';
 import { getFileName } from 'src/common/utils';
 import { AssetsDirEnum } from 'src/common/enum';
+import { PrismaClient } from '@prisma/client';
 
 @Injectable()
 export class DeleteExpiredArticlesJob {
   constructor(
-    private readonly prisma: PrismaService,
+    // private readonly prisma: PrismaService,
+    @Inject('bipi') private readonly prisma: PrismaClient,
     private fileHandler: FileHandlerService,
   ) {}
 

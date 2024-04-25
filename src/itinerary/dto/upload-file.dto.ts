@@ -1,8 +1,9 @@
-import { IsNotEmpty, IsOptional, IsString } from 'class-validator';
+import { IsNotEmpty, IsOptional, IsString, Length } from 'class-validator';
 
 export class UploadFileDto {
   @IsNotEmpty()
   @IsString()
+  @Length(0, 255)
   name: string;
 
   @IsOptional()

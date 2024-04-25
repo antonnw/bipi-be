@@ -186,6 +186,51 @@ export class ItineraryController {
   }
 
   @UseGuards(JwtGuard)
+  @Delete('trip/:id')
+  async removeTrip(
+    @GetUser() user: User,
+    @Param('id') id: string,
+    @Req() request: Request,
+    @Res() response: Response,
+  ) {
+    const serviceData = await this.itineraryService.removeTrip(id, user);
+
+    await this.loggerService.logToDatabase(
+      request,
+      serviceData.res,
+      serviceData.activity,
+      'Trip',
+      'removeTrip',
+      serviceData['errorNotes'],
+    );
+
+    return response.status(serviceData.res.code).json(serviceData.res);
+  }
+
+  @UseGuards(JwtGuard)
+  @Patch('trip/:id')
+  async updateTrip(
+    @Param('id') id: string,
+    @Body() dto: CreateTripDto,
+    @GetUser() user: User,
+    @Req() request: Request,
+    @Res() response: Response,
+  ) {
+    const serviceData = await this.itineraryService.updateTrip(id, dto, user);
+
+    await this.loggerService.logToDatabase(
+      request,
+      serviceData.res,
+      serviceData.activity,
+      'Trip',
+      'updateTrip',
+      serviceData['errorNotes'],
+    );
+
+    return response.status(serviceData.res.code).json(serviceData.res);
+  }
+
+  @UseGuards(JwtGuard)
   @Post('file/upload')
   async uploadFile(
     @GetUser() user: User,

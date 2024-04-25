@@ -1,8 +1,8 @@
-import { Injectable, HttpStatus } from '@nestjs/common';
-import { Article, Tag, User } from '@prisma/client';
+import { Injectable, HttpStatus, Inject } from '@nestjs/common';
+import { Article, PrismaClient, Tag, User } from '@prisma/client';
 import { ConfigService } from '@nestjs/config';
 
-import { PrismaService } from '../prisma/prisma.service';
+// import { PrismaService } from '../prisma/prisma.service';
 import { NotificationsService } from 'src/notifications/notifications.service';
 import { FileHandlerService } from 'src/file-hander/file-handler.service';
 import { CreateArticleDto } from './dto';
@@ -25,7 +25,8 @@ import { Constants, getFileName } from 'src/common/utils';
 @Injectable()
 export class ArticlesService {
   constructor(
-    private prisma: PrismaService,
+    // private prisma: PrismaService,
+    @Inject('bipi') private readonly prisma: PrismaClient,
     private fileHandler: FileHandlerService,
     private notificationService: NotificationsService,
     private config: ConfigService,
