@@ -45,11 +45,11 @@ model User {
   commentLikes        CommentLike[]
   notificationsFrom   Notification[]     @relation("userFrom")
   notifications       Notification[]     @relation("userTo")
-  apiLogs             ApiLog[]
+  //apiLogs             ApiLog[]
   userSetting         UserSetting?
 
-  activityLogs        ActivityLog[]      @relation("userFrom")
-  activityLogsTarget  ActivityLog[]      @relation("userTo")
+  //activityLogs        ActivityLog[]      @relation("userFrom")
+  //activityLogsTarget  ActivityLog[]      @relation("userTo")
 
   itinerary           Itinerary[]        @relation("user")
 
