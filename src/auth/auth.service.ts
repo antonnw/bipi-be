@@ -1,11 +1,11 @@
-import { Injectable, HttpStatus } from '@nestjs/common';
+import { Injectable, HttpStatus, Inject } from '@nestjs/common';
 import { PrismaClientKnownRequestError } from '@prisma/client/runtime';
 import { JwtOptionsFactory, JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
 import * as bcrypt from 'bcryptjs';
 import * as passwordGenerator from 'generate-password';
 
-import { PrismaService } from '../prisma/prisma.service';
+// import { PrismaService } from '../prisma/prisma.service';
 import {
   ResetPassword,
   LoginDto,
@@ -20,7 +20,7 @@ import {
   randomString,
 } from 'src/common/utils';
 import { ConfigEnum, MailTemplate } from 'src/common/enum';
-import { Traveler } from '@prisma/client';
+import { PrismaClient, Traveler } from '@prisma/client';
 
 import { getUsername } from 'src/common/utils';
 import * as messages from 'src/common/messages.json';
@@ -35,7 +35,8 @@ type JwtDecoded = {
 @Injectable()
 export class AuthService {
   constructor(
-    private prisma: PrismaService,
+    // private prisma: PrismaService,
+    @Inject('bipi') private readonly prisma: PrismaClient,
     private jwt: JwtService,
     private config: ConfigService,
     private mail: MailService,

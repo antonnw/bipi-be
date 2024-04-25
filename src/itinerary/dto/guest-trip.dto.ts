@@ -1,4 +1,9 @@
-import { IsDateString, IsNotEmpty, IsString } from 'class-validator';
+import {
+  IsDateString,
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+} from 'class-validator';
 
 export class GuestTripDto {
   @IsNotEmpty()
@@ -28,4 +33,8 @@ export class GuestTripDto {
   @IsNotEmpty()
   @IsDateString()
   guest_birthdate: Date;
+
+  @IsOptional()
+  @IsString()
+  guest_code: string;
 }

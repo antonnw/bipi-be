@@ -3,10 +3,10 @@ import { Test } from '@nestjs/testing';
 import * as pactum from 'pactum';
 
 import { AppModule } from 'src/app.module';
-import { PrismaService } from 'src/prisma/prisma.service';
+// import { PrismaService } from 'src/prisma/prisma.service';
 
 import { LoginDto } from 'src/auth/dto';
-import { CreateBannerDto } from '../src/tidakdipakai-banner-promotions/dto';
+// import { CreateBannerDto } from '../src/tidakdipakai-banner-promotions/dto';
 import { CreateArticleDto } from 'src/articles/dto';
 import { CreateHotelDto } from '../src/hotels/dto';
 import { CreateTourismDto } from 'src/tourism/dto';
@@ -14,6 +14,7 @@ import { CreateTourismDto } from 'src/tourism/dto';
 const authDto: LoginDto = {
   email: 'admin@gmail.com',
   password: '12345678',
+  rememberMe: false,
 };
 
 describe('App e2e', () => {
@@ -34,9 +35,9 @@ describe('App e2e', () => {
     await app.init();
     await app.listen(3333);
 
-    const prisma = app.get(PrismaService);
+    // const prisma = app.get(PrismaService);
 
-    prisma.cleanDatabase();
+    // prisma.cleanDatabase();
 
     pactum.request.setBaseUrl('http://localhost:3333');
   });
@@ -122,7 +123,7 @@ describe('App e2e', () => {
   });
 
   describe('CRUD Banner Promotions', () => {
-    const createBannerPromotionRequest: CreateBannerDto = {
+    const createBannerPromotionRequest: any = {
       image: { filename: 'test.jpg', base64: 'loremipsum' },
       isPublished: true,
     };
@@ -194,7 +195,7 @@ describe('App e2e', () => {
       title: 'Test Title',
       description: 'Test Description',
       descPreview: 'Test Preview Description',
-      image: { filename: 'test.jpg', base64: 'loremipsum' },
+      image: { filename: 'test.jpg', base64: 'loremipsum', imageCaption: '' },
       isPublished: true,
     };
 

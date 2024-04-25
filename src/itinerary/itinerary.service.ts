@@ -1,14 +1,13 @@
-import { Injectable, HttpStatus } from '@nestjs/common';
+import { Injectable, HttpStatus, Inject } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { User } from '@prisma/client';
+import { PrismaClient, User } from '@prisma/client';
 
-import { PrismaService } from '../prisma/prisma.service';
+// import { PrismaService } from '../prisma/prisma.service';
 
 import {
   errorHandler,
   serviceData,
   getUtcDateTime,
-  convertTimeZone,
   Constants,
 } from 'src/common/utils';
 
@@ -30,7 +29,8 @@ import { FileHandlerService } from 'src/file-hander/file-handler.service';
 export class ItineraryService {
   constructor(
     private config: ConfigService,
-    private prisma: PrismaService,
+    // private prisma: PrismaService,
+    @Inject('bipi') private readonly prisma: PrismaClient,
     private fileHandler: FileHandlerService,
   ) {}
 
@@ -50,6 +50,7 @@ export class ItineraryService {
           color: true,
           createdAt: true,
           createdBy: true,
+          destinationCountry: true,
           user: {
             select: {
               id: true,
@@ -110,6 +111,7 @@ export class ItineraryService {
           createdAt: true,
           createdBy: true,
           itineraryTrip: {
+            where: { isDeleted: false },
             select: {
               id: true,
               title: true,
@@ -121,7 +123,9 @@ export class ItineraryService {
               endDateTz: true,
               startCityorCountry: true,
               endCityorCountry: true,
+              totalGuest: true,
               notes: true,
+              color: true,
               createdAt: true,
               tripAttachment: {
                 select: {
@@ -140,6 +144,9 @@ export class ItineraryService {
                   email: true,
                   gender: true,
                   birthDate: true,
+                  identificationType: true,
+                  identificationNumber: true,
+                  uniqueCode: true,
                 },
               },
               tripTransportation: {
@@ -153,6 +160,12 @@ export class ItineraryService {
                   arriveGate: true,
                   seat: true,
                   notes: true,
+                  travelAgencyName: true,
+                  travelAgencyEmail: true,
+                  travelAgencyPhone: true,
+                  travelAgencyContactName: true,
+                  travelAgencyCode: true,
+                  travelAgencyUrl: true,
                 },
               },
               tripAccomodation: {
@@ -165,6 +178,12 @@ export class ItineraryService {
                   checkOut: true,
                   roomNumber: true,
                   notes: true,
+                  travelAgencyName: true,
+                  travelAgencyEmail: true,
+                  travelAgencyPhone: true,
+                  travelAgencyContactName: true,
+                  travelAgencyCode: true,
+                  travelAgencyUrl: true,
                 },
               },
               tripAttraction: {
@@ -176,6 +195,12 @@ export class ItineraryService {
                   price: true,
                   currency: true,
                   notes: true,
+                  travelAgencyName: true,
+                  travelAgencyEmail: true,
+                  travelAgencyPhone: true,
+                  travelAgencyContactName: true,
+                  travelAgencyCode: true,
+                  travelAgencyUrl: true,
                 },
               },
               tripCulinary: {
@@ -186,6 +211,12 @@ export class ItineraryService {
                   address: true,
                   price: true,
                   notes: true,
+                  travelAgencyName: true,
+                  travelAgencyEmail: true,
+                  travelAgencyPhone: true,
+                  travelAgencyContactName: true,
+                  travelAgencyCode: true,
+                  travelAgencyUrl: true,
                 },
               },
             },
@@ -221,9 +252,9 @@ export class ItineraryService {
   async findTripByItinerary(itineraryId: string) {
     try {
       const trips = await this.prisma.itineraryTrip.findMany({
-        where: { itineraryId },
+        where: { itineraryId, isDeleted: false },
         select: {
-          id: true,
+          // id: true,
           title: true,
           subTitle: true,
           startDate: true,
@@ -327,7 +358,7 @@ export class ItineraryService {
       const newItinerary = await this.prisma.itinerary.findFirstOrThrow({
         where: { id: itinerary.id },
         select: {
-          id: true,
+          // id: true,
           name: true,
           startDate: true,
           endDate: true,
@@ -335,7 +366,7 @@ export class ItineraryService {
           createdBy: true,
           itineraryTrip: {
             select: {
-              id: true,
+              // id: true,
               title: true,
               subTitle: true,
               categoryTrip: true,
@@ -349,7 +380,7 @@ export class ItineraryService {
           },
           user: {
             select: {
-              id: true,
+              // id: true,
               email: true,
               username: true,
               traveler: {
@@ -418,6 +449,8 @@ export class ItineraryService {
           name: dto.name,
           startDate: new Date(dto.startDate),
           endDate: new Date(dto.endDate),
+          color: dto.color,
+          destinationCountry: dto.destinationCountry,
           updatedAt: getUtcDateTime(),
           updatedBy: user.id,
         },
@@ -426,7 +459,7 @@ export class ItineraryService {
       const updatedItinerary = await this.prisma.itinerary.findFirstOrThrow({
         where: { id: itinerary.id },
         select: {
-          id: true,
+          // id: true,
           name: true,
           startDate: true,
           endDate: true,
@@ -434,7 +467,7 @@ export class ItineraryService {
           createdBy: true,
           user: {
             select: {
-              id: true,
+              // id: true,
               email: true,
               username: true,
               traveler: {
@@ -449,7 +482,7 @@ export class ItineraryService {
           },
           itineraryTrip: {
             select: {
-              id: true,
+              // id: true,
               title: true,
               subTitle: true,
               startDate: true,
@@ -685,6 +718,361 @@ export class ItineraryService {
     }
   }
 
+  async removeTrip(id: string, user: User) {
+    try {
+      const trip = await this.prisma.itineraryTrip.findFirst({
+        where: { id, isDeleted: false },
+      });
+
+      if (!trip) {
+        return serviceData(
+          messages.eng.itinerary['remove-trip-fail'],
+          HttpStatus.BAD_REQUEST,
+          { message: 'trip not found' },
+        );
+      }
+
+      const removedTrip = await this.prisma.itineraryTrip.update({
+        where: { id },
+        data: {
+          isDeleted: true,
+          deletedAt: new Date(),
+          deletedBy: user.id,
+        },
+      });
+
+      return serviceData(
+        messages.eng.itinerary['remove-trip-success'],
+        HttpStatus.CREATED,
+        removedTrip,
+      );
+    } catch (error) {
+      return errorHandler(messages.eng.itinerary['remove-trip-fail'], error);
+    }
+  }
+
+  async updateTrip(id: string, dto: CreateTripDto, user: User) {
+    try {
+      await this.prisma.$transaction(async (tx) => {
+        const getItineraryId = await tx.itineraryTrip.findFirst({
+          where: { id },
+        });
+
+        const remotePath: string =
+          AssetsDirEnum.ITINERARY_FILES_FTP +
+          `${user.username}/${getItineraryId.itineraryId}/`;
+
+        /** update process start */
+        await tx.itineraryTrip.update({
+          where: {
+            id,
+          },
+          data: {
+            title: dto.title,
+            subTitle: dto.subtitle,
+            categoryTrip: dto.categoryTrip,
+            startDate: new Date(dto.startDate),
+            endDate: new Date(dto.endDate),
+            startDateTz: dto.startDateTimezone,
+            endDateTz: dto.endDateTimezone,
+            color: dto.color,
+            notes: dto.notes,
+            totalGuest: dto.totalGuest,
+            updatedAt: new Date(),
+            updatedBy: user.id,
+          },
+        });
+
+        const getGuestByTripId = await this.prisma.tripGuest.findMany({
+          where: { itineraryTripId: id },
+        });
+
+        if (dto.guestTrip.length > 0) {
+          await Promise.all(
+            dto.guestTrip.map(async (guest) => {
+              const findMatchedGuestByUniqueCode = getGuestByTripId.find(
+                (item) => item.uniqueCode === guest.guest_code,
+              );
+
+              if (findMatchedGuestByUniqueCode) {
+                await tx.tripGuest.update({
+                  where: { id: findMatchedGuestByUniqueCode.id },
+                  data: {
+                    title: guest.guest_title,
+                    name: guest.guest_name,
+                    phoneNumber: guest.guest_phone,
+                    email: guest.guest_email,
+                    gender: guest.guest_title === 'Mr' ? 'Male' : 'Female',
+                    identificationType: guest.guest_id_type,
+                    identificationNumber: guest.guest_id_number,
+                    birthDate: new Date(guest.guest_birthdate),
+                    updatedAt: new Date(),
+                    updatedBy: user.id,
+                  },
+                });
+              }
+            }),
+          );
+        }
+
+        if (dto.extensionsData.length > 0) {
+          if (dto.categoryTrip === TripCategory.TRANSPORTATION) {
+            const getData = await tx.tripTransportation.findFirst({
+              where: { itineraryTripId: id },
+            });
+
+            await Promise.all(
+              dto.extensionsData.map(async (data: TransportationDto) => {
+                return await tx.tripTransportation.update({
+                  where: { id: getData.id },
+                  data: {
+                    name: data.name,
+                    type: data.type,
+                    departTerminal: data.departTerminal,
+                    departGate: data.departGate,
+                    arriveTerminal: data.arriveTerminal,
+                    arriveGate: data.arriveGate,
+                    seat: data.seat,
+                    notes: '-',
+                    travelAgencyName: data.travelAgencyName
+                      ? data.travelAgencyName
+                      : null,
+
+                    travelAgencyPhone: data.travelAgencyPhone
+                      ? data.travelAgencyPhone
+                      : null,
+
+                    travelAgencyEmail: data.travelAgencyEmail
+                      ? data.travelAgencyEmail
+                      : null,
+
+                    travelAgencyCode: data.travelAgencyConfirmationCode
+                      ? data.travelAgencyConfirmationCode
+                      : null,
+
+                    travelAgencyContactName: data.travelAgencyContactName
+                      ? data.travelAgencyContactName
+                      : null,
+
+                    travelAgencyUrl: data.travelAgencyUrl
+                      ? data.travelAgencyUrl
+                      : null,
+
+                    updatedAt: new Date(),
+                    updatedBy: user.id,
+                  },
+                });
+              }),
+            );
+          }
+
+          if (dto.categoryTrip === TripCategory.LODGING) {
+            const getData = await tx.tripAccomodation.findFirst({
+              where: { itineraryTripId: id },
+            });
+
+            await Promise.all(
+              dto.extensionsData.map(async (data: LodgingDto) => {
+                return await tx.tripAccomodation.update({
+                  where: { id: getData.id },
+                  data: {
+                    name: data.name,
+                    type: data.type,
+                    checkIn: new Date(data.checkIn),
+                    checkOut: new Date(data.checkOut),
+                    address: data.address,
+                    roomNumber: data.roomNumber,
+                    notes: data.notes,
+                    travelAgencyName: data.travelAgencyName
+                      ? data.travelAgencyName
+                      : null,
+
+                    travelAgencyPhone: data.travelAgencyPhone
+                      ? data.travelAgencyPhone
+                      : null,
+
+                    travelAgencyEmail: data.travelAgencyEmail
+                      ? data.travelAgencyEmail
+                      : null,
+
+                    travelAgencyCode: data.travelAgencyConfirmationCode
+                      ? data.travelAgencyConfirmationCode
+                      : null,
+
+                    travelAgencyContactName: data.travelAgencyContactName
+                      ? data.travelAgencyContactName
+                      : null,
+
+                    travelAgencyUrl: data.travelAgencyUrl
+                      ? data.travelAgencyUrl
+                      : null,
+
+                    updatedAt: new Date(),
+                    updatedBy: user.id,
+                  },
+                });
+              }),
+            );
+          }
+
+          if (dto.categoryTrip === TripCategory.ACTIVITIES) {
+            const getData = await tx.tripAttraction.findFirst({
+              where: { itineraryTripId: id },
+            });
+
+            await Promise.all(
+              dto.extensionsData.map(async (data: ActivitiesDto) => {
+                return await tx.tripAttraction.update({
+                  where: { id: getData.id },
+                  data: {
+                    name: data.name,
+                    type: data.type,
+                    address: data.address,
+                    currency: data.currency,
+                    price: data.price,
+                    notes: data.notes,
+                    travelAgencyName: data.travelAgencyName
+                      ? data.travelAgencyName
+                      : null,
+
+                    travelAgencyPhone: data.travelAgencyPhone
+                      ? data.travelAgencyPhone
+                      : null,
+
+                    travelAgencyEmail: data.travelAgencyEmail
+                      ? data.travelAgencyEmail
+                      : null,
+
+                    travelAgencyCode: data.travelAgencyConfirmationCode
+                      ? data.travelAgencyConfirmationCode
+                      : null,
+
+                    travelAgencyContactName: data.travelAgencyContactName
+                      ? data.travelAgencyContactName
+                      : null,
+
+                    travelAgencyUrl: data.travelAgencyUrl
+                      ? data.travelAgencyUrl
+                      : null,
+
+                    updatedAt: new Date(),
+                    updatedBy: user.id,
+                  },
+                });
+              }),
+            );
+          }
+
+          if (dto.categoryTrip === TripCategory.CULINARY) {
+            const getData = await tx.tripCulinary.findFirst({
+              where: { itineraryTripId: id },
+            });
+
+            await Promise.all(
+              dto.extensionsData.map(async (data: CulinaryDto) => {
+                return await tx.tripCulinary.update({
+                  where: { id: getData.id },
+                  data: {
+                    name: data.name,
+                    type: data.type,
+                    address: data.address,
+                    currency: data.currency,
+                    price: data.price,
+                    notes: data.notes,
+                    travelAgencyName: data.travelAgencyName
+                      ? data.travelAgencyName
+                      : null,
+
+                    travelAgencyPhone: data.travelAgencyPhone
+                      ? data.travelAgencyPhone
+                      : null,
+
+                    travelAgencyEmail: data.travelAgencyEmail
+                      ? data.travelAgencyEmail
+                      : null,
+
+                    travelAgencyCode: data.travelAgencyConfirmationCode
+                      ? data.travelAgencyConfirmationCode
+                      : null,
+
+                    travelAgencyContactName: data.travelAgencyContactName
+                      ? data.travelAgencyContactName
+                      : null,
+
+                    travelAgencyUrl: data.travelAgencyUrl
+                      ? data.travelAgencyUrl
+                      : null,
+
+                    updatedAt: new Date(),
+                    updatedBy: user.id,
+                  },
+                });
+              }),
+            );
+          }
+        }
+
+        if (dto.attachmentTrip.length > 0) {
+          /** run this when trip files is updated with new ones */
+          const checkOldFiles = await tx.tripAttachment.findMany({
+            where: { itineraryTripId: id },
+          });
+
+          if (checkOldFiles.length > 0) {
+            await tx.tripAttachment.deleteMany({
+              where: {
+                itineraryTripId: id,
+              },
+            });
+          }
+
+          await Promise.all(
+            dto.attachmentTrip.map(async (file) => {
+              return await tx.tripAttachment.create({
+                data: {
+                  itineraryTripId: id,
+                  name: file.name,
+                  url: file.url,
+                  notes: '-',
+                  createdAt: new Date(),
+                  createdBy: user.id,
+                },
+              });
+            }),
+          );
+        } else {
+          /** run this when trip has file before but deleted by user. */
+          const checkTripFiles = await tx.tripAttachment.findMany({
+            where: {
+              itineraryTripId: id,
+            },
+            select: {
+              id: true,
+              name: true,
+              url: true,
+            },
+          });
+
+          if (checkTripFiles.length > 0) {
+            /** only delete on database, because on ftp already deleted with deleteFile function below */
+            await tx.tripAttachment.deleteMany({
+              where: {
+                itineraryTripId: id,
+              },
+            });
+          }
+        }
+      });
+
+      return serviceData(
+        messages.eng.itinerary['update-trip-success'],
+        HttpStatus.CREATED,
+      );
+    } catch (error) {
+      return errorHandler(messages.eng.itinerary['update-trip-fail'], error);
+    }
+  }
+
   async uploadFile(dto: UploadFileDto, user: User) {
     const MAX_FILE_SIZE_MB = 2; // Misalnya, batas maksimum adalah 10 MB
     const MAX_FILE_SIZE_BYTES = MAX_FILE_SIZE_MB * 1024 * 1024; // Ubah ke bytes
@@ -745,6 +1133,7 @@ export class ItineraryService {
     const remoteDestination =
       AssetsDirEnum.ITINERARY_FILES_FTP + `${remoteSubFolder}/`;
 
+    console.log(dto.name);
     try {
       const isFileExist = await this.fileHandler.checkAssetFTPExist(
         remoteDestination + dto.name,

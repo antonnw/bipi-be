@@ -1,8 +1,8 @@
-import { Injectable, HttpStatus } from '@nestjs/common';
-import { User } from '@prisma/client';
+import { Injectable, HttpStatus, Inject } from '@nestjs/common';
+import { PrismaClient, User } from '@prisma/client';
 import { ConfigService } from '@nestjs/config';
 
-import { PrismaService } from '../prisma/prisma.service';
+// import { PrismaService } from '../prisma/prisma.service';
 import { serviceData, getUtcDateTime, errorHandler } from 'src/common/utils';
 import { LoggerService } from 'src/logger/logger.service';
 import { AssetsDirEnum } from 'src/common/enum';
@@ -10,7 +10,11 @@ import * as messages from 'src/common/messages.json';
 
 @Injectable()
 export class NotificationsService {
-  constructor(private prisma: PrismaService, private config: ConfigService) {}
+  constructor(
+    // private prisma: PrismaService,
+    @Inject('bipi') private readonly prisma: PrismaClient,
+    private config: ConfigService,
+  ) {}
 
   async createNotification(
     userFromId: string,

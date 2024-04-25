@@ -1,8 +1,8 @@
-import { Injectable, HttpStatus } from '@nestjs/common';
-import { ArticleComment, User } from '@prisma/client';
+import { Injectable, HttpStatus, Inject } from '@nestjs/common';
+import { ArticleComment, PrismaClient, User } from '@prisma/client';
 import { ConfigService } from '@nestjs/config';
 
-import { PrismaService } from 'src/prisma/prisma.service';
+// import { PrismaService } from 'src/prisma/prisma.service';
 import { NotificationsService } from 'src/notifications/notifications.service';
 import { CommentArticleDto } from './dto';
 import { NotificationType, AssetsDirEnum } from 'src/common/enum';
@@ -13,7 +13,8 @@ import * as messages from 'src/common/messages.json';
 @Injectable()
 export class ArticleCommentsService {
   constructor(
-    private prisma: PrismaService,
+    // private prisma: PrismaService,
+    @Inject('bipi') private readonly prisma: PrismaClient,
     private notificationService: NotificationsService,
     private config: ConfigService,
   ) {}
