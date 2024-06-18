@@ -50,6 +50,11 @@ export class CreateArticleDto {
   @IsNotEmpty()
   image: { filename: string; base64: string; imageCaption: string };
 
+  @IsObject()
+  @IsNotEmptyObject()
+  @IsNotEmpty()
+  imageThumbnail: { filename: string; base64: string; imageCaption: string };
+
   @IsBoolean()
   @IsNotEmpty()
   hasMap: boolean;

@@ -9,6 +9,7 @@ import {
   serviceData,
   getUtcDateTime,
   Constants,
+  getFileName,
 } from 'src/common/utils';
 
 import * as messages from 'src/common/messages.json';
@@ -40,6 +41,14 @@ export class ItineraryService {
         where: {
           isDeleted: false,
           ...(query && query.userId && { userId: query.userId }),
+          ...(query &&
+            query.q && {
+              OR: [
+                { name: { contains: query.q } },
+                { destinationCountry: { contains: query.q } },
+                { code: { contains: query.q } },
+              ],
+            }),
         },
         select: {
           id: true,
@@ -48,9 +57,10 @@ export class ItineraryService {
           startDate: true,
           endDate: true,
           color: true,
+          destinationCountry: true,
+          thumbnail: true,
           createdAt: true,
           createdBy: true,
-          destinationCountry: true,
           user: {
             select: {
               id: true,
@@ -62,6 +72,8 @@ export class ItineraryService {
                   phone: true,
                   gender: true,
                   birthDate: true,
+                  image: true,
+                  thumbnail: true,
                 },
               },
             },
@@ -76,18 +88,98 @@ export class ItineraryService {
               startDate: true,
               endDate: true,
               notes: true,
+              startDateTz: true,
+              endDateTz: true,
               createdAt: true,
             },
           },
         },
-        orderBy: { createdAt: 'desc' },
+        orderBy: {
+          ...(query.popular === 'true'
+            ? { totalViews: 'desc' }
+            : { createdAt: 'desc' }),
+        },
+        skip: parseInt(query.page)
+          ? (parseInt(query.page) - 1) * parseInt(query.limit)
+          : 0,
         take: parseInt(query.limit),
       });
+
+      const topCountry = await this.prisma.itinerary.groupBy({
+        by: ['destinationCountry'],
+        _count: {
+          destinationCountry: true,
+        },
+        orderBy: {
+          _count: {
+            destinationCountry: 'desc',
+          },
+        },
+        take: 5,
+      });
+
+      const topDestination = await Promise.all(
+        topCountry.map(async (destination) => {
+          const itineraries = await this.prisma.itinerary.findMany({
+            where: { destinationCountry: destination.destinationCountry },
+            orderBy: { createdAt: 'desc' },
+            take: 5,
+          });
+
+          return {
+            _count: destination._count.destinationCountry,
+            destinationCountry: destination.destinationCountry,
+            itineraries,
+          };
+        }),
+      );
+
+      const totalTrips = await this.prisma.itineraryTrip.count({
+        where: { isDeleted: false },
+      });
+      const totalCreator = await this.prisma.itinerary
+        .groupBy({
+          // where: { isDeleted: false },
+          by: ['userId'],
+        })
+        .then((res) => res.length);
+
+      const totalDestinationByCountry = await this.prisma.itinerary
+        .groupBy({
+          // where: { isDeleted: false },
+          by: ['destinationCountry'],
+        })
+        .then((res) => res.length);
+      const totalCategory = await this.prisma.itineraryTrip
+        .groupBy({
+          where: { isDeleted: false },
+          by: ['categoryTrip'],
+        })
+        .then((res) => res.length);
+
+      const itinerariesInfo = {
+        tripAdventure: totalTrips,
+        itineraryCreator: totalCreator,
+        destinationTrip: totalDestinationByCountry,
+        totalCategory,
+      };
+
+      let response = null;
+
+      if (query && query.isLandingPage === 'true') {
+        response = {
+          itineraries,
+          topDestination,
+          itinerariesInfo,
+        };
+      } else {
+        response = itineraries;
+      }
 
       return serviceData(
         messages.eng.itinerary['get-itineraries-success'],
         HttpStatus.OK,
-        itineraries,
+        response,
       );
     } catch (error) {
       return errorHandler(
@@ -108,6 +200,7 @@ export class ItineraryService {
           startDate: true,
           endDate: true,
           destinationCountry: true,
+          thumbnail: true,
           createdAt: true,
           createdBy: true,
           itineraryTrip: {
@@ -284,6 +377,8 @@ export class ItineraryService {
       const normalizedStartDate = this.normalizeDate(new Date(dto.startDate));
       const normalizedEndDate = this.normalizeDate(new Date(dto.endDate));
 
+      const thumbnailLocalPath = AssetsDirEnum.ITINERARY_FILES_LOCAL;
+
       const checkItineraryByDate = await this.prisma.itinerary.findMany({
         where: {
           isDeleted: false,
@@ -355,46 +450,46 @@ export class ItineraryService {
         );
       }
 
+      const thumbnailRemotePath =
+        AssetsDirEnum.ITINERARY_FILES_FTP + `${user.username}/${itinerary.id}/`;
+
       const newItinerary = await this.prisma.itinerary.findFirstOrThrow({
         where: { id: itinerary.id },
         select: {
-          // id: true,
+          id: true,
           name: true,
           startDate: true,
           endDate: true,
           createdAt: true,
           createdBy: true,
-          itineraryTrip: {
-            select: {
-              // id: true,
-              title: true,
-              subTitle: true,
-              categoryTrip: true,
-              startDate: true,
-              endDate: true,
-              startDateTz: true,
-              endDateTz: true,
-              notes: true,
-              createdAt: true,
-            },
-          },
-          user: {
-            select: {
-              // id: true,
-              email: true,
-              username: true,
-              traveler: {
-                select: {
-                  name: true,
-                  phone: true,
-                  gender: true,
-                  birthDate: true,
-                },
-              },
-            },
-          },
         },
       });
+
+      const uploadedFileName: string = this.fileHandler.handleAssetUpload(
+        dto.thumbnail.base64,
+        thumbnailLocalPath,
+        dto.thumbnail.name,
+      );
+
+      const resultUploadFtp: any = await this.fileHandler.uploadAssetFTP(
+        uploadedFileName,
+        thumbnailLocalPath,
+        thumbnailRemotePath,
+      );
+
+      if (resultUploadFtp.success) {
+        await this.prisma.itinerary.update({
+          where: { id: itinerary.id },
+          data: {
+            thumbnail:
+              Constants.FTP_ASSET_DOMAIN +
+              `itinerary/${user.username}/${itinerary.id}/` +
+              uploadedFileName,
+          },
+        });
+
+        this.fileHandler.deleteAssetFile(thumbnailLocalPath + uploadedFileName);
+      }
 
       return serviceData(
         messages.eng.itinerary['create-itinerary-success'],
@@ -442,7 +537,65 @@ export class ItineraryService {
   }
 
   async updateItinerary(id: string, dto: CreateItineraryDto, user: User) {
+    const thumbnailLocalPath = AssetsDirEnum.ITINERARY_FILES_LOCAL;
+    const thumbnailRemotePath =
+      AssetsDirEnum.ITINERARY_FILES_FTP + `${user.username}/${id}/`;
+    let thumbnailName: string;
+
     try {
+      const findItinerary = await this.prisma.itinerary.findFirst({
+        where: { id },
+      });
+
+      if (!findItinerary) {
+        return serviceData('Itinerary not found....', HttpStatus.NOT_FOUND, '');
+      }
+
+      const currentThumbnail: string = getFileName(findItinerary?.thumbnail);
+      if (dto.thumbnail.name !== currentThumbnail) {
+        thumbnailName = this.fileHandler.handleAssetUpload(
+          dto.thumbnail.base64,
+          thumbnailLocalPath,
+          dto.thumbnail.name,
+        );
+
+        const resultUploadFtp: any = await this.fileHandler.uploadAssetFTP(
+          thumbnailName,
+          thumbnailLocalPath,
+          thumbnailRemotePath,
+        );
+
+        /** dari kode dibawah ini masih belum djalankan karna upload ftp timeout */
+        if (resultUploadFtp.success) {
+          this.fileHandler.deleteAssetFile(thumbnailLocalPath + thumbnailName);
+
+          const isFileExist = await this.fileHandler.checkAssetFTPExist(
+            thumbnailRemotePath + currentThumbnail,
+          );
+
+          if (isFileExist) {
+            this.fileHandler.removeAssetFTP(
+              thumbnailRemotePath + currentThumbnail,
+            );
+          }
+        }
+      } else {
+        if (currentThumbnail === '') {
+          return serviceData(
+            messages.eng.article['update-article-fail'],
+            HttpStatus.BAD_REQUEST,
+            { message: 'Fill the image please..' },
+          );
+        }
+        thumbnailName =
+          currentThumbnail; /* set nama thumbnail ke old jika tidak diupdate gambarnya  */
+      }
+
+      const thumbnailUrl =
+        Constants.FTP_ASSET_DOMAIN +
+        `itinerary/${user.username}/${id}/` +
+        thumbnailName;
+
       const itinerary = await this.prisma.itinerary.update({
         where: { id },
         data: {
@@ -451,6 +604,10 @@ export class ItineraryService {
           endDate: new Date(dto.endDate),
           color: dto.color,
           destinationCountry: dto.destinationCountry,
+          thumbnail:
+            dto.thumbnail.name !== currentThumbnail
+              ? thumbnailUrl
+              : findItinerary.thumbnail,
           updatedAt: getUtcDateTime(),
           updatedBy: user.id,
         },
@@ -459,7 +616,7 @@ export class ItineraryService {
       const updatedItinerary = await this.prisma.itinerary.findFirstOrThrow({
         where: { id: itinerary.id },
         select: {
-          // id: true,
+          id: true,
           name: true,
           startDate: true,
           endDate: true,
@@ -467,7 +624,7 @@ export class ItineraryService {
           createdBy: true,
           user: {
             select: {
-              // id: true,
+              id: true,
               email: true,
               username: true,
               traveler: {
@@ -482,7 +639,7 @@ export class ItineraryService {
           },
           itineraryTrip: {
             select: {
-              // id: true,
+              id: true,
               title: true,
               subTitle: true,
               startDate: true,
@@ -1074,7 +1231,7 @@ export class ItineraryService {
   }
 
   async uploadFile(dto: UploadFileDto, user: User) {
-    const MAX_FILE_SIZE_MB = 2; // Misalnya, batas maksimum adalah 10 MB
+    const MAX_FILE_SIZE_MB = 2;
     const MAX_FILE_SIZE_BYTES = MAX_FILE_SIZE_MB * 1024 * 1024; // Ubah ke bytes
 
     const fileSizeBytes = Buffer.byteLength(dto.base64Image, 'base64');
@@ -1154,6 +1311,34 @@ export class ItineraryService {
         messages.eng.itinerary['delete-file-trip-fail'],
         error,
       );
+    }
+  }
+
+  async readItinerary(id: string) {
+    try {
+      const find = await this.prisma.itinerary.findUnique({ where: { id } });
+
+      if (!find) {
+        return serviceData(
+          messages.eng.itinerary['read-itinerary-fail'],
+          HttpStatus.NOT_FOUND,
+          { message: 'Itinerary not found...' },
+        );
+      }
+
+      const updateView = await this.prisma.itinerary.update({
+        where: { id },
+        data: {
+          totalViews: { increment: 1 },
+        },
+      });
+
+      return serviceData(
+        messages.eng.itinerary['read-itinerary-success'],
+        HttpStatus.OK,
+      );
+    } catch (error) {
+      return errorHandler(messages.eng.itinerary['read-itinerary-fail'], error);
     }
   }
 

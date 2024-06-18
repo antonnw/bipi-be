@@ -51,6 +51,7 @@ export class ArticlesService {
           const imagePath: string = AssetsDirEnum.ARTICLE_IMAGE;
           const remotePath: string = AssetsDirEnum.ARTICLE_IMAGE_FTP;
           let fileFullName: string;
+          let fileFullNameThumbnail: string;
 
           const uploadedFileName: string = this.fileHandler.handleAssetUpload(
             dto.image.base64,
@@ -64,14 +65,41 @@ export class ArticlesService {
             remotePath,
           );
 
+          const uploadedFileNameThumbnail: string =
+            this.fileHandler.handleAssetUpload(
+              dto.imageThumbnail.base64,
+              imagePath,
+              dto.imageThumbnail.filename,
+              true,
+            );
+
+          const resultUploadThumbnailFtp: any =
+            await this.fileHandler.uploadAssetFTP(
+              uploadedFileNameThumbnail,
+              imagePath,
+              remotePath + 'compressed/',
+            );
+
           if (resultUploadFtp.success) {
             fileFullName =
               Constants.FTP_ASSET_DOMAIN + 'articles/' + uploadedFileName;
+
+            if (resultUploadThumbnailFtp.success) {
+              fileFullNameThumbnail =
+                Constants.FTP_ASSET_DOMAIN +
+                'articles/compressed/' +
+                uploadedFileNameThumbnail;
+            } else {
+              fileFullNameThumbnail = '';
+            }
           } else {
             fileFullName = '';
           }
 
           this.fileHandler.deleteAssetFile(imagePath + uploadedFileName);
+          this.fileHandler.deleteAssetFile(
+            imagePath + uploadedFileNameThumbnail,
+          );
 
           const article: any = await tx.article.create({
             data: {
@@ -80,6 +108,7 @@ export class ArticlesService {
               slug: dto.slug,
               image: fileFullName,
               imageCaption: dto.image.imageCaption,
+              thumbnail: fileFullNameThumbnail,
               publishStatus: dto.publishStatus,
               isSubArticle: dto.isSubArticle,
               mainArticleId: null,
