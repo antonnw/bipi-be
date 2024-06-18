@@ -1,4 +1,10 @@
-import { IsNotEmpty, IsString, IsArray, IsOptional } from 'class-validator';
+import {
+  IsNotEmpty,
+  IsString,
+  IsArray,
+  IsOptional,
+  IsObject,
+} from 'class-validator';
 
 import { CreateTripDto } from './';
 
@@ -13,7 +19,6 @@ export class CreateItineraryDto {
   @IsNotEmpty()
   endDate: Date;
 
-  // @IsNotEmpty()
   @IsOptional()
   @IsArray()
   trips: CreateTripDto[];
@@ -25,4 +30,8 @@ export class CreateItineraryDto {
   @IsOptional()
   @IsString()
   destinationCountry: string;
+
+  @IsOptional()
+  @IsObject()
+  thumbnail: { name: string; base64: string };
 }

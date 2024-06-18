@@ -10,7 +10,12 @@ import { Constants, removeSpecialCharacters } from 'src/common/utils';
 
 @Injectable()
 export class FileHandlerService {
-  handleAssetUpload(base64: string, path: string, filename: string): string {
+  handleAssetUpload(
+    base64: string,
+    path: string,
+    filename: string,
+    isThumbnail = false,
+  ): string {
     if (!fs.existsSync(path)) {
       throw new InternalServerErrorException(
         `Can't generate file, the '${path}' directory does not exist`,
@@ -25,7 +30,9 @@ export class FileHandlerService {
       const { namePart, extensionPart } = removeSpecialCharacters(filename);
       filename = namePart;
 
-      let storedName = `${timestamp}____${filename}${extensionPart}`;
+      let storedName = `${timestamp}____${filename}${
+        !isThumbnail ? extensionPart : '.webp'
+      }`;
 
       // remove space from storedName
       storedName = storedName.replace(/\s/g, '');

@@ -1,6 +1,8 @@
 export interface QueryItineraryTypes {
   limit: string;
-  userId?: string;
-  search?: string;
   page?: string;
+  userId?: string;
+  q?: string;
+  isLandingPage?: string;
+  popular?: string;
 }

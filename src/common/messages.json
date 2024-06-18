@@ -109,7 +109,9 @@
       "upload-file-trip-success": "upload file trip success",
       "upload-file-trip-fail": "upload file trip fail",
       "delete-file-trip-success": "delete file trip success",
-      "delete-file-trip-fail": "delete file trip fail"
+      "delete-file-trip-fail": "delete file trip fail",
+      "read-itinerary-success": "read itinerary success",
+      "read-itinerary-fail": "read itinerary fail"
     },
     "appConfig": {
       "get-configs-success": "Get config success",

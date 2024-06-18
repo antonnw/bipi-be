@@ -21,6 +21,7 @@ import { ItineraryService } from './itinerary.service';
 import { LoggerService } from 'src/logger/logger.service';
 import { CreateItineraryDto, CreateTripDto, UploadFileDto } from './dto';
 import { QueryItineraryTypes } from './types';
+import { AnonymousGuard } from 'src/auth/guards';
 
 @Controller('itinerary')
 export class ItineraryController {
@@ -65,6 +66,26 @@ export class ItineraryController {
       serviceData.activity,
       'Itinerary',
       'findOne',
+      serviceData['errorNotes'],
+    );
+
+    return response.status(serviceData.res.code).json(serviceData.res);
+  }
+
+  @Get(':id/read')
+  async read(
+    @Param('id') id: string,
+    @Req() request: Request,
+    @Res() response: Response,
+  ) {
+    const serviceData = await this.itineraryService.readItinerary(id);
+
+    await this.loggerService.logToDatabase(
+      request,
+      serviceData.res,
+      serviceData.activity,
+      'Itinerary',
+      'readItinerary',
       serviceData['errorNotes'],
     );
 
@@ -268,6 +289,48 @@ export class ItineraryController {
       serviceData.activity,
       'Itinerary',
       'DeleteFileItineraryTrip',
+      serviceData['errorNotes'],
+    );
+
+    return response.status(serviceData.res.code).json(serviceData.res);
+  }
+
+  @UseGuards(AnonymousGuard)
+  @Get('open/public')
+  async findAllPub(
+    @Req() request: Request,
+    @Query() query: QueryItineraryTypes,
+    @Res() response: Response,
+  ) {
+    const serviceData = await this.itineraryService.findAll(query);
+
+    await this.loggerService.logToDatabase(
+      request,
+      serviceData.res,
+      serviceData.activity,
+      'Itinerary',
+      'findAllPub',
+      serviceData['errorNotes'],
+    );
+
+    return response.status(serviceData.res.code).json(serviceData.res);
+  }
+
+  @UseGuards(AnonymousGuard)
+  @Get('open/public/:id')
+  async findOnePub(
+    @Param('id') id: string,
+    @Req() request: Request,
+    @Res() response: Response,
+  ) {
+    const serviceData = await this.itineraryService.findOne(id);
+
+    await this.loggerService.logToDatabase(
+      request,
+      serviceData.res,
+      serviceData.activity,
+      'Itinerary',
+      'findOnePub',
       serviceData['errorNotes'],
     );
 
