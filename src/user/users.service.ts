@@ -283,6 +283,7 @@ export class UsersService {
               title: true,
               slug: true,
               image: true,
+              thumbnail: true,
             },
           },
         },

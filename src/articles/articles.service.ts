@@ -509,6 +509,7 @@ export class ArticlesService {
     const imagePath: string = AssetsDirEnum.ARTICLE_IMAGE;
     const remotePath: string = AssetsDirEnum.ARTICLE_IMAGE_FTP;
     let uploadedFileName: string;
+    let uploadedFileThumbnailName: string;
 
     try {
       return await this.prisma.$transaction(
@@ -521,6 +522,9 @@ export class ArticlesService {
           });
 
           const currentImage: string = getFileName(article?.image);
+          const currentThumbnailImage: string = article?.thumbnail
+            ? getFileName(article?.thumbnail)
+            : null;
 
           await tx.article.update({
             where: { id },
@@ -544,6 +548,20 @@ export class ArticlesService {
               remotePath,
             );
 
+            uploadedFileThumbnailName = this.fileHandler.handleAssetUpload(
+              dto.imageThumbnail.base64,
+              imagePath,
+              dto.imageThumbnail.filename,
+              true,
+            );
+
+            const resultUploadThumbnailFtp: any =
+              await this.fileHandler.uploadAssetFTP(
+                uploadedFileThumbnailName,
+                imagePath,
+                remotePath + 'compressed/',
+              );
+
             if (resultUploadFtp.success) {
               this.fileHandler.deleteAssetFile(imagePath + uploadedFileName);
 
@@ -553,6 +571,22 @@ export class ArticlesService {
 
               if (isFileExist) {
                 this.fileHandler.removeAssetFTP(remotePath + currentImage);
+              }
+
+              if (resultUploadThumbnailFtp.success) {
+                this.fileHandler.deleteAssetFile(
+                  imagePath + uploadedFileThumbnailName,
+                );
+
+                const isFileThumbnailExist =
+                  await this.fileHandler.checkAssetFTPExist(
+                    remotePath + 'compressed/' + currentThumbnailImage,
+                  );
+
+                if (isFileThumbnailExist)
+                  this.fileHandler.removeAssetFTP(
+                    remotePath + 'compressed/' + currentThumbnailImage,
+                  );
               }
             }
           } else {
@@ -564,10 +598,17 @@ export class ArticlesService {
               );
             }
             uploadedFileName = currentImage; //set nama image ke old jika tidak diupdate gamabrnya
+            uploadedFileThumbnailName = currentThumbnailImage;
           }
 
           const fileFullName =
             Constants.FTP_ASSET_DOMAIN + 'articles/' + uploadedFileName;
+
+          const fileThumbnailName = uploadedFileThumbnailName
+            ? Constants.FTP_ASSET_DOMAIN +
+              'articles/compressed/' +
+              uploadedFileThumbnailName
+            : null;
 
           const updatedArticle: any = await tx.article.update({
             where: { id },
@@ -577,6 +618,9 @@ export class ArticlesService {
               description: dto.description,
               content: dto.content,
               image: dto.image ? fileFullName : article.image,
+              thumbnail: dto.imageThumbnail
+                ? fileThumbnailName
+                : article.thumbnail,
               imageCaption: dto.image
                 ? dto.image.imageCaption
                 : article.imageCaption,
