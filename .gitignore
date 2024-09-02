@@ -40,3 +40,4 @@ assets/images/**/*.jpeg
 assets/images/**/*.png
 prisma/migrations/*
 
+.env
