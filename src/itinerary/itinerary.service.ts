@@ -42,6 +42,8 @@ export class ItineraryService {
           isDeleted: false,
           ...(query && query.userId && { userId: query.userId }),
           ...(query &&
+            query.createdBy && { user: { username: query.createdBy } }),
+          ...(query &&
             query.q && {
               OR: [
                 { name: { contains: query.q } },
@@ -325,6 +327,7 @@ export class ItineraryService {
                   phone: true,
                   gender: true,
                   birthDate: true,
+                  image: true,
                 },
               },
             },
