@@ -264,6 +264,14 @@ export class ArticlesService {
         });
       }
 
+      const effectiveLimit =
+        query.limit > 0 ? parseInt(query.limit) : undefined;
+
+      const skip =
+        query.page > 0 && effectiveLimit
+          ? (parseInt(query.page) - 1) * effectiveLimit
+          : 0;
+
       let articles: any = await this.prisma.article.findMany({
         where: {
           isDeleted: false,
@@ -311,10 +319,12 @@ export class ArticlesService {
             ? { [query.orderBy]: query.order }
             : { createdAt: 'desc' }),
         },
-        skip: parseInt(query.page)
-          ? (parseInt(query.page) - 1) * parseInt(query.limit)
-          : 0,
-        take: parseInt(query.limit),
+        // skip: parseInt(query.page) // kode lama....
+        //   ? (parseInt(query.page) - 1) * parseInt(query.limit)
+        //   : 0,
+        // take: parseInt(query.limit),
+        skip: skip,
+        take: effectiveLimit,
       });
 
       // if query.createdByUser is not empty then filter articles.user only == query.createdByUser
