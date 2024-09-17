@@ -214,4 +214,14 @@ export class AuthController {
 
     return response.status(serviceData.res.code).json(serviceData.res);
   }
+
+  @Post('check-token-validity/:token')
+  async checkTokenValidation(
+    @Param('token') resetToken: string,
+    @Res() response: Response,
+  ) {
+    const res = await this.authService.checkResetToken(resetToken);
+
+    return response.status(200).json(res);
+  }
 }

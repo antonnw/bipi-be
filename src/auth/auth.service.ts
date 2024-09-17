@@ -343,6 +343,34 @@ export class AuthService {
         );
       }
 
+      const existingToken = isUserExist.tokenResetPassword;
+      if (existingToken) {
+        const isExistingTokenValid = await this.checkResetToken(existingToken);
+        if (isExistingTokenValid) {
+          /** Jika token yang ada masih valid, gunakan token tersebut dan kirim ulang email */
+          // const template = await this.mail.setEmailTemplate(
+          //   MailTemplate.ForgetPasswordMail,
+          //   {
+          //     userName: isUserExist.username,
+          //     url: `${process.env.FE_DOMAIN}reset-password/`,
+          //     resetToken: existingToken,
+          //     team: process.env.EMAIL_NAME,
+          //   },
+          // );
+
+          // await this.mail.sendEmail(
+          //   isUserExist.email,
+          //   isUserExist.username,
+          //   template,
+          // );
+
+          return serviceData(
+            'Token Reset Password Already Sent and Still Valid',
+            HttpStatus.OK,
+          );
+        }
+      }
+
       const resetToken = this.jwt.sign(
         {
           id: isUserExist.id,
@@ -364,12 +392,12 @@ export class AuthService {
       );
 
       /* insert reset token to field */
-      // await this.prisma.user.update({
-      //   where: { email: dto.email },
-      //   data: {
-      //     tokenResetPassword: resetToken,
-      //   },
-      // });
+      await this.prisma.user.update({
+        where: { email: dto.email },
+        data: {
+          tokenResetPassword: resetToken,
+        },
+      });
 
       await this.mail.sendEmail(
         isUserExist.email,
@@ -406,13 +434,13 @@ export class AuthService {
       });
 
       /** check if reset token still available */
-      // if (user.tokenResetPassword !== resetToken) {
-      //   return serviceData(
-      //     messages.eng.user['forget-password-failed'],
-      //     HttpStatus.BAD_REQUEST,
-      //     { message: 'Token is not available!' },
-      //   );
-      // }
+      if (!user || user.tokenResetPassword !== resetToken) {
+        return serviceData(
+          messages.eng.user['forget-password-failed'],
+          HttpStatus.BAD_REQUEST,
+          { message: 'Token is not available!' },
+        );
+      }
 
       if (!user) {
         return serviceData(
@@ -435,11 +463,11 @@ export class AuthService {
         ConfigEnum.PASSWORD_SALT,
       );
 
-      const updatedPassword = await this.prisma.user.update({
+      await this.prisma.user.update({
         where: { id: user.id },
         data: {
           password: encryptedPassword,
-          // tokenResetPassword: null, delete reset token when success changing password
+          tokenResetPassword: null, //delete reset token when success changing password
           updatedAt: getUtcDateTime(),
         },
       });
@@ -457,10 +485,43 @@ export class AuthService {
 
   async checkResetToken(resetToken: string) {
     try {
-      const validating = await this.jwt.verify(resetToken, {
-        secret: process.env.JWT_SECRET,
-      });
-      return validating;
+      // const validating = await this.jwt.verify(resetToken, {
+      //   secret: process.env.JWT_SECRET,
+      // });
+      // return validating;
+
+      const user = await this.getUserFromToken(resetToken);
+      if (!user) return false;
+
+      if (!this.isTokenStoredInDB(user, resetToken)) return false;
+
+      return this.isTokenValid(resetToken);
+    } catch (error) {
+      return false;
+    }
+  }
+
+  // Helper function to get user based on token
+  private async getUserFromToken(resetToken: string) {
+    const decodedToken = this.jwt.decode(resetToken);
+    if (!decodedToken) return null;
+
+    const user = await this.prisma.user.findUnique({
+      where: { id: decodedToken['id'] },
+    });
+
+    return user || null;
+  }
+
+  // Helper function to check if the token is the same as in the DB
+  private isTokenStoredInDB(user: any, resetToken: string): boolean {
+    return user.tokenResetPassword && user.tokenResetPassword === resetToken;
+  }
+
+  // Helper function to validate token with JWT
+  private isTokenValid(resetToken: string) {
+    try {
+      return this.jwt.verify(resetToken, { secret: process.env.JWT_SECRET });
     } catch (error) {
       return false;
     }
