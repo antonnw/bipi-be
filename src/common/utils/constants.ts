@@ -5,5 +5,5 @@ export const Constants: any = {
   FTP_ASSET_DOMAIN: process.env.FTP_ASSET_DOMAIN,
 
   TRANSACTION_MAX_WAIT: 5000, // default: 2000
-  TRANSACTION_TIMEOUT: 10000, // default: 5000
+  TRANSACTION_TIMEOUT: 50000, // default: 5000
 };
