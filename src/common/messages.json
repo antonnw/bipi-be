@@ -85,7 +85,13 @@
       "get-user-activity-logs-success": "Get user activity logs success",
       "get-user-activity-logs-fail": "Get user activity logs failed",
       "forget-password-success": "Reset password success",
-      "forget-password-failed": "Reset password failed"
+      "forget-password-failed": "Reset password failed",
+      "follow-user-success": "Follow user success",
+      "follow-user-failed": "Follow user failed",
+      "unfollow-user-success": "Unfollow user success",
+      "unfollow-user-failed": "Unfollow user failed",
+      "get-follows-success": "get follows user success",
+      "get-follows-failed": "get follows user failed"
     },
     "itinerary": {
       "get-itineraries-success": "Get itineraries success",

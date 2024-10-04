@@ -6,6 +6,7 @@ import { ConfigService } from '@nestjs/config';
 import { LoggerService } from 'src/logger/logger.service';
 import { FileHandlerService } from 'src/file-hander/file-handler.service';
 import {
+  FollowUserDTO,
   UpdateProfileDto,
   UpdateUserPasswordDto,
   UpdateUserSettingDto,
@@ -187,6 +188,69 @@ export class UsersService {
         totalComments,
         totalBookmarks,
         totalEngagement,
+      };
+
+      const getFollower = await this.prisma.userFollows.findMany({
+        where: { followedId: user.id, isDeleted: false },
+        select: {
+          userFollower: {
+            select: {
+              id: true,
+              username: true,
+              traveler: {
+                select: {
+                  name: true,
+                  image: true,
+                },
+              },
+            },
+          },
+        },
+      });
+
+      const getFollowed = await this.prisma.userFollows.findMany({
+        where: { followerId: user.id, isDeleted: false },
+        select: {
+          userFollowed: {
+            select: {
+              id: true,
+              username: true,
+              traveler: {
+                select: {
+                  name: true,
+                  image: true,
+                },
+              },
+            },
+          },
+        },
+      });
+
+      //reform data follower
+      const follower = getFollower.map((follower) => ({
+        id: follower.userFollower.id,
+        username: follower.userFollower.username,
+        name: follower.userFollower.traveler.name,
+        image: follower.userFollower.traveler.image,
+      }));
+
+      //reform data follower
+      const followed = getFollowed.map((followed) => ({
+        id: followed.userFollowed.id,
+        username: followed.userFollowed.username,
+        name: followed.userFollowed.traveler.name,
+        image: followed.userFollowed.traveler.image,
+      }));
+
+      user.follows = {
+        followers: {
+          data: follower,
+          total: getFollower.length,
+        },
+        followed: {
+          data: followed,
+          total: getFollowed.length,
+        },
       };
 
       return serviceData(
@@ -854,6 +918,156 @@ export class UsersService {
         messages.eng.user['get-user-activity-logs-fail'],
         error,
       );
+    }
+  }
+
+  async followUser(user: User, dto: FollowUserDTO) {
+    try {
+      const { targetUserId } = dto;
+
+      const createFollowData = await this.prisma.userFollows.create({
+        data: {
+          followerId: user.id,
+          followedId: targetUserId,
+          createdBy: user.id,
+          createdAt: getUtcDateTime(),
+          isDeleted: false,
+        },
+      });
+
+      await this.prisma.traveler.update({
+        where: { userId: user.id },
+        data: {
+          following: {
+            increment: 1,
+          },
+        },
+      });
+
+      await this.prisma.traveler.update({
+        where: { userId: targetUserId },
+        data: {
+          follower: {
+            increment: 1,
+          },
+        },
+      });
+
+      return serviceData(
+        messages.eng.user['follow-user-success'],
+        HttpStatus.OK,
+        createFollowData,
+      );
+    } catch (error) {
+      return errorHandler(messages.eng.user['follow-user-failed'], error);
+    }
+  }
+
+  async unfollowUser(user: User, dto: FollowUserDTO) {
+    try {
+      const { targetUserId } = dto;
+
+      const check = await this.prisma.userFollows.findFirstOrThrow({
+        where: { followerId: user.id, followedId: targetUserId },
+      });
+
+      const unfollow = await this.prisma.userFollows.delete({
+        where: { id: check.id },
+      });
+
+      await this.prisma.traveler.update({
+        where: { userId: user.id },
+        data: {
+          following: {
+            decrement: 1,
+          },
+        },
+      });
+
+      await this.prisma.traveler.update({
+        where: { userId: targetUserId },
+        data: {
+          follower: {
+            decrement: 1,
+          },
+        },
+      });
+
+      return serviceData(
+        messages.eng.user['unfollow-user-success'],
+        HttpStatus.OK,
+        unfollow,
+      );
+    } catch (error) {
+      return errorHandler(messages.eng.user['unfollow-user-failed'], error);
+    }
+  }
+
+  async findFollowsUser(user: User) {
+    try {
+      const userId = user.id;
+      // Ambil data followers (pengguna yang mengikuti userId)
+      const followers = await this.prisma.userFollows.findMany({
+        where: { followedId: userId, isDeleted: false },
+        include: {
+          userFollowed: {
+            select: {
+              id: true,
+              username: true,
+              traveler: {
+                select: {
+                  id: true,
+                  name: true,
+                },
+              },
+            },
+          },
+        },
+      });
+
+      // Hitung total followers
+      const totalFollowers = await this.prisma.userFollows.count({
+        where: { followedId: userId, isDeleted: false },
+      });
+
+      // Ambil data following (pengguna yang diikuti oleh userId)
+      const following = await this.prisma.userFollows.findMany({
+        where: { followerId: userId, isDeleted: false },
+        include: {
+          userFollower: {
+            select: {
+              id: true,
+              username: true,
+              traveler: {
+                select: {
+                  id: true,
+                  name: true,
+                },
+              },
+            },
+          },
+        },
+      });
+
+      // Hitung total following
+      const totalFollowing = await this.prisma.userFollows.count({
+        where: { followerId: userId, isDeleted: false },
+      });
+
+      const data = {
+        followers,
+        totalFollowers,
+        following,
+        totalFollowing,
+      };
+
+      return serviceData(
+        messages.eng.user['get-follows-success'],
+        HttpStatus.OK,
+        data,
+      );
+    } catch (error) {
+      throw error;
     }
   }
 

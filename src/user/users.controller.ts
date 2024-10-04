@@ -11,6 +11,7 @@ import {
   UseInterceptors,
   UploadedFile,
   HttpStatus,
+  Post,
 } from '@nestjs/common';
 import { Request, Response, Express } from 'express';
 import { User } from '@prisma/client';
@@ -22,6 +23,7 @@ import { AssetsDirEnum } from 'src/common/enum';
 import { UsersService } from './users.service';
 import { LoggerService } from 'src/logger/logger.service';
 import {
+  FollowUserDTO,
   UpdateProfileDto,
   UpdateUserPasswordDto,
   UpdateUserSettingDto,
@@ -71,6 +73,50 @@ export class UsersController {
       serviceData.activity,
       'Users',
       'profile',
+      serviceData['errorNotes'],
+    );
+
+    return response.status(serviceData.res.code).json(serviceData.res);
+  }
+
+  @UseGuards(JwtGuard)
+  @Post('follow')
+  async followUser(
+    @GetUser() user: User,
+    @Body() dto: FollowUserDTO,
+    @Req() request: Request,
+    @Res() response: Response,
+  ) {
+    const serviceData = await this.usersService.followUser(user, dto);
+
+    await this.loggerService.logToDatabase(
+      request,
+      serviceData.res,
+      serviceData.activity,
+      'Users',
+      'follow',
+      serviceData['errorNotes'],
+    );
+
+    return response.status(serviceData.res.code).json(serviceData.res);
+  }
+
+  @UseGuards(JwtGuard)
+  @Post('unfollow')
+  async unfollowUser(
+    @GetUser() user: User,
+    @Body() dto: FollowUserDTO,
+    @Req() request: Request,
+    @Res() response: Response,
+  ) {
+    const serviceData = await this.usersService.unfollowUser(user, dto);
+
+    await this.loggerService.logToDatabase(
+      request,
+      serviceData.res,
+      serviceData.activity,
+      'Users',
+      'unfollow',
       serviceData['errorNotes'],
     );
 
