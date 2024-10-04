@@ -54,6 +54,9 @@ model User {
   itinerary           Itinerary[]        @relation("user")
   itineraryStatistic  ItineraryStatistic[]
 
+  UserFollower        UserFollows[]      @relation("UserFollower")
+  UserFollowed        UserFollows[]      @relation("UserFollowed")
+
   @@map("bp_user")
 }
 
@@ -75,6 +78,8 @@ model Traveler {
   birthDate  DateTime? @map("birth_date") @db.Date
   image      String    @db.LongText
   thumbnail  String?   @db.LongText
+  follower   Int?     @default(0)
+  following  Int?     @default(0)
   createdBy  String    @map("created_by") @db.VarChar(50)
   updatedBy  String?   @map("updated_by") @db.VarChar(50)
   deletedBy  String?   @map("deleted_by") @db.VarChar(50)
@@ -863,4 +868,20 @@ model ItineraryStatistic {
   createdAt     DateTime    @default(now()) @map("created_at")
 
   @@map("bp_itinerary_statistic")
+}
+
+model UserFollows {
+  id            String      @id @default(uuid()) @db.VarChar(50)
+
+  userFollower  User        @relation("UserFollower", fields: [followerId], references: [id])
+  followerId    String      @map("follower_id") @db.VarChar(50)
+
+  userFollowed  User        @relation("UserFollowed", fields: [followedId], references: [id])
+  followedId    String      @map("followed_id") @db.VarChar(50)
+
+  createdAt     DateTime    @default(now()) @map("created_at")
+  createdBy     String      @map("created_by") @db.VarChar(50)
+  isDeleted     Boolean     @default(false) @map("is_deleted")
+  
+  @@map("bp_users_follows")
 }
