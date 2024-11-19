@@ -289,24 +289,41 @@ export class UsersService {
       user = this.deletePasswordAndGenerateImageUrl(user);
 
       // sort user.articles by createdAt DESC
-      user.articles = user.articles.sort((a, b) => {
+      user.articles.sort((a, b) => {
         return (
           new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
         );
       });
 
-      user.articles = user.articles.map((article: any) => {
+      for (const article of user.articles) {
+        const searchGalleryCover = await this.prisma.articleGallery.findFirst({
+          where: { articleId: article.id, isCover: true },
+          select: { id: true, image: true, imageCaption: true },
+        });
+
         article.readingTime = readingTime(article.content, {
           wordsPerMinute: ConfigEnum.WPM_READING_TIME,
         });
 
-        article.image =
-          // this.config.get('APP_URL') +
-          // AssetsDirEnum.ARTICLE_IMAGE +
-          article.image;
+        article.thumbnail = searchGalleryCover
+          ? searchGalleryCover.image
+          : article.image
+          ? article.image
+          : Constants.FALLBACK_IMAGE_ARTICLE;
+      }
 
-        return article;
-      });
+      // user.articles = user.articles.map((article: any) => {
+      //   article.readingTime = readingTime(article.content, {
+      //     wordsPerMinute: ConfigEnum.WPM_READING_TIME,
+      //   });
+
+      //   article.image =
+      //     // this.config.get('APP_URL') +
+      //     // AssetsDirEnum.ARTICLE_IMAGE +
+      //     article.image;
+
+      //   return article;
+      // });
 
       const userArticles = user.articles;
       // remove all data inside user.article
