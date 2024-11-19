@@ -51,7 +51,9 @@ export class ArticlesService {
           const imagePath: string = AssetsDirEnum.ARTICLE_IMAGE;
           const remotePath: string = AssetsDirEnum.ARTICLE_IMAGE_FTP;
           let fileFullName: string;
-          let fileFullNameThumbnail: string;
+
+          // eslint-disable-next-line prefer-const
+          let fileFullNameThumbnail: string | null = null;
 
           const uploadedFileName: string = this.fileHandler.handleAssetUpload(
             dto.image.base64,
@@ -65,41 +67,41 @@ export class ArticlesService {
             remotePath,
           );
 
-          const uploadedFileNameThumbnail: string =
-            this.fileHandler.handleAssetUpload(
-              dto.imageThumbnail.base64,
-              imagePath,
-              dto.imageThumbnail.filename,
-              true,
-            );
+          // const uploadedFileNameThumbnail: string =
+          //   this.fileHandler.handleAssetUpload(
+          //     dto.imageThumbnail.base64,
+          //     imagePath,
+          //     dto.imageThumbnail.filename,
+          //     true,
+          //   );
 
-          const resultUploadThumbnailFtp: any =
-            await this.fileHandler.uploadAssetFTP(
-              uploadedFileNameThumbnail,
-              imagePath,
-              remotePath + 'compressed/',
-            );
+          // const resultUploadThumbnailFtp: any =
+          //   await this.fileHandler.uploadAssetFTP(
+          //     uploadedFileNameThumbnail,
+          //     imagePath,
+          //     remotePath + 'compressed/',
+          //   );
 
           if (resultUploadFtp.success) {
             fileFullName =
               Constants.FTP_ASSET_DOMAIN + 'articles/' + uploadedFileName;
 
-            if (resultUploadThumbnailFtp.success) {
-              fileFullNameThumbnail =
-                Constants.FTP_ASSET_DOMAIN +
-                'articles/compressed/' +
-                uploadedFileNameThumbnail;
-            } else {
-              fileFullNameThumbnail = '';
-            }
+            // if (resultUploadThumbnailFtp.success) {
+            //   fileFullNameThumbnail =
+            //     Constants.FTP_ASSET_DOMAIN +
+            //     'articles/compressed/' +
+            //     uploadedFileNameThumbnail;
+            // } else {
+            //   fileFullNameThumbnail = '';
+            // }
           } else {
             fileFullName = '';
           }
 
           this.fileHandler.deleteAssetFile(imagePath + uploadedFileName);
-          this.fileHandler.deleteAssetFile(
-            imagePath + uploadedFileNameThumbnail,
-          );
+          // this.fileHandler.deleteAssetFile(
+          //   imagePath + uploadedFileNameThumbnail,
+          // );
 
           const article: any = await tx.article.create({
             data: {
@@ -145,6 +147,7 @@ export class ArticlesService {
               ...(dto.category && {
                 category: { connect: { name: dto.category } },
               }),
+              isCover: dto.image.isCover,
             },
             include: {
               country: { select: { name: true } },
@@ -198,6 +201,7 @@ export class ArticlesService {
                     image: galleryFullName,
                     imageCaption: galleryImage.imageCaption,
                     article: { connect: { id: article.id } },
+                    isCover: galleryImage.isCover,
                     createdBy: user.id,
                     createdAt: getUtcDateTime(),
                     updatedAt: getUtcDateTime(),
@@ -338,7 +342,44 @@ export class ArticlesService {
         articles.sort(() => Math.random() - Math.random());
       }
 
-      articles.forEach((article) => {
+      // articles.forEach((article) => {
+      //   delete article.user.password;
+      //   delete article.user.tokenResetPassword;
+      //   delete article.user.tokenFcm;
+
+      //   article.readingTime = readingTime(article.content, {
+      //     wordsPerMinute: ConfigEnum.WPM_READING_TIME,
+      //   });
+
+      //   article.image =
+      //     // this.config.get('APP_URL') +
+      //     // AssetsDirEnum.ARTICLE_IMAGE +
+      //     article.image;
+
+      //   if (article.category?.image) {
+      //     article.category.image =
+      //       // this.config.get('APP_URL') +
+      //       // AssetsDirEnum.CATEGORY_ICON +
+      //       article.category.image;
+      //   }
+
+      //   if (
+      //     article.user.traveler?.image &&
+      //     !article.user.traveler?.image.startsWith('http')
+      //   ) {
+      //     article.user.traveler.image =
+      //       // this.config.get('APP_URL') +
+      //       // AssetsDirEnum.TRAVELER_IMAGE +
+      //       article.user.traveler.image;
+      //   }
+      // });
+
+      for (const article of articles) {
+        const searchGalleryCover = await this.prisma.articleGallery.findFirst({
+          where: { articleId: article.id, isCover: true },
+          select: { id: true, image: true, imageCaption: true },
+        });
+
         delete article.user.password;
         delete article.user.tokenResetPassword;
         delete article.user.tokenFcm;
@@ -347,28 +388,12 @@ export class ArticlesService {
           wordsPerMinute: ConfigEnum.WPM_READING_TIME,
         });
 
-        article.image =
-          // this.config.get('APP_URL') +
-          // AssetsDirEnum.ARTICLE_IMAGE +
-          article.image;
-
-        if (article.category?.image) {
-          article.category.image =
-            // this.config.get('APP_URL') +
-            // AssetsDirEnum.CATEGORY_ICON +
-            article.category.image;
-        }
-
-        if (
-          article.user.traveler?.image &&
-          !article.user.traveler?.image.startsWith('http')
-        ) {
-          article.user.traveler.image =
-            // this.config.get('APP_URL') +
-            // AssetsDirEnum.TRAVELER_IMAGE +
-            article.user.traveler.image;
-        }
-      });
+        article.thumbnail = searchGalleryCover
+          ? searchGalleryCover.image
+          : article.image
+          ? article.image
+          : Constants.FALLBACK_IMAGE_ARTICLE;
+      }
 
       return serviceData(
         messages.eng.article['get-articles-success'],
@@ -518,6 +543,7 @@ export class ArticlesService {
   async update(id: string, dto: CreateArticleDto, user: User) {
     const imagePath: string = AssetsDirEnum.ARTICLE_IMAGE;
     const remotePath: string = AssetsDirEnum.ARTICLE_IMAGE_FTP;
+
     let uploadedFileName: string;
     let uploadedFileThumbnailName: string;
 
@@ -532,9 +558,10 @@ export class ArticlesService {
           });
 
           const currentImage: string = getFileName(article?.image);
-          const currentThumbnailImage: string = article?.thumbnail
-            ? getFileName(article?.thumbnail)
-            : null;
+          console.log(currentImage);
+          // const currentThumbnailImage: string = article?.thumbnail
+          //   ? getFileName(article?.thumbnail)
+          //   : null;
 
           await tx.article.update({
             where: { id },
@@ -558,19 +585,19 @@ export class ArticlesService {
               remotePath,
             );
 
-            uploadedFileThumbnailName = this.fileHandler.handleAssetUpload(
-              dto.imageThumbnail.base64,
-              imagePath,
-              dto.imageThumbnail.filename,
-              true,
-            );
+            // uploadedFileThumbnailName = this.fileHandler.handleAssetUpload(
+            //   dto.imageThumbnail.base64,
+            //   imagePath,
+            //   dto.imageThumbnail.filename,
+            //   true,
+            // );
 
-            const resultUploadThumbnailFtp: any =
-              await this.fileHandler.uploadAssetFTP(
-                uploadedFileThumbnailName,
-                imagePath,
-                remotePath + 'compressed/',
-              );
+            // const resultUploadThumbnailFtp: any =
+            //   await this.fileHandler.uploadAssetFTP(
+            //     uploadedFileThumbnailName,
+            //     imagePath,
+            //     remotePath + 'compressed/',
+            //   );
 
             if (resultUploadFtp.success) {
               this.fileHandler.deleteAssetFile(imagePath + uploadedFileName);
@@ -583,21 +610,21 @@ export class ArticlesService {
                 this.fileHandler.removeAssetFTP(remotePath + currentImage);
               }
 
-              if (resultUploadThumbnailFtp.success) {
-                this.fileHandler.deleteAssetFile(
-                  imagePath + uploadedFileThumbnailName,
-                );
+              // if (resultUploadThumbnailFtp.success) {
+              //   this.fileHandler.deleteAssetFile(
+              //     imagePath + uploadedFileThumbnailName,
+              //   );
 
-                const isFileThumbnailExist =
-                  await this.fileHandler.checkAssetFTPExist(
-                    remotePath + 'compressed/' + currentThumbnailImage,
-                  );
+              //   const isFileThumbnailExist =
+              //     await this.fileHandler.checkAssetFTPExist(
+              //       remotePath + 'compressed/' + currentThumbnailImage,
+              //     );
 
-                if (isFileThumbnailExist)
-                  this.fileHandler.removeAssetFTP(
-                    remotePath + 'compressed/' + currentThumbnailImage,
-                  );
-              }
+              //   if (isFileThumbnailExist)
+              //     this.fileHandler.removeAssetFTP(
+              //       remotePath + 'compressed/' + currentThumbnailImage,
+              //     );
+              // }
             }
           } else {
             if (currentImage === '') {
@@ -608,17 +635,18 @@ export class ArticlesService {
               );
             }
             uploadedFileName = currentImage; //set nama image ke old jika tidak diupdate gamabrnya
-            uploadedFileThumbnailName = currentThumbnailImage;
+            // uploadedFileThumbnailName = currentThumbnailImage;
           }
 
           const fileFullName =
             Constants.FTP_ASSET_DOMAIN + 'articles/' + uploadedFileName;
 
-          const fileThumbnailName = uploadedFileThumbnailName
-            ? Constants.FTP_ASSET_DOMAIN +
-              'articles/compressed/' +
-              uploadedFileThumbnailName
-            : null;
+          // disabled thumbnail
+          // const fileThumbnailName = uploadedFileThumbnailName
+          //   ? Constants.FTP_ASSET_DOMAIN +
+          //     'articles/compressed/' +
+          //     uploadedFileThumbnailName
+          //   : null;
 
           const updatedArticle: any = await tx.article.update({
             where: { id },
@@ -628,9 +656,10 @@ export class ArticlesService {
               description: dto.description,
               content: dto.content,
               image: dto.image ? fileFullName : article.image,
-              thumbnail: dto.imageThumbnail
-                ? fileThumbnailName
-                : article.thumbnail,
+              // thumbnail: dto.imageThumbnail
+              //   ? fileThumbnailName
+              //   : article.thumbnail,
+              thumbnail: null,
               imageCaption: dto.image
                 ? dto.image.imageCaption
                 : article.imageCaption,
@@ -669,6 +698,7 @@ export class ArticlesService {
               ...(dto.category && {
                 category: { connect: { name: dto.category } },
               }),
+              isCover: dto.image.isCover,
             },
             include: {
               country: {
@@ -710,7 +740,7 @@ export class ArticlesService {
             let fileGalleryEmpty = false; // for check if gallery payload is empty
 
             dto.gallery.forEach((image) => {
-              if (image.filename === '' || image.base64 === '') {
+              if (!image.filename || !image.base64) {
                 fileGalleryEmpty = true;
                 return;
               }
@@ -771,6 +801,7 @@ export class ArticlesService {
                     image: galleryFullName,
                     imageCaption: galleryImage.imageCaption,
                     article: { connect: { id: updatedArticle.id } },
+                    isCover: galleryImage.isCover,
                     createdBy: user.id,
                     createdAt: getUtcDateTime(),
                     updatedAt: getUtcDateTime(),

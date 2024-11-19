@@ -224,6 +224,7 @@ model Article {
   image           String    @db.Text
   imageCaption    String    @db.Text
   thumbnail       String?   @db.Text
+  isCover         Boolean   @default(true) @map("is_cover")
   hasMap          Boolean   @default(false) @map("has_map")
   placeName       String?   @db.VarChar(200)
   placeAddress    String?   @db.Text
@@ -261,6 +262,7 @@ model ArticleGallery {
   image        String    @db.Text
   thumbnail    String?   @db.Text
   imageCaption String    @map("image_caption") @db.Text
+  isCover      Boolean   @default(false) @map("is_cover")
   createdBy    String    @map("created_by") @db.VarChar(50)
   updatedBy    String?   @map("updated_by") @db.VarChar(50)
   deletedBy    String?   @map("deleted_by") @db.VarChar(50)
@@ -887,6 +889,47 @@ model UserFollows {
   isDeleted     Boolean     @default(false) @map("is_deleted")
   
   @@map("bp_users_follows")
+}
+
+model Feedback {
+  id                        String                    @id @default(uuid()) @db.VarChar(50)
+  
+  subject                   String                    @db.VarChar(50)
+  description               String                    @db.LongText
+  
+  createdBy                 String                    @map("created_by") @db.VarChar(50)
+  createdAt                 DateTime                  @default(now()) @map("created_at")
+  updatedBy                 String?                   @map("updated_by") @db.VarChar(50)
+  updatedAt                 DateTime?                 @map("updated_at")
+  deletedBy                 String?                   @map("deleted_by") @db.VarChar(50)
+  deletedAt                 DateTime?                 @map("deleted_at")
+  isDeleted                 Boolean                   @default(false) @map("is_deleted")
+
+  
+  feedbackAttachment        FeedbackAttachment[]      @relation("feedback")
+
+  @@map("bp_feedback")
+}
+
+model FeedbackAttachment {
+  id                String          @id @default(uuid()) @db.VarChar(50)
+  
+  feedback          Feedback        @relation("feedback", fields: [feedbackId], references: [id])
+  feedbackId        String          @map("feedback_id") @db.VarChar(50)
+
+  name              String          @db.VarChar(255)
+  url               String          @map("url") @db.Text
+  notes             String          @map("notes") @db.LongText
+
+  createdBy         String          @map("created_by") @db.VarChar(50)
+  createdAt         DateTime        @default(now()) @map("created_at")
+  updatedBy         String?         @map("updated_by") @db.VarChar(50)
+  updatedAt         DateTime?       @map("updated_at")
+  deletedBy         String?         @map("deleted_by") @db.VarChar(50)
+  deletedAt         DateTime?       @map("deleted_at")
+  isDeleted         Boolean         @default(false) @map("is_deleted")
+  
+  @@map("bp_feedback_attachment")
 }
 
 model Message {

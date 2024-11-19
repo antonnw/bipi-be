@@ -119,6 +119,16 @@
       "read-itinerary-success": "read itinerary success",
       "read-itinerary-fail": "read itinerary fail"
     },
+    "feedback": {
+      "get-feedback-success": "Get feedback success",
+      "get-feedback-fail": "Get feedback failed",
+      "create-feedback-success": "Create feedback success",
+      "create-feedback-fail": "Create feedback failed",
+      "remove-feedback-success": "Remove feedback success",
+      "remove-feedback-fail": "Remove feedback failed",
+      "update-feedback-success": "Update feedback success",
+      "update-feedback-fail": "Update feedback failed"
+    },
     "appConfig": {
       "get-configs-success": "Get config success",
       "get-configs-fail": "Get config failed"
