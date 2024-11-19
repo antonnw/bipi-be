@@ -48,12 +48,23 @@ export class CreateArticleDto {
   @IsObject()
   @IsNotEmptyObject()
   @IsNotEmpty()
-  image: { filename: string; base64: string; imageCaption: string };
+  image: {
+    filename: string;
+    base64: string;
+    imageCaption: string;
+    isCover?: boolean;
+  };
 
   @IsObject()
-  @IsNotEmptyObject()
-  @IsNotEmpty()
-  imageThumbnail: { filename: string; base64: string; imageCaption: string };
+  @IsOptional()
+  // @IsNotEmptyObject()
+  // @IsNotEmpty()
+  imageThumbnail: {
+    filename: string;
+    base64: string;
+    imageCaption: string;
+    isCover?: boolean;
+  };
 
   @IsBoolean()
   @IsNotEmpty()
@@ -88,7 +99,12 @@ export class CreateArticleDto {
 
   @IsArray()
   @IsOptional()
-  gallery: { filename: string; base64: string; imageCaption: string }[];
+  gallery: {
+    filename: string;
+    base64: string;
+    imageCaption: string;
+    isCover?: boolean;
+  }[];
 
   @IsString()
   @IsOptional()
@@ -97,4 +113,8 @@ export class CreateArticleDto {
   @IsString()
   @IsOptional()
   SEODescription: string;
+
+  @IsBoolean()
+  @IsOptional()
+  isCover?: boolean;
 }
