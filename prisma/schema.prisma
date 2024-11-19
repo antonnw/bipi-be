@@ -57,6 +57,9 @@ model User {
   UserFollower        UserFollows[]      @relation("UserFollower")
   UserFollowed        UserFollows[]      @relation("UserFollowed")
 
+  UserSender          Message[]      @relation("UserSender")
+  UserReceiver        Message[]      @relation("UserReceiver")
+
   @@map("bp_user")
 }
 
@@ -884,4 +887,20 @@ model UserFollows {
   isDeleted     Boolean     @default(false) @map("is_deleted")
   
   @@map("bp_users_follows")
+}
+
+model Message {
+  id            String      @id @default(uuid()) @db.VarChar(50)
+  
+  userSender    User        @relation("UserSender", fields: [senderId], references: [id])
+  senderId      String      @map("sender_id") @db.VarChar(50)
+
+  userReceiver  User        @relation("UserReceiver", fields: [receiverId], references: [id])
+  receiverId    String      @map("receiver_id") @db.VarChar(50)
+
+  message       String
+  createdAt     DateTime    @default(now()) @map("created_at")
+
+  
+  @@map("bp_chat_message")
 }
