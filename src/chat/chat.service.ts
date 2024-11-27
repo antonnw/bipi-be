@@ -1,9 +1,9 @@
-import { Injectable } from '@nestjs/common';
-import { PrismaService } from 'src/prisma/prisma.service';
+import { Inject, Injectable } from '@nestjs/common';
+import { PrismaClient } from '@prisma/client';
 
 @Injectable()
 export class ChatService {
-  constructor(private prisma: PrismaService) {}
+  constructor(@Inject('bipi') private readonly prisma: PrismaClient) {}
 
   async saveMessage(senderId: string, receiverId: string, message: string) {
     return this.prisma.message.create({
@@ -12,6 +12,18 @@ export class ChatService {
         receiverId,
         message,
       },
+    });
+  }
+
+  async getMessages(user1Id: string, user2Id: string) {
+    return this.prisma.message.findMany({
+      where: {
+        OR: [
+          { senderId: user1Id, receiverId: user2Id },
+          { senderId: user2Id, receiverId: user1Id },
+        ],
+      },
+      orderBy: { createdAt: 'asc' },
     });
   }
 }
