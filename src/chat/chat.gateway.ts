@@ -45,6 +45,7 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
     // console.log(`Client disconnected: ${client.id}`);
 
     const userId = this.connectedUsers[client.id];
+
     if (userId) {
       console.log(`User disconnected: ${userId} (Socket ID: ${client.id})`);
       delete this.connectedUsers[client.id]; // Hapus userId dari daftar
@@ -87,7 +88,15 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
 
     try {
       const messages = await this.chatService.getMessages(userId1, userId2);
-      client.emit('messagesUpdated', messages); // Kirim pesan terbaru ke pengguna
+
+      // const userId = await this.chatService.getUserById(userId1);
+
+      // const getUserChatList = await this.chatService.getUserChatList(userId);
+      // const userList = getUserChatList.res;
+
+      // const res = { messages, userList };
+
+      client.emit('messagesUpdated', messages);
     } catch (error) {
       console.error('Error fetching messages:', error.message);
     }

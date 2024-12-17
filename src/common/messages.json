@@ -132,6 +132,12 @@
     "appConfig": {
       "get-configs-success": "Get config success",
       "get-configs-fail": "Get config failed"
+    },
+    "chat": {
+      "get-chat-list-success": "Get chat list success",
+      "get-chat-list-failed": "Get chat list failed",
+      "get-user-chat-list-success": "Get user chat list success",
+      "get-user-chat-list-failed": "Get user chat list failed"
     }
   }
 }
