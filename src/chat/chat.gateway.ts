@@ -23,7 +23,7 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
   private connectedUsers: Record<string, string> = {};
 
   handleConnection(client: Socket) {
-    console.log(`Client connected: ${client.id}`);
+    // console.log(`Client connected: ${client.id}`);
 
     const userId = Array.isArray(client.handshake.query.userId)
       ? client.handshake.query.userId[0] // Ambil elemen pertama jika berupa array
@@ -38,7 +38,7 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
 
     this.connectedUsers[client.id] = userId;
     client.join(userId);
-    console.log(`User ${userId} connected with socket ID: ${client.id}`);
+    // console.log(`User ${userId} connected with socket ID: ${client.id}`);
   }
 
   handleDisconnect(client: Socket) {
@@ -47,7 +47,7 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
     const userId = this.connectedUsers[client.id];
 
     if (userId) {
-      console.log(`User disconnected: ${userId} (Socket ID: ${client.id})`);
+      // console.log(`User disconnected: ${userId} (Socket ID: ${client.id})`);
       delete this.connectedUsers[client.id]; // Hapus userId dari daftar
     }
   }
@@ -71,9 +71,18 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
       this.server.to(senderId).emit('messagesUpdated', messages);
       this.server.to(receiverId).emit('messagesUpdated', messages);
 
-      console.log(
-        `Message sent: ${message} (from ${senderId} to ${receiverId})`,
-      );
+      const sender = await this.chatService.getUserById(senderId);
+      const receiver = await this.chatService.getUserById(receiverId);
+
+      const senderChatList = await this.chatService.getUserChatList(sender);
+      const receiverChatList = await this.chatService.getUserChatList(receiver);
+
+      this.server.to(senderId).emit('userChatListUpdated', senderChatList);
+      this.server.to(receiverId).emit('userChatListUpdated', receiverChatList);
+
+      // console.log(
+      //   `Message sent: ${message} (from ${senderId} to ${receiverId})`,
+      // );
     } catch (error) {
       console.error('Error handling message:', error.message);
     }
@@ -88,13 +97,6 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
 
     try {
       const messages = await this.chatService.getMessages(userId1, userId2);
-
-      // const userId = await this.chatService.getUserById(userId1);
-
-      // const getUserChatList = await this.chatService.getUserChatList(userId);
-      // const userList = getUserChatList.res;
-
-      // const res = { messages, userList };
 
       client.emit('messagesUpdated', messages);
     } catch (error) {

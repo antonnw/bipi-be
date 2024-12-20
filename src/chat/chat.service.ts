@@ -196,4 +196,49 @@ export class ChatService {
   async getUserById(id: string) {
     return this.prisma.user.findFirst({ where: { id } });
   }
+
+  async getMessagesByReceiverId(id: string) {
+    try {
+      const result = await this.prisma.message.findMany({
+        where: {
+          receiverId: id,
+        },
+        select: {
+          id: true,
+          message: true,
+          createdAt: true,
+          senderId: true,
+          userSender: {
+            select: {
+              id: true,
+              username: true,
+              traveler: {
+                select: {
+                  id: true,
+                  image: true,
+                },
+              },
+            },
+          },
+          receiverId: true,
+          userReceiver: {
+            select: {
+              id: true,
+              username: true,
+              traveler: {
+                select: {
+                  id: true,
+                  image: true,
+                },
+              },
+            },
+          },
+        },
+        orderBy: { createdAt: 'desc' },
+      });
+      return result;
+    } catch (error) {
+      return errorHandler(messages.eng.chat['get-chat-list-failed'], error);
+    }
+  }
 }
