@@ -30,6 +30,7 @@ import { MailModule } from './mail/mail.module';
 import { CronArticles } from './job/articles/cron-articles.module';
 import { ItineraryModule } from './itinerary/itinerary.module';
 import { FeedbackModule } from './feedback/feedback.module';
+import { ChatModule } from './chat/chat.module';
 
 @Module({
   imports: [
@@ -56,6 +57,7 @@ import { FeedbackModule } from './feedback/feedback.module';
     CronArticles,
     ItineraryModule,
     FeedbackModule,
+    ChatModule,
   ],
 })
 export class AppModule implements NestModule {
