@@ -10,6 +10,7 @@ export class HeaderAuthorization implements NestMiddleware {
     const privateToken = req.headers['private_token'];
 
     if (!privateToken) {
+      console.log('this block', privateToken);
       return res.status(404).json({ code: 404, message: 'Not Found...' });
     }
 
