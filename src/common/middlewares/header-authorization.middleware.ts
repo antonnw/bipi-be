@@ -7,10 +7,8 @@ import * as bcrypt from 'bcryptjs';
 @Injectable()
 export class HeaderAuthorization implements NestMiddleware {
   async use(req: Request, res: Response, next: NextFunction) {
-    const privateToken = req.headers['private_token'];
-
+    const privateToken = req.headers['xtoken'];
     if (!privateToken) {
-      console.log('this block', privateToken);
       return res.status(404).json({ code: 404, message: 'Not Found...' });
     }
 
