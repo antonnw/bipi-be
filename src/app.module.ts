@@ -65,7 +65,7 @@ export class AppModule implements NestModule {
     consumer.apply(LogsMiddleware).forRoutes('*');
     consumer
       .apply(HeaderAuthorization)
-      .exclude('/', 'auth/google', 'auth/google/callback')
+      .exclude('/', 'auth/login', 'auth/google', 'auth/google/callback')
       .forRoutes('*');
     consumer
       .apply(LimitListMiddleware)
