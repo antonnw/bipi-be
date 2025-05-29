@@ -137,7 +137,9 @@
       "get-chat-list-success": "Get chat list success",
       "get-chat-list-failed": "Get chat list failed",
       "get-user-chat-list-success": "Get user chat list success",
-      "get-user-chat-list-failed": "Get user chat list failed"
+      "get-user-chat-list-failed": "Get user chat list failed",
+      "create-chat-room-success": "Create chat room success",
+      "create-chat-room-failed": "Create chat room failed"
     }
   }
 }

@@ -1,8 +1,6 @@
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 import { PrismaClient, User } from '@prisma/client';
 
-import { Socket } from 'socket.io';
-
 import { errorHandler, serviceData } from 'src/common/utils';
 
 import * as messages from 'src/common/messages.json';
@@ -239,6 +237,43 @@ export class ChatService {
       return result;
     } catch (error) {
       return errorHandler(messages.eng.chat['get-chat-list-failed'], error);
+    }
+  }
+
+  async connectChatedUsers(
+    dto: { message: string; targetUserId: string },
+    user: User,
+  ) {
+    try {
+      const { message, targetUserId } = dto;
+
+      const checkHistoryChat = await this.prisma.message.findMany({
+        where: {
+          OR: [
+            { senderId: user.id, receiverId: targetUserId },
+            { senderId: targetUserId, receiverId: user.id },
+          ],
+        },
+      });
+
+      if (checkHistoryChat.length < 1) {
+        await this.prisma.message.create({
+          data: {
+            senderId: user.id,
+            receiverId: targetUserId,
+            message,
+            createdAt: new Date(),
+          },
+        });
+      }
+
+      return serviceData(
+        messages.eng.chat['create-chat-room-success'],
+        HttpStatus.OK,
+        {},
+      );
+    } catch (error) {
+      return errorHandler(messages.eng.chat['create-chat-room-failed'], error);
     }
   }
 }
