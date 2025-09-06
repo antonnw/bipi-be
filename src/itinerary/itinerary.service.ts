@@ -417,7 +417,7 @@ export class ItineraryService {
         data: {
           name: dto.name,
           code: this.generateCodeItinerary(),
-          userId: user.id,
+          user: { connect: { id: user.id } },
           startDate: new Date(dto.startDate),
           endDate: new Date(dto.endDate),
           color: dto.color ? dto.color : null,
