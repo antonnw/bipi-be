@@ -922,10 +922,10 @@ model Itinerary {
   deletedAt           DateTime?            @map("deleted_at")
   isDeleted           Boolean              @default(false) @map("is_deleted")
   thumbnail           String?              @db.LongText
-  totalBookmarks      Int                  @default(0)
-  totalComments       Int                  @default(0)
-  totalLikes          Int                  @default(0)
-  totalViews          Int                  @default(0)
+  totalBookmarks      Int                  @default(0) @map("total_bookmarks")
+  totalComments       Int                  @default(0) @map("total_comments")
+  totalLikes          Int                  @default(0) @map("total_likes")
+  totalViews          Int                  @default(0) @map("total_views")
   user                User                 @relation(fields: [userId], references: [id], map: "bp_Itinerary_user_id_fkey")
   itineraryStatistic  ItineraryStatistic[]
   itineraryTrip       ItineraryTrip[]      @relation("itinerary")
