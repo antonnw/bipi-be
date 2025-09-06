@@ -39,7 +39,7 @@ model User {
   UserReceiver       Message[]            @relation("UserReceiver")
   UserSender         Message[]            @relation("UserSender")
   commentLikes       CommentLike[]
-  bp_itinerary       bp_itinerary[]
+  itinerary       Itinerary[]
   itineraryStatistic ItineraryStatistic[]
   merchant           Merchant[]
   notificationsFrom  Notification[]       @relation("userFrom")
@@ -241,7 +241,7 @@ model Article {
   articleFavorites  ArticleFavorite[]
   articleGallery    ArticleGallery[]
   articleStatistics ArticleStatistic[]
-  bp_tag            Tag[]              @relation("articletotag")
+  tags              Tag[]              @relation("articletotag")
 
   @@index([categoryId], map: "bp_article_category_id_fkey")
   @@index([cityId], map: "bp_article_city_id_fkey")
@@ -623,7 +623,7 @@ model ItineraryTrip {
   deletedBy          String?              @map("deleted_by") @db.VarChar(50)
   deletedAt          DateTime?            @map("deleted_at")
   isDeleted          Boolean              @default(false) @map("is_deleted")
-  itinerary          bp_itinerary         @relation("itinerary", fields: [itineraryId], references: [id])
+  itinerary          Itinerary            @relation("itinerary", fields: [itineraryId], references: [id])
   tripAccomodation   TripAccomodation[]   @relation("itinerary_trip")
   tripAttachment     TripAttachment[]     @relation("itinerary_trip")
   tripAttraction     TripAttraction[]     @relation("itinerary_trip")
@@ -830,7 +830,7 @@ model ItineraryStatistic {
   views       Int?         @default(0)
   comments    Int?         @default(0)
   createdAt   DateTime     @default(now()) @map("created_at")
-  itinerary   bp_itinerary @relation(fields: [itineraryId], references: [id])
+  itinerary   Itinerary    @relation(fields: [itineraryId], references: [id])
   user        User         @relation(fields: [userId], references: [id])
 
   @@index([itineraryId], map: "bp_itinerary_statistic_itinerary_id_fkey")
@@ -904,31 +904,32 @@ model Message {
   @@map("bp_chat_message")
 }
 
-model bp_itinerary {
+model Itinerary {
   id                  String               @id @db.VarChar(50)
-  user_id             String               @db.VarChar(50)
+  userId              String               @db.VarChar(50) @map("user_id")
   name                String               @db.VarChar(100)
   code                String?              @db.VarChar(100)
-  start_date          DateTime
-  end_date            DateTime
-  destination_country String?              @db.VarChar(50)
+  startDate           DateTime             @map("start_date")
+  endDate             DateTime             @map("end_date")
+  destinationCountry  String?              @db.VarChar(50) @map("destination_country")
   color               String?              @db.VarChar(50)
   budget              String?              @db.VarChar(50)
-  created_by          String               @db.VarChar(50)
-  created_at          DateTime             @default(now())
-  updated_by          String?              @db.VarChar(50)
-  updated_at          DateTime?
-  deleted_by          String?              @db.VarChar(50)
-  deleted_at          DateTime?
-  is_deleted          Boolean              @default(false)
+  createdBy           String               @db.VarChar(50) @map("created_by")
+  createdAt           DateTime             @default(now()) @map("created_at")
+  updatedBy           String?              @db.VarChar(50) @map("updated_by")
+  updatedAt           DateTime?            @map("updated_at")
+  deletedBy           String?              @db.VarChar(50) @map("deleted_by")
+  deletedAt           DateTime?            @map("deleted_at")
+  isDeleted           Boolean              @default(false) @map("is_deleted")
   thumbnail           String?              @db.LongText
-  total_bookmarks     Int                  @default(0)
-  total_comments      Int                  @default(0)
-  total_likes         Int                  @default(0)
-  total_views         Int                  @default(0)
-  bp_user             User                 @relation(fields: [user_id], references: [id], map: "bp_Itinerary_user_id_fkey")
+  totalBookmarks      Int                  @default(0)
+  totalComments       Int                  @default(0)
+  totalLikes          Int                  @default(0)
+  totalViews          Int                  @default(0)
+  user                User                 @relation(fields: [userId], references: [id], map: "bp_Itinerary_user_id_fkey")
   itineraryStatistic  ItineraryStatistic[]
   itineraryTrip       ItineraryTrip[]      @relation("itinerary")
 
-  @@index([user_id], map: "bp_Itinerary_user_id_fkey")
+  @@index([userId], map: "bp_Itinerary_user_id_fkey")
+  @@map("bp_itinerary")
 }
