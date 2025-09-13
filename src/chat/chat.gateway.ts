@@ -66,23 +66,7 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
 
       // Ambil pesan terbaru antara kedua pengguna
       const messages = await this.chatService.getMessages(senderId, receiverId);
-
-      // Kirim pesan terbaru ke kedua pengguna
-      this.server.to(senderId).emit('messagesUpdated', messages);
-      this.server.to(receiverId).emit('messagesUpdated', messages);
-
-      const sender = await this.chatService.getUserById(senderId);
-      const receiver = await this.chatService.getUserById(receiverId);
-
-      const senderChatList = await this.chatService.getUserChatList(sender);
-      const receiverChatList = await this.chatService.getUserChatList(receiver);
-
-      this.server.to(senderId).emit('userChatListUpdated', senderChatList);
-      this.server.to(receiverId).emit('userChatListUpdated', receiverChatList);
-
-      // console.log(
-      //   `Message sent: ${message} (from ${senderId} to ${receiverId})`,
-      // );
+      await this.getUpdatedMessage(messages, senderId, receiverId);
     } catch (error) {
       console.error('Error handling message:', error.message);
     }
@@ -103,4 +87,38 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
       console.error('Error fetching messages:', error.message);
     }
   }
+
+  @SubscribeMessage('updateMessage')
+  async handleHideMessage(
+    @MessageBody() data: { messageId: string; userId: string, action: 'HIDE' | 'DELETE' },
+    @ConnectedSocket() client: Socket,
+  ) {
+    const { messageId, userId, action } = data;
+    try {
+      const { updatedMessage } = await this.chatService.hideMessage(
+        messageId,
+        userId,
+        action,
+      );
+
+      const messages = await this.chatService.getMessages(updatedMessage.senderId, updatedMessage.receiverId);
+      await this.getUpdatedMessage(messages, updatedMessage.senderId, updatedMessage.receiverId);
+    } catch (error) {
+      client.emit('error', { message: error.message });
+    }
+  }
+
+  async getUpdatedMessage(messages: any, senderId: string, receiverId: string) {
+    this.server.to(senderId).emit('messagesUpdated', messages);
+    this.server.to(receiverId).emit('messagesUpdated', messages);
+    
+    const sender = await this.chatService.getUserById(senderId);
+    const receiver = await this.chatService.getUserById(receiverId);
+
+    const senderChatList = await this.chatService.getUserChatList(sender);
+    const receiverChatList = await this.chatService.getUserChatList(receiver);
+
+    this.server.to(senderId).emit('userChatListUpdated', senderChatList);
+    this.server.to(receiverId).emit('userChatListUpdated', receiverChatList);
+  } 
 }
