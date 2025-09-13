@@ -10,11 +10,13 @@ export class ChatService {
   constructor(@Inject('bipi') private readonly prisma: PrismaClient) {}
 
   async saveMessage(senderId: string, receiverId: string, message: string) {
-    return this.prisma.message.create({
+    const filteredMessage = await this.filterBadWords(message);
+    return await this.prisma.message.create({
       data: {
         senderId,
         receiverId,
-        message,
+        message: filteredMessage,
+        raw_message: filteredMessage.includes('*') ? message : null,
       },
     });
   }
@@ -58,6 +60,8 @@ export class ChatService {
               },
             },
           },
+          isHidden: true,
+          isDeleted: true,
         },
         orderBy: { createdAt: 'asc' },
       });
@@ -70,22 +74,21 @@ export class ChatService {
             ? message.userReceiver
             : message.userSender;
 
-        // Format tanggal (tanpa waktu) date fns
-        // const date = format(new Date(message.createdAt), 'yyyy-MM-dd');
         const date = new Date(message.createdAt).toISOString().split('T')[0];
 
         // Jika grup tanggal belum ada, buat array baru
-        if (!groups[date]) {
-          groups[date] = [];
-        }
+        if (!groups[date]) groups[date] = [];
 
         // Tambahkan pesan ke grup tanggal
         groups[date].push({
+          id: message.id,
           userId: otherUser.id,
           senderId: message.senderId,
           userName: otherUser.username,
           photo: otherUser.traveler.image,
           message: message.message,
+          isHidden: message.isHidden,
+          isDeleted: message.isDeleted,
           createdAt: message.createdAt,
         });
 
@@ -149,6 +152,8 @@ export class ChatService {
               },
             },
           },
+          isHidden: true,
+          isDeleted: true,
         },
         // take: 50,
       });
@@ -171,6 +176,8 @@ export class ChatService {
             username: otherUser.username,
             photo: otherUser.traveler.image,
             message: message.message,
+            isHidden: message.isHidden,
+            isDeleted: message.isDeleted,
             createdAt: message.createdAt,
           });
         }
@@ -275,5 +282,92 @@ export class ChatService {
     } catch (error) {
       return errorHandler(messages.eng.chat['create-chat-room-failed'], error);
     }
+  }
+
+  async hideMessage(messageId: string, userId: string, action: 'HIDE' | 'DELETE') {
+    const message = await this.prisma.message.findUnique({
+      where: { id: messageId },
+    });
+
+    if (!message) throw new Error('Message not found');
+
+    // hanya owner (sender) atau receiver yang boleh hide
+    if (message.senderId !== userId && message.receiverId !== userId) {
+      throw new Error('Not allowed to hide this message');
+    }
+
+    let updatedMessage = null
+
+    if (action === 'HIDE') {
+      updatedMessage = await this.prisma.message.update({
+        where: { id: messageId },
+        data: {
+          isHidden: true,
+          hiddenAt: new Date(),
+        },
+        select: {
+          id: true,
+          isHidden: true,
+          hiddenAt: true,
+          senderId: true,
+          receiverId: true,
+        },
+      });
+    }
+
+    if (action === 'DELETE') {
+      updatedMessage = await this.prisma.message.update({
+        where: { id: messageId },
+        data: {
+          isDeleted: true,
+          deletedAt: new Date(),
+        },
+        select: {
+          id: true,
+          isDeleted: true,
+          deletedAt: true,
+          senderId: true,
+          receiverId: true,
+        },
+      });
+    }
+
+    return { updatedMessage, messages };
+  }
+
+  async filterBadWords(message: string): Promise<string> {
+      const words = await this.prisma.bannedWords.findMany();
+
+      const normalize = (text: string) =>
+        text
+          .toLowerCase()
+          .replace(/[@]/g, "a")
+          .replace(/0/g, "o")
+          .replace(/1/g, "i")
+          .replace(/3/g, "e")
+          .replace(/4/g, "a")
+          .replace(/5/g, "s")
+          .replace(/7/g, "t")
+          .replace(/[^a-z]/g, ""); // buang semua non-huruf
+
+      let filtered = message;
+
+      for (const { word } of words) {
+        const normalizedWord = normalize(word);
+        const normalizedMsg = normalize(message);
+
+        if (normalizedMsg.includes(normalizedWord)) {
+          const pattern = word
+            .split("")
+            .map((ch) => ch + "[^a-zA-Z0-9]*") // allow anything antar huruf
+            .join("");
+          const regex = new RegExp(pattern, "gi");
+          filtered = filtered.replace(regex, (match) => {
+            return match[0] + "*".repeat(match.replace(/[^a-zA-Z0-9]/g, "").length - 1);
+          });
+        }
+      }
+
+    return filtered;
   }
 }
