@@ -630,6 +630,9 @@ export class UsersService {
           isDeleted: false,
           publishStatus: ArticleStatus.PUBLISHED,
         },
+        include: {
+          articleStatistics: true,
+        },
         orderBy: {
           createdAt: 'desc',
         },
@@ -674,26 +677,7 @@ export class UsersService {
         totalComments += item.comments;
       });
 
-      // articles.forEach(async (article) => {
-      //   article.readingTime = readingTime(article.content, {
-      //     wordsPerMinute: ConfigEnum.WPM_READING_TIME,
-      //   });
-
-      //   totalViews += article.views;
-      //   totalLikes += article.likes;
-      //   totalComments += article.comments;
-      //   totalBookmarks += article.bookmarks;
-
-      //   totalEngagement =
-      //     totalViews + totalLikes + totalComments + totalBookmarks;
-
-      //   article.image =
-      //     // this.config.get('APP_URL') +
-      //     // AssetsDirEnum.ARTICLE_IMAGE +
-      //     article.image;
-      // });
-
-      articles.map(async (article) => {
+      articles.forEach((article) => {
         article.readingTime = readingTime(article.content, {
           wordsPerMinute: ConfigEnum.WPM_READING_TIME,
         });
@@ -704,18 +688,20 @@ export class UsersService {
         article.totalComments = 0;
         article.TotalEngagement = 0;
 
-        const statistic = await this.prisma.articleStatistic.findMany({
-          where: { articleId: article.id },
-        });
+        if (article.articleStatistics) {
+          article.articleStatistics.forEach((stats) => {
+            article.totalViews += stats?.views ?? 0;
+            article.totalLikes += stats?.likes ?? 0;
+            article.totalBookmarks += stats?.bookmarks ?? 0;
+            article.totalComments += stats?.comments ?? 0;
+          });
+        }
 
-        statistic.forEach((stats) => {
-          article.totalViews += stats?.views;
-          article.totalLikes += stats?.likes;
-          article.totalBookmarks += stats?.bookmarks;
-          article.totalComments += stats?.comments;
-          article.TotalEngagement =
-            stats?.views + stats?.likes + stats?.bookmarks + stats?.comments;
-        });
+        article.TotalEngagement =
+          article.totalViews +
+          article.totalLikes +
+          article.totalBookmarks +
+          article.totalComments;
       });
 
       totalEngagement =

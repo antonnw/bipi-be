@@ -4,22 +4,17 @@ import {
   Get,
   Patch,
   UseGuards,
-  Req,
-  Res,
   Query,
   Param,
   UseInterceptors,
-  UploadedFile,
   HttpStatus,
   Post,
 } from '@nestjs/common';
-import { Request, Response, Express } from 'express';
 import { User } from '@prisma/client';
 
 import { GetUser } from 'src/common/decorators';
 import { JwtGuard } from 'src/common/guards';
-import { LocalFilesInterceptor } from 'src/common/interceptors';
-import { AssetsDirEnum } from 'src/common/enum';
+import { AuditLogInterceptor } from 'src/common/interceptors';
 import { UsersService } from './users.service';
 import { LoggerService } from 'src/logger/logger.service';
 import {
@@ -33,6 +28,7 @@ import { ActivityLog, ActivityDetail } from 'src/common/enum/activity-log.enum';
 import { HideWord } from 'src/common/utils';
 
 @Controller('users')
+@UseInterceptors(AuditLogInterceptor)
 export class UsersController {
   constructor(
     private usersService: UsersService,
@@ -40,129 +36,37 @@ export class UsersController {
   ) {}
 
   @Get()
-  async findAll(
-    @Req() request: Request,
-    @Query() query,
-    @Res() response: Response,
-  ) {
-    const serviceData = await this.usersService.findAll(query);
-
-    await this.loggerService.logToDatabase(
-      request,
-      serviceData.res,
-      serviceData.activity,
-      'Users',
-      'findAll',
-      serviceData['errorNotes'],
-    );
-
-    return response.status(serviceData.res.code).json(serviceData.res);
+  async findAll(@Query() query) {
+    return this.usersService.findAll(query);
   }
 
   @Get(':username')
-  async profile(
-    @Req() request: Request,
-    @Res() response: Response,
-    @Param('username') username: string,
-  ) {
-    const serviceData = await this.usersService.profile(username);
-
-    await this.loggerService.logToDatabase(
-      request,
-      serviceData.res,
-      serviceData.activity,
-      'Users',
-      'profile',
-      serviceData['errorNotes'],
-    );
-
-    return response.status(serviceData.res.code).json(serviceData.res);
+  async profile(@Param('username') username: string) {
+    return this.usersService.profile(username);
   }
 
   @UseGuards(JwtGuard)
   @Post('follow')
-  async followUser(
-    @GetUser() user: User,
-    @Body() dto: FollowUserDTO,
-    @Req() request: Request,
-    @Res() response: Response,
-  ) {
-    const serviceData = await this.usersService.followUser(user, dto);
-
-    await this.loggerService.logToDatabase(
-      request,
-      serviceData.res,
-      serviceData.activity,
-      'Users',
-      'follow',
-      serviceData['errorNotes'],
-    );
-
-    return response.status(serviceData.res.code).json(serviceData.res);
+  async followUser(@GetUser() user: User, @Body() dto: FollowUserDTO) {
+    return this.usersService.followUser(user, dto);
   }
 
   @UseGuards(JwtGuard)
   @Post('unfollow')
-  async unfollowUser(
-    @GetUser() user: User,
-    @Body() dto: FollowUserDTO,
-    @Req() request: Request,
-    @Res() response: Response,
-  ) {
-    const serviceData = await this.usersService.unfollowUser(user, dto);
-
-    await this.loggerService.logToDatabase(
-      request,
-      serviceData.res,
-      serviceData.activity,
-      'Users',
-      'unfollow',
-      serviceData['errorNotes'],
-    );
-
-    return response.status(serviceData.res.code).json(serviceData.res);
+  async unfollowUser(@GetUser() user: User, @Body() dto: FollowUserDTO) {
+    return this.usersService.unfollowUser(user, dto);
   }
 
   @UseGuards(JwtGuard)
   @Get('account/articles')
-  async accountArticles(
-    @Req() request: Request,
-    @Res() response: Response,
-    @GetUser() user: User,
-  ) {
-    const serviceData = await this.usersService.accountArticles(user);
-
-    await this.loggerService.logToDatabase(
-      request,
-      serviceData.res,
-      serviceData.activity,
-      'Users',
-      'accountArticles',
-      serviceData['errorNotes'],
-    );
-
-    return response.status(serviceData.res.code).json(serviceData.res);
+  async accountArticles(@GetUser() user: User) {
+    return this.usersService.accountArticles(user);
   }
 
   @UseGuards(JwtGuard)
   @Get('setting/profile')
-  async settingProfile(
-    @GetUser() user: User,
-    @Req() request: Request,
-    @Res() response: Response,
-  ) {
-    const serviceData = await this.usersService.settingProfile(user);
-
-    await this.loggerService.logToDatabase(
-      request,
-      serviceData.res,
-      serviceData.activity,
-      'Users',
-      'settingProfile',
-      serviceData['errorNotes'],
-    );
-
-    return response.status(serviceData.res.code).json(serviceData.res);
+  async settingProfile(@GetUser() user: User) {
+    return this.usersService.settingProfile(user);
   }
 
   @UseGuards(JwtGuard)
@@ -170,20 +74,8 @@ export class UsersController {
   async updateSettingProfile(
     @GetUser() user: User,
     @Body() dto: UpdateProfileDto,
-    @Req() request: Request,
-    @Res() response: Response,
   ) {
     const serviceData = await this.usersService.updateSettingProfile(dto, user);
-
-    await this.loggerService.logToDatabase(
-      request,
-      serviceData.res,
-      serviceData.activity,
-      'Users',
-      'updateSettingProfile',
-      serviceData['errorNotes'],
-      user,
-    );
 
     if (serviceData.res.code === HttpStatus.OK) {
       await this.loggerService.logActivity(
@@ -196,7 +88,7 @@ export class UsersController {
       );
     }
 
-    return response.status(serviceData.res.code).json(serviceData.res);
+    return serviceData;
   }
 
   @UseGuards(JwtGuard)
@@ -204,20 +96,8 @@ export class UsersController {
   async updateSetting(
     @GetUser() user: User,
     @Body() dto: UpdateUserSettingDto,
-    @Req() request: Request,
-    @Res() response: Response,
   ) {
     const serviceData = await this.usersService.updateSetting(dto, user);
-
-    await this.loggerService.logToDatabase(
-      request,
-      serviceData.res,
-      serviceData.activity,
-      'Users',
-      'updateSetting',
-      serviceData['errorNotes'],
-      user,
-    );
 
     if (serviceData.res.code === HttpStatus.OK) {
       await this.loggerService.logActivity(
@@ -236,7 +116,7 @@ export class UsersController {
       );
     }
 
-    return response.status(serviceData.res.code).json(serviceData.res);
+    return serviceData;
   }
 
   @UseGuards(JwtGuard)
@@ -244,20 +124,8 @@ export class UsersController {
   async updatePassword(
     @GetUser() user: User,
     @Body() dto: UpdateUserPasswordDto,
-    @Req() request: Request,
-    @Res() response: Response,
   ) {
     const serviceData = await this.usersService.updatePassword(dto, user);
-
-    await this.loggerService.logToDatabase(
-      request,
-      serviceData.res,
-      serviceData.activity,
-      'Users',
-      'updatePassword',
-      serviceData['errorNotes'],
-      user,
-    );
 
     if (serviceData.res.code === HttpStatus.OK) {
       await this.loggerService.logActivity(
@@ -270,63 +138,28 @@ export class UsersController {
       );
     }
 
-    return response.status(serviceData.res.code).json(serviceData.res);
+    return serviceData;
   }
 
   @UseGuards(JwtGuard)
   @Get('statistic/articles')
-  async articlesStatistic(
-    @GetUser() user: User,
-    @Req() request: Request,
-    @Res() response: Response,
-  ) {
-    const serviceData = await this.usersService.articlesStatistic(user);
-
-    await this.loggerService.logToDatabase(
-      request,
-      serviceData.res,
-      serviceData.activity,
-      'Users',
-      'articlesStatistic',
-      serviceData['errorNotes'],
-      user,
-    );
-
-    return response.status(serviceData.res.code).json(serviceData.res);
+  async articlesStatistic(@GetUser() user: User) {
+    return this.usersService.articlesStatistic(user);
   }
 
   @UseGuards(JwtGuard)
   @Get('statistic/articles/:articleId')
   async articleStatistic(
     @GetUser() user: User,
-    @Req() request: Request,
     @Param('articleId') articleId: string,
-    @Res() response: Response,
   ) {
-    const serviceData = await this.usersService.articleStatistic(
-      articleId,
-      user,
-    );
-
-    await this.loggerService.logToDatabase(
-      request,
-      serviceData.res,
-      serviceData.activity,
-      'Users',
-      'articlesStatistic',
-      serviceData['errorNotes'],
-      user,
-    );
-
-    return response.status(serviceData.res.code).json(serviceData.res);
+    return this.usersService.articleStatistic(articleId, user);
   }
 
   @UseGuards(JwtGuard)
   @Get('activity/logs/:activity')
   async activityLogs(
     @GetUser() user: User,
-    @Req() request: Request,
-    @Res() response: Response,
     @Param('activity') activity: string,
   ) {
     let paramsActivity = activity;
@@ -335,20 +168,6 @@ export class UsersController {
       paramsActivity = paramsActivity.replace('_', ' ');
     }
 
-    const serviceData = await this.usersService.activityLogs(
-      user,
-      paramsActivity,
-    );
-    await this.loggerService.logToDatabase(
-      request,
-      serviceData.res,
-      serviceData.activity,
-      'Users',
-      'activityLogs',
-      serviceData['errorNotes'],
-      user,
-    );
-
-    return response.status(serviceData.res.code).json(serviceData.res);
+    return this.usersService.activityLogs(user, paramsActivity);
   }
 }

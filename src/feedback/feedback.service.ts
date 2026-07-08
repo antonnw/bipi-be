@@ -70,10 +70,10 @@ export class FeedbackService {
             return await this.prisma.feedbackAttachment.create({
               data: {
                 feedbackId: feedback.id,
-                name: 'attachment_' + subject + (index + 1),
-                url: '-',
-                notes: '',
-                createdBy: '-',
+                name: data.name || 'attachment_' + subject + (index + 1),
+                url: data.url || '-',
+                notes: data.notes || '',
+                createdBy: email,
                 createdAt: getUtcDateTime(),
               },
             });
@@ -144,25 +144,27 @@ export class FeedbackService {
         },
       });
 
-      if (update && screenshots.length > 0) {
+      if (update && screenshots) {
         const remove = await this.prisma.feedbackAttachment.deleteMany({
-          where: { id: find.id },
+          where: { feedbackId: find.id },
         });
 
-        await Promise.all(
-          screenshots.map(async (data, index) => {
-            return await this.prisma.feedbackAttachment.create({
-              data: {
-                feedbackId: id,
-                name: 'attachment_' + subject + (index + 1),
-                url: '-',
-                notes: '',
-                createdBy: user.id,
-                createdAt: getUtcDateTime(),
-              },
-            });
-          }),
-        );
+        if (screenshots.length > 0) {
+          await Promise.all(
+            screenshots.map(async (data, index) => {
+              return await this.prisma.feedbackAttachment.create({
+                data: {
+                  feedbackId: id,
+                  name: data.name || 'attachment_' + subject + (index + 1),
+                  url: data.url || '-',
+                  notes: data.notes || '',
+                  createdBy: user.id,
+                  createdAt: getUtcDateTime(),
+                },
+              });
+            }),
+          );
+        }
       }
 
       return serviceData(
